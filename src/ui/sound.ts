@@ -11,7 +11,7 @@
  *   steam, acid  a hiss
  *   rain, pours  a patter of drops over a soft wash; pouring powder, a grainy hush
  *   lava         slow, deep bubbles
- *   electricity  a mains hum
+ *   electricity  a mains hum; an electric bell's ring; the snap of a Leyden jar or eel discharging
  *   fireworks    a pop, then tinkling sparks
  *   popcorn      little pops as seeds burst in the heat
  *   bees         a faint wavering buzz
@@ -160,6 +160,7 @@ export class Sound {
   private heard: Heard = { fire: 0, fallingLiquid: 0, fallingPowder: 0, lava: 0, charged: 0, bees: 0, gulls: 0, crows: 0, sparks: 0, bolts: 0, hush: 0, anomaly: false };
   private lastCrack = 0;
   private lastToll = 0;
+  private lastRing = 0;
   /** Samples left before an anomaly, last heard, goes quiet. */
   private anomalySeen = 0;
   private lastBoom = 0;
@@ -210,7 +211,7 @@ export class Sound {
     const noise = world.noise;
     const ctx = this.ctx;
     if (!ctx || !this.enabled || document.hidden) {
-      noise.blasts = noise.blastRadius = noise.strikes = noise.corona = noise.fizzes = noise.bursts = noise.pops = noise.shatters = noise.cracks = noise.tolls = 0;
+      noise.blasts = noise.blastRadius = noise.strikes = noise.corona = noise.fizzes = noise.bursts = noise.pops = noise.shatters = noise.cracks = noise.tolls = noise.rings = noise.zaps = 0;
       this.lastSteam = world.created[M.Steam];
       return;
     }
@@ -234,7 +235,9 @@ export class Sound {
     const shatters = noise.shatters;
     const cracks = noise.cracks;
     const tolls = noise.tolls;
-    noise.blasts = noise.blastRadius = noise.strikes = noise.corona = noise.fizzes = noise.bursts = noise.pops = noise.shatters = noise.cracks = noise.tolls = 0;
+    const rings = noise.rings;
+    const zaps = noise.zaps;
+    noise.blasts = noise.blastRadius = noise.strikes = noise.corona = noise.fizzes = noise.bursts = noise.pops = noise.shatters = noise.cracks = noise.tolls = noise.rings = noise.zaps = 0;
 
     const h = this.heard;
     if (running) this.sample(world);
@@ -267,7 +270,7 @@ export class Sound {
     const busy =
       strength > 0 ||
       crackles + drips + bubbles + pings + cries + caws > 0 ||
-      blasts + strikes + bursts + pops + corona + shatters + cracks + tolls + h.bolts > 0 ||
+      blasts + strikes + bursts + pops + corona + shatters + cracks + tolls + rings + zaps + h.bolts > 0 ||
       (loops !== null && Object.values(loops).some((l) => l.target > 0.001));
 
     if (busy) {
@@ -314,6 +317,13 @@ export class Sound {
       this.toll(ahead);
       this.lastToll = t;
     }
+    // An electric bell: a quick bright ring, however many bells a pulse reaches at once.
+    if (rings > 0 && t - this.lastRing > 0.12) {
+      this.ring(ahead);
+      this.lastRing = t;
+    }
+    // A Leyden jar or an eel discharging: a sharp snap.
+    if (zaps > 0) this.burst(this.crackleBus!, ahead, 0.35, 0.05, 1.6);
     for (let k = Math.min(6, pops); k > 0; k--) this.kernel(ahead + Math.random() * dt);
     // The strike a corona warned of thunders at the distance chosen for it. Any other strike, or a
     // bolt seen in the grid (lightning drawn with the brush), thunders from a random distance.
@@ -654,6 +664,23 @@ export class Sound {
       const env = ctx.createGain();
       env.gain.setValueAtTime(0.0001, t);
       env.gain.exponentialRampToValueAtTime(level, t + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      osc.connect(env).connect(this.out!);
+      osc.start(t);
+      osc.stop(t + decay + 0.05);
+    }
+  }
+
+  /** An electric bell: a struck bronze gong, higher and shorter than tolling glass, with a hammer's tick. */
+  private ring(t: number): void {
+    const ctx = this.ctx!;
+    for (const [ratio, level, decay] of [[1, 0.05, 0.9], [2.4, 0.03, 0.5], [4.1, 0.015, 0.3]] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880 * ratio, t);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(level, t + 0.005);
       env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
       osc.connect(env).connect(this.out!);
       osc.start(t);

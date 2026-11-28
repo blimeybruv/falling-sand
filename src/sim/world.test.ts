@@ -2759,3 +2759,152 @@ describe('night creatures and snow', () => {
     expect(drift(5)).toBe(0);
   });
 });
+
+describe('electricity and magnetism, round 10', () => {
+  it('a pulse along a wire kills a worm beside it (an electric fence) but only stuns a fish', () => {
+    const w = new World(40, 30, 61);
+    fillRect(w, 0, 21, 40, 9, M.Earth);
+    for (let x = 5; x < 35; x++) w.set(x, 20, M.Copper);
+    w.set(20, 21, M.Earthworm);
+    // The pulse reaches the cell above the worm before it can burrow away.
+    w.electrify(w.idx(20, 20));
+    w.step();
+    expect(w.get(20, 21)).toBe(M.Ash);
+
+    const sea = new World(40, 30, 62);
+    fillRect(sea, 0, 29, 40, 1, M.Stone);
+    fillRect(sea, 0, 10, 40, 19, M.SaltWater);
+    sea.set(20, 25, M.Fish);
+    sea.electrify(sea.idx(20, 10));
+    let stunned = false;
+    for (let f = 0; f < 40 && !stunned; f++) {
+      sea.step();
+      const i = sea.mat.indexOf(M.Fish);
+      if (i >= 0 && sea.vel[i] > 0) stunned = true;
+    }
+    expect(stunned).toBe(true);
+    expect(sea.count(M.Fish) + sea.count(M.Eel)).toBe(1);
+  });
+
+  it('an electric eel stuns and eats the fish around it, and starves without them', () => {
+    const w = new World(40, 30, 63);
+    fillRect(w, 0, 29, 40, 1, M.Stone);
+    fillRect(w, 0, 5, 40, 24, M.Water);
+    w.set(20, 18, M.Eel);
+    for (let x = 16; x <= 24; x += 2) w.set(x, 16, M.Fish);
+    for (let f = 0; f < 4000; f++) w.step();
+    expect(w.count(M.Fish)).toBeLessThan(5);
+
+    const hungry = new World(20, 20, 64);
+    fillRect(hungry, 0, 19, 20, 1, M.Stone);
+    fillRect(hungry, 0, 5, 20, 14, M.Water);
+    hungry.set(10, 12, M.Eel);
+    hungry.life[hungry.idx(10, 12)] = 145;
+    for (let f = 0; f < 3000; f++) hungry.step();
+    expect(hungry.count(M.Eel)).toBe(0);
+  });
+
+  it('an electric bell rings when a pulse reaches it, and only then', () => {
+    const rings = (powered: boolean): number => {
+      const w = new World(40, 20, 65);
+      for (let x = 6; x < 20; x++) w.set(x, 10, M.Copper);
+      w.set(20, 10, M.Bell);
+      if (powered) w.set(5, 10, M.Battery);
+      let n = 0;
+      for (let f = 0; f < 600; f++) {
+        w.step();
+        n += w.noise.rings;
+        w.noise.rings = 0;
+      }
+      return n;
+    };
+    expect(rings(true)).toBeGreaterThan(3);
+    expect(rings(false)).toBe(0);
+  });
+
+  it('a pressure plate pulses its wire when sand lands on it, not before', () => {
+    const w = new World(40, 30, 66);
+    fillRect(w, 10, 20, 5, 1, M.PressurePlate);
+    for (let x = 15; x < 35; x++) w.set(x, 20, M.Copper);
+    let before = 0;
+    for (let f = 0; f < 200; f++) {
+      w.step();
+      if (w.charge[w.idx(30, 20)] !== 0) before++;
+    }
+    expect(before).toBe(0);
+    w.set(12, 5, M.Sand);
+    let after = 0;
+    for (let f = 0; f < 200; f++) {
+      w.step();
+      if (w.charge[w.idx(30, 20)] !== 0) after++;
+    }
+    expect(after).toBeGreaterThan(0);
+  });
+
+  it('a powered heating element heats towards a red glow; unpowered it stays cool', () => {
+    const peak = (powered: boolean): number => {
+      const w = new World(30, 20, 67);
+      for (let x = 6; x < 12; x++) w.set(x, 10, M.Copper);
+      fillRect(w, 12, 10, 5, 1, M.HeatingElement);
+      if (powered) w.set(5, 10, M.Battery);
+      for (let f = 0; f < 600; f++) w.step();
+      return w.temp[w.idx(14, 10)];
+    };
+    expect(peak(true)).toBeGreaterThan(500);
+    expect(peak(false)).toBeLessThan(40);
+  });
+
+  it('a heating element boils water in a pot above it', () => {
+    const w = new World(30, 30, 68);
+    w.set(4, 25, M.Battery);
+    for (let x = 5; x < 10; x++) w.set(x, 25, M.Copper);
+    fillRect(w, 10, 25, 10, 1, M.HeatingElement);
+    fillRect(w, 9, 20, 1, 5, M.Brick);
+    fillRect(w, 20, 20, 1, 5, M.Brick);
+    fillRect(w, 10, 20, 10, 5, M.Water);
+    for (let f = 0; f < 1500; f++) w.step();
+    expect(w.created[M.Steam]).toBeGreaterThan(5);
+  });
+
+  it('a Leyden jar stores pulses and throws an arc across a gap to the nearest conductor', () => {
+    const arcs = (blocked: boolean): number => {
+      const w = new World(40, 30, 69);
+      w.set(5, 15, M.Battery);
+      for (let x = 6; x < 15; x++) w.set(x, 15, M.Copper);
+      w.set(15, 15, M.LeydenJar);
+      // A copper post four cells away across open air (or behind a stone wall).
+      fillRect(w, 19, 10, 1, 10, M.Copper);
+      if (blocked) fillRect(w, 17, 5, 1, 20, M.Stone);
+      let n = 0;
+      for (let f = 0; f < 2000; f++) {
+        w.step();
+        n += w.noise.zaps;
+        w.noise.zaps = 0;
+      }
+      return n;
+    };
+    expect(arcs(false)).toBeGreaterThan(0);
+    expect(arcs(true)).toBe(0);
+  });
+
+  it('a wire colder than −40° carries a pulse end to end at once (a superconductor)', () => {
+    const reach = (cold: boolean): boolean => {
+      const w = new World(60, 10, 70);
+      for (let x = 5; x < 55; x++) w.set(x, 5, M.Copper);
+      const chill = (): void => {
+        if (!cold) return;
+        const t = w.temp;
+        for (let x = 5; x < 55; x++) t[w.idx(x, 5)] = -200;
+      };
+      chill();
+      w.electrify(w.idx(5, 5));
+      for (let f = 0; f < 3; f++) {
+        chill();
+        w.step();
+      }
+      return w.charge[w.idx(54, 5)] !== 0;
+    };
+    expect(reach(true)).toBe(true);
+    expect(reach(false)).toBe(false);
+  });
+});

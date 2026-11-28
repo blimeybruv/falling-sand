@@ -422,6 +422,42 @@ so a fresh round from systems meeting each other: night, weather, impacts, caves
 
 **Also built 28 Nov:** a Night setting in the Sun menu (a clear night that lasts), so the night-time glow, dew, owls and bats can be seen without waiting for nightfall.
 
+## Interplay ideas, round 10: electricity and magnetism (brainstormed 28 Nov)
+
+A player's request. What's there: pulses travel one cell a frame through conductors (metals,
+graphite, mercury, salt water), set fire to what they pass, split water and give chlorine off salt
+water. Batteries, dynamos, solar cells, thermocouples and accumulators make pulses; heat lamps and
+neon use them; lightning, St Elmo's fire and ball lightning are the weather's share; magnets and
+live iron (an electromagnet) pull iron filings. The gaps: few things *use* a pulse, nothing senses
+the world, and nothing living feels it.
+
+| | Idea | Mechanics that meet | What it does | Discovered by | Effort |
+|---|---|---|---|---|---|
+| ✅ | Electric shock | electricity + creatures | A pulse through a wire or salt water kills creatures it passes (an electric fence) and stuns fish, which float up as they do after a blast | (behaviour) | T |
+| ✅ | Electric eel | shock + fish + salt water | A single-cell creature that hunts fish in fresh or salt water, stunning them with a discharge that also sends a pulse into any conductor beside it | A fish stunned by a shock in salt water, now and then | F |
+| ✅ | Electric bell | electricity + magnetism + sound | Bronze touching a magnet becomes a bell that rings each time a pulse reaches it | Bronze touching a magnet | T |
+| ✅ | Pressure plate | electricity + weight | A plate that sends a pulse when something lands on it: with a bell, a burglar alarm; with a fuse, a trap | Tin laid against steel | T |
+| ✅ | Heating element | electricity + heat | A resistance coil that heats hard while powered, up to a red glow: an electric kiln, a kettle | Graphite touching steel | T |
+| ✅ | Leyden jar | electricity + storage + lightning | Stores pulses and, when full, throws them all as an arc across a gap to the nearest conductor (a spark gap) | Tin touching glass (a jar lined with foil, as the first ones were) | F |
+| ✅ | Superconductor | cold + electricity | Metal colder than −40° carries a pulse across the whole cold stretch at once, and isn't warmed by it | (behaviour) | T |
+| | Diode | electricity + direction | A cell that passes pulses one way only, so circuits can have gates | Silicon? (quartz in a current) | F |
+| | Logic gates / transistor | electricity + switching | A cell that passes a pulse only while a second input is live: AND, NOT, memory, clocks | | S |
+| | Delay coil | electricity + time | Holds a pulse for a while before passing it on: timers | | T |
+| | Motor / conveyor | electricity + movement | A powered belt that carries what lies on it sideways | | F |
+| | Pump | electricity + liquids + pressure | Powered, it pushes liquid upwards through it | | F |
+| | Electroplating | electricity + chemistry | Copper dissolved by a current in salt water coats iron | | F |
+| | Magnetic levitation | magnetism + weight | Iron filings over a strong magnet hover a few cells above it instead of sticking | | F |
+| | Induction heating | magnetism + electricity + heat | A powered coil heats iron and steel near it without touching | | F |
+| | Static electricity | wind + dust + lightning | Ash and dust blown about build charge that sparks: volcanic lightning in an ash cloud | | F |
+| | Compass and magnetic north | magnetism | Iron filings and needles line up north–south when nothing stronger pulls them | | T |
+
+**Electric shock** kills earthworms, termites, ants, snails, bees, fireflies, glow worms and the
+birds and bats, into a pinch of ash; fish are only stunned. An eel is insulated against it.
+
+**Superconductor**: real ones need far colder than anything here (−196° for the warm kind), so the
+game's threshold is set where dry ice can take copper: a wire packed in dry ice carries a pulse
+end to end in one frame.
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way

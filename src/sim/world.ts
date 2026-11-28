@@ -86,6 +86,20 @@ const CHARGE_HEAT = Float32Array.from(MATERIALS, (d) => (d.kind === 'liquid' ? 1
  */
 const LIQUID_REST = 90;
 const RESTS = Uint8Array.from(MATERIALS, (d) => (d.kind === 'liquid' && d.conducts ? 1 : 0));
+/**
+ * Conductors colder than this are superconductors: a pulse reaching one crosses the whole cold
+ * stretch it belongs to at once, and doesn't warm it. (Real ones need far colder; this is where dry
+ * ice can take copper.)
+ */
+export const SUPERCONDUCT_TEMP = -40;
+/** Creatures a shock kills, into a pinch of ash, as a pulse passes beside them (an electric fence). */
+const SHOCK_KILLS: readonly MaterialId[] = [
+  M.Earthworm, M.Termite, M.Ant, M.Snail, M.Bee, M.Firefly, M.GlowWorm, M.Seagull, M.Crow, M.Owl, M.Bat,
+];
+/** 1: killed by a shock; 2: stunned by it (fish). */
+const SHOCKED = Uint8Array.from(MATERIALS, (d) => (d.id === M.Fish ? 2 : SHOCK_KILLS.includes(d.id) ? 1 : 0));
+/** Chance a fish stunned by a shock in salt water comes round as an electric eel. */
+const EEL_CHANCE = 0.03;
 const CONDUCTIVITY = Float32Array.from(MATERIALS, (d) => d.conductivity);
 /** The temperature each material drifts towards, and how fast (its heat source, or ambient cooling). */
 const HOLD_TEMP = Float32Array.from(MATERIALS, (d) => (d.heat ? d.heat.temp : AMBIENT_TEMP));
@@ -274,7 +288,7 @@ export class World {
    */
   /** Running totals of one-off events since the world was made (the sound zeroes `noise` every frame; goals read these). */
   readonly totals = { blasts: 0, strikes: 0 };
-  readonly noise = { blasts: 0, blastRadius: 0, strikes: 0, corona: 0, fizzes: 0, bursts: 0, pops: 0, shatters: 0, cracks: 0, tolls: 0 };
+  readonly noise = { blasts: 0, blastRadius: 0, strikes: 0, corona: 0, fizzes: 0, bursts: 0, pops: 0, shatters: 0, cracks: 0, tolls: 0, rings: 0, zaps: 0 };
   /**
    * Sunshine, 0 (none) to 1 (full). Light comes straight down each column and warms the first thing
    * it reaches, which may also change (`sunlit` in the material table): water evaporates, clouds burn off.
@@ -1037,7 +1051,7 @@ export class World {
    * fresh water into hydrogen. Charge left in a cell that no longer conducts is dropped.
    */
   private updateElectricity(): void {
-    const { width: w, height: h, mat, charge } = this;
+    const { width: w, height: h, mat, charge, temp } = this;
     let pending = 0;
     for (let i = 0; i < this.size; i++) {
       const c = charge[i];
@@ -1049,7 +1063,7 @@ export class World {
       if (c === CHARGE_ACTIVE) {
         const x = i % w;
         const y = (i - x) / w;
-        this.temp[i] += CHARGE_HEAT[mat[i]];
+        if (temp[i] >= SUPERCONDUCT_TEMP) temp[i] += CHARGE_HEAT[mat[i]];
         for (let k = 0; k < 4; k++) {
           const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x;
           const ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
@@ -1060,6 +1074,13 @@ export class World {
             if (charge[n] === 0) {
               charge[n] = CHARGE_PENDING;
               pending++;
+              if (temp[n] < SUPERCONDUCT_TEMP) pending += this.superconduct(n);
+            }
+          } else if (SHOCKED[t]) {
+            if (SHOCKED[t] === 1) this.setCell(n, M.Ash);
+            else if (this.vel[n] === 0) {
+              this.vel[n] = FISH_STUN;
+              if (mat[i] === M.SaltWater && this.rng.chance(EEL_CHANCE)) this.setCell(n, M.Eel);
             }
           } else if (FLAMMABLE[t]) {
             if (this.rng.chance(0.5)) this.ignite(n);
@@ -1078,6 +1099,34 @@ export class World {
     }
     if (pending === 0) return;
     for (let i = 0; i < this.size; i++) if (charge[i] === CHARGE_PENDING) charge[i] = CHARGE_ACTIVE;
+  }
+
+  /**
+   * A pulse has reached cold conductor n: pass it at once to every conductor of the cold stretch
+   * joined to n (breadth first, with the liquid-levelling queue as scratch). Returns how many cells
+   * it charged.
+   */
+  private superconduct(n: number): number {
+    const { width: w, height: h, mat, charge, temp } = this;
+    const queue = this.levelQueue;
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = n;
+    while (head < tail) {
+      const j = queue[head++];
+      const x = j % w;
+      const y = (j - x) / w;
+      for (let k = 0; k < 4; k++) {
+        const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x;
+        const ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const m = ny * w + nx;
+        if (charge[m] !== 0 || !CONDUCTS[mat[m]] || temp[m] >= SUPERCONDUCT_TEMP) continue;
+        charge[m] = CHARGE_PENDING;
+        queue[tail++] = m;
+      }
+    }
+    return tail - 1;
   }
 
   private updateCell(x: number, y: number, i: number, def: MaterialDef): void {

@@ -817,6 +817,29 @@ describe('every recipe works in the simulation', () => {
       fillRect(w, 0, 36, 40, 4, M.Fertiliser);
       for (let x = 4; x < 40; x += 5) w.set(x, 35, M.PineCone);
     }],
+    ['electric bell: bronze touching a magnet', M.Bell, 1500, (w) => {
+      fillRect(w, 10, 20, 10, 1, M.Bronze);
+      fillRect(w, 10, 21, 10, 1, M.Magnet);
+    }],
+    ['pressure plate: tin touching steel', M.PressurePlate, 1500, (w) => {
+      fillRect(w, 10, 20, 10, 1, M.Tin);
+      fillRect(w, 10, 21, 10, 1, M.Steel);
+    }],
+    ['heating element: graphite carrying a pulse while touching steel', M.HeatingElement, 300, (w) => {
+      fillRect(w, 10, 20, 10, 1, M.Graphite);
+      fillRect(w, 10, 21, 10, 1, M.Steel);
+      w.set(9, 20, M.Battery);
+    }],
+    ['Leyden jar: tin touching glass', M.LeydenJar, 1500, (w) => {
+      fillRect(w, 10, 20, 10, 1, M.Tin);
+      fillRect(w, 10, 21, 10, 1, M.Glass);
+    }],
+    ['electric eel: a fish shocked in electrified salt water', M.Eel, 3000, (w) => {
+      fillRect(w, 0, 39, 40, 1, M.Stone);
+      fillRect(w, 0, 20, 40, 19, M.SaltWater);
+      for (let x = 2; x < 40; x += 3) for (let y = 24; y < 38; y += 4) w.set(x, y, M.Fish);
+      w.set(20, 19, M.Battery);
+    }],
     ['arc node (anomaly): lightning striking graphite under salt water', M.ArcNode, 60, (w) => {
       fillRect(w, 0, 39, 40, 1, M.Stone);
       fillRect(w, 0, 25, 40, 14, M.SaltWater);

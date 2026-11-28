@@ -231,6 +231,11 @@ export const RECIPES: Readonly<Partial<Record<MaterialId, Recipe>>> = {
   [M.GlowWorm]: { hint: 'A light that wanders into a damp cave and stays.', recipe: 'A firefly finding its way to a stalactite.' },
   [M.BallLightning]: { hint: 'Lightning, through what an earlier strike left hanging in the air.', recipe: 'Lightning through ozone.' },
   [M.TollingGlass]: { hint: 'Lightning through glass, in a silence.', recipe: 'Lightning striking glass inside hush.' },
+  [M.Bell]: { hint: 'A gong needs a striker, and something to pull it.', recipe: 'Bronze touching a magnet.' },
+  [M.PressurePlate]: { hint: 'Two metals sprung against each other close a circuit when pressed.', recipe: 'Tin touching steel.' },
+  [M.HeatingElement]: { hint: 'Like a heat lamp, but with no glass: carbon, a current, and a stronger metal.', recipe: 'Graphite carrying a pulse while touching steel.' },
+  [M.LeydenJar]: { hint: 'The first way to bottle electricity: a jar, lined with foil.', recipe: 'Tin touching glass.' },
+  [M.Eel]: { hint: 'Some fish learn to fight lightning with lightning.', recipe: 'A fish shocked in electrified salt water (now and then).' },
   [M.Worldtree]: { hint: 'A cone that opens on the richest ground drops, now and then, something far bigger than a pine.', recipe: 'A pine cone opening on fertiliser (now and then).' },
 };
 

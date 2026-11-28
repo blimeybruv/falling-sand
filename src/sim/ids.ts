@@ -200,6 +200,11 @@ export const M = {
   Owl: 192,
   Bat: 193,
   WorldRoot: 194,
+  Bell: 195,
+  PressurePlate: 196,
+  HeatingElement: 197,
+  LeydenJar: 198,
+  Eel: 199,
 } as const;
 
 export type MaterialId = (typeof M)[keyof typeof M];

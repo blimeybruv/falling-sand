@@ -2028,6 +2028,59 @@ export function updateFish(w: World, x: number, y: number, i: number): boolean {
   return true;
 }
 
+/** How far an eel's discharge stuns fish. */
+const EEL_REACH = 4;
+/** Frames an eel's discharge leaves a fish stunned. */
+const EEL_STUN = 120;
+/** Hunger an eel survives (counted up about once every 100 frames, so about 4 minutes). */
+const EEL_STARVES = 150;
+
+/**
+ * Electric eel: hunts fish in fresh or salt water. Now and then it discharges, stunning the fish
+ * around it (and pulsing any conductor touching it, salt water included); it eats a stunned fish
+ * it reaches, and breeds when well fed. `life` counts hunger up from its last meal: hungry for too
+ * long, it dies. Out of water it flops and is soon gone, like a fish; it's insulated against shocks.
+ */
+export function updateEel(w: World, x: number, y: number, i: number): boolean {
+  if (neighbourOf(w, x, y, M.Water, M.SaltWater) < 0) {
+    if (w.get(x, y + 1) === M.Empty) w.swap(i, w.idx(x, y + 1));
+    else if (w.rng.chance(0.02)) w.setCell(i, M.Empty);
+    return true;
+  }
+  if (w.rng.chance(0.01) && ++w.life[i] > EEL_STARVES) {
+    w.setCell(i, M.Water);
+    return true;
+  }
+  const fish = neighbourOf(w, x, y, M.Fish, M.Fish);
+  if (fish >= 0 && w.vel[fish] > 0 && w.rng.chance(0.2)) {
+    w.setCell(fish, M.Water);
+    w.life[i] = 0;
+    // Its meals are counted in `vel` (an eel never falls: it's a static cell, like a fish).
+    if (++w.vel[i] >= 3 && w.rng.chance(0.3)) {
+      w.vel[i] = 0;
+      breed(w, i, M.Eel, M.Water, M.SaltWater);
+    }
+    return true;
+  }
+  if (w.rng.chance(0.004)) {
+    let stunned = 0;
+    for (let dy = -EEL_REACH; dy <= EEL_REACH; dy++) {
+      for (let dx = -EEL_REACH; dx <= EEL_REACH; dx++) {
+        const n = w.idx(x + dx, y + dy);
+        if (w.inBounds(x + dx, y + dy) && w.mat[n] === M.Fish && w.vel[n] === 0) {
+          w.vel[n] = EEL_STUN;
+          stunned++;
+        }
+      }
+    }
+    pulseAround(w, x, y);
+    if (stunned > 0) w.noise.zaps++;
+    return true;
+  }
+  if (w.rng.chance(0.4)) crawl(w, x, y, i, M.Water, M.SaltWater);
+  return true;
+}
+
 /** Firefly: drifts about in open air; water puts it out. (It glows and flickers via the renderer.) */
 export function updateFirefly(w: World, x: number, y: number, i: number): boolean {
   if (touches(w, x, y, M.Water) && w.rng.chance(0.05)) {
@@ -2314,6 +2367,104 @@ export function accumulate(w: World, x: number, y: number, i: number): boolean {
   return true;
 }
 
+/** Frames a bell stays quiet (and gleaming) after it rings, so one pulse rings it once. */
+const BELL_REST = 30;
+
+/** Electric bell: bronze on a magnet. Each pulse that reaches it rings it. */
+export function ringBell(w: World, _x: number, _y: number, i: number): boolean {
+  if (w.life[i] > 0) w.life[i]--;
+  else if (w.charge[i] !== 0) {
+    w.noise.rings++;
+    w.life[i] = BELL_REST;
+  }
+  return true;
+}
+
+/**
+ * Pressure plate: when something solid, powdery or liquid comes to rest on it (the cell above it
+ * fills), it pulses the conductors touching it, once per arrival. `life` remembers whether it was
+ * pressed last frame, which the renderer shows as lit.
+ */
+export function pressurePlate(w: World, x: number, y: number, i: number): boolean {
+  const above = y > 0 ? w.mat[i - w.width] : M.Empty;
+  const kind = w.defAt(x, y - 1).kind;
+  const pressed = above !== M.Empty && kind !== 'gas' && above !== M.Lightning;
+  if (pressed && w.life[i] === 0) pulseAround(w, x, y);
+  w.life[i] = pressed ? 1 : 0;
+  return true;
+}
+
+/** Frames a heating element stays on after a pulse reaches it. */
+const ELEMENT_ON = 60;
+/** The temperature a heating element works towards while on. */
+const ELEMENT_TEMP = 900;
+/** How much of the way to ELEMENT_TEMP it heats each frame (open air takes a lot of it back). */
+const ELEMENT_RATE = 0.3;
+
+/**
+ * Heating element: a carbon-steel resistance coil. While powered (and for a moment after each
+ * pulse) it heats hard towards a red glow, warming what touches it: an electric kiln or kettle.
+ */
+export function heatingElement(w: World, _x: number, _y: number, i: number): boolean {
+  if (w.charge[i] !== 0) w.life[i] = ELEMENT_ON;
+  if (w.life[i] <= 0) return true;
+  w.life[i]--;
+  const t = w.temp;
+  if (t[i] < ELEMENT_TEMP) t[i] += Math.max(4, (ELEMENT_TEMP - t[i]) * ELEMENT_RATE);
+  return true;
+}
+
+/** Pulses a Leyden jar holds before it discharges. */
+const LEYDEN_FULL = 12;
+/** How far a Leyden jar's arc can jump, in cells. */
+const LEYDEN_REACH = 7;
+
+/**
+ * Leyden jar: a glass jar lined with tin foil, the first capacitor. Each pulse that arrives beside
+ * it is stored (in `life`); once full, it throws the lot as an arc across open air to the nearest
+ * conductor in reach (a spark gap), and starts filling again. With nothing to jump to, it holds
+ * its charge.
+ */
+export function leydenJar(w: World, x: number, y: number, i: number): boolean {
+  if (w.life[i] < LEYDEN_FULL) {
+    if (w.pulseBeside(x, y)) w.life[i]++;
+    return true;
+  }
+  if (!w.rng.chance(0.1)) return true;
+  // The nearest conductor that can be reached across a clear gap of air.
+  let best = -1;
+  let bestD = Infinity;
+  for (let dy = -LEYDEN_REACH; dy <= LEYDEN_REACH; dy++) {
+    for (let dx = -LEYDEN_REACH; dx <= LEYDEN_REACH; dx++) {
+      const d = dx * dx + dy * dy;
+      if (d < 4 || d >= bestD || d > LEYDEN_REACH * LEYDEN_REACH) continue;
+      const tx = x + dx;
+      const ty = y + dy;
+      if (!w.inBounds(tx, ty) || !w.defAt(tx, ty).conducts || !clearGap(w, x, y, tx, ty)) continue;
+      best = w.idx(tx, ty);
+      bestD = d;
+    }
+  }
+  if (best < 0) return true;
+  const tx = best % w.width;
+  arcTo(w, x, y, tx, (best - tx) / w.width);
+  w.electrify(best);
+  w.life[i] = 0;
+  w.noise.zaps++;
+  return true;
+}
+
+/** Whether every cell strictly between (x, y) and (tx, ty) is empty or gas. */
+function clearGap(w: World, x: number, y: number, tx: number, ty: number): boolean {
+  const steps = Math.max(Math.abs(tx - x), Math.abs(ty - y));
+  for (let s = 1; s < steps; s++) {
+    const px = Math.round(x + ((tx - x) * s) / steps);
+    const py = Math.round(y + ((ty - y) * s) / steps);
+    if (w.get(px, py) !== M.Empty && w.defAt(px, py).kind !== 'gas') return false;
+  }
+  return true;
+}
+
 /**
  * Thermocouple: a copper-iron junction. While one side of it is much hotter than another (by 150°
  * or more), it sends pulses into touching conductors, more often the bigger the difference: a fire
@@ -2377,9 +2528,16 @@ export function heatLamp(w: World, x: number, y: number, i: number): boolean {
   return true;
 }
 
-/** Graphite: carrying a pulse while touching glass, it becomes a carbon-filament heat lamp. */
+/**
+ * Graphite: carrying a pulse while touching glass, it becomes a carbon-filament heat lamp; touching
+ * steel, a heating element.
+ */
 export function filament(w: World, x: number, y: number, i: number): boolean {
-  if (w.charge[i] !== 0 && w.rng.chance(0.05) && touches(w, x, y, M.Glass)) w.transform(i, M.HeatLamp);
+  if (w.charge[i] !== 0 && w.rng.chance(0.05)) {
+    if (touches(w, x, y, M.Glass)) w.transform(i, M.HeatLamp);
+    // A current through carbon wound on steel: a resistance coil.
+    else if (touches(w, x, y, M.Steel)) w.transform(i, M.HeatingElement);
+  }
   return false;
 }
 
@@ -2812,7 +2970,15 @@ export function arcNode(w: World, x: number, y: number, _i: number): boolean {
   // Only at something: it doesn't throw arcs into empty air.
   if (j < 0 || w.mat[j] === M.Empty || w.defAt(j % w.width, (j / w.width) | 0).kind === 'gas') return true;
   const tx = j % w.width;
-  const ty = (j - tx) / w.width;
+  arcTo(w, x, y, tx, (j - tx) / w.width);
+  return true;
+}
+
+/**
+ * Throw an arc from (x, y) towards (tx, ty): lightning across the empty or gas cells on the way,
+ * and the first thing in the way takes it (sparked if it conducts, else lit or scorched).
+ */
+function arcTo(w: World, x: number, y: number, tx: number, ty: number): void {
   const steps = Math.max(Math.abs(tx - x), Math.abs(ty - y));
   for (let s = 1; s <= steps; s++) {
     const px = Math.round(x + ((tx - x) * s) / steps);
@@ -2831,7 +2997,6 @@ export function arcNode(w: World, x: number, y: number, _i: number): boolean {
     }
     break;
   }
-  return true;
 }
 
 const FAULT_REACH = 5;
