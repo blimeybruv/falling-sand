@@ -422,6 +422,26 @@ so a fresh round from systems meeting each other: night, weather, impacts, caves
 
 **Also built 28 Nov:** a Night setting in the Sun menu (a clear night that lasts), so the night-time glow, dew, owls and bats can be seen without waiting for nightfall.
 
+## Explosions, bigger and better (design note, 28 Nov)
+
+Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
+of doing it. Today each explosive cell detonates on its own with a fixed radius (nitroglycerin 8,
+dynamite 11, gunpowder and fireworks a few cells), capped at `MAX_BLAST_RADIUS` (12), at most 16 a
+frame, and a block chains through fuses. So a block of a hundred cells of dynamite is a hundred
+radius-11 blasts over several frames, which looks much the same as ten.
+
+| | Idea | What it does | How | Effort |
+|---|---|---|---|---|
+| | Charges that add up | A block of explosive going off together makes one big blast: a cell alone gives its own radius; a hundred give a far bigger one | When a cell detonates, gather the connected cells of explosive around it (flood fill, capped, say 400 cells) and set them all off as one blast. The energy adds up, so radius grows with the square root of the cells (area is energy): 10 cells 2-3x a single cell's radius, 100 cells about 10x, up to a new, higher cap (say 40). A blast that size touches about 15,000 cells once, which is fine | F |
+| | Yield per material | Nitroglycerin stronger than dynamite, dynamite than gunpowder, so a mixed charge sums its parts | An `energy` per cell in `explosive`, replacing the fixed radius | T |
+| | Falloff and resistance | Big blasts crush soft things far out but only crack stone near the centre; metal and obsidian shrug off the rim | Blast strength falls with distance; each material has a toughness it must beat to be destroyed, else it's thrown, cracked (stone to gravel) or just shaken | F |
+| | Shielding | A thick wall really protects what's behind it: a bunker works | Rays out from the centre, weakened by each solid cell they cross (a ray per edge cell of the blast, so cost grows with radius, not area) | S |
+| | Shockwave | Loose material, liquids and gases pushed outward in a ring, faster near the centre; a pond blown out of its bed; a mushroom of smoke and dust rising after a big one | The launch speeds already scale with distance; scale them with the blast's energy, and leave a column of hot smoke and dust that rises | F |
+| | Sound and sight | A big blast booms deeper and longer, with a flash and screen-wide shake | `noise.blastRadius` already exists; scale the boom's pitch and length with it; a brief white flash in the renderer, and a CSS shake of the canvas for the biggest | T |
+
+Bounds stay as CLAUDE.md asks: no recursion (the flood fill uses a fixed queue), a cap on the cells
+in one charge and on the radius, and the per-frame explosion budget counts a combined blast as one.
+
 ## Anomalies (design note, 21 Nov)
 
 Suggested by the user: rare cells where one law of physics goes wrong, in the spirit of anomaly
