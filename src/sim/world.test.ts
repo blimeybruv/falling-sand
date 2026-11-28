@@ -2561,6 +2561,24 @@ describe('eldritch materials', () => {
     expect(top).toBeLessThan(10);
   });
 
+  it('a worldtree seed landing on a tuft above the ground leaves no gap under the trunk', { timeout: 30000 }, () => {
+    const w = new World(80, 100, 13);
+    fill(w, 0, 90, 80, 10, M.Earth);
+    w.set(40, 89, M.Stone); // a one-cell tuft standing on the ground
+    w.set(40, 70, M.Worldtree);
+    run(w, 400);
+    // Wherever the trunk's foot is, there's no air between it and the ground.
+    let gaps = 0;
+    for (let x = 30; x <= 50; x++) {
+      let y = 0;
+      while (y < 90 && w.get(x, y) !== M.Worldwood) y++;
+      if (y >= 90) continue;
+      while (y < 90 && w.get(x, y) === M.Worldwood) y++;
+      if (y < 90 && w.get(x, y) === M.Empty) gaps++;
+    }
+    expect(gaps).toBe(0);
+  });
+
   it('tolling glass rings before a lit fuse goes off, and stays quiet otherwise', () => {
     const w = new World(40, 40, 10);
     fill(w, 0, 38, 40, 2, M.Stone);

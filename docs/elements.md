@@ -529,9 +529,13 @@ after the anomalies. Best built after the anomalies.
   roots to the bottom, like a giant sequoia. Now: a trunk whose half-width at the foot is 5% of the
   map's height (4 to 16 cells), flared over its first rows and tapering by 70% to the top, laid a
   whole row at a time, straight; red-brown worldwood with its shade set in vertical stripes for
-  streaked bark; bare below half its height, then a short branch every 4 rows, alternating sides,
-  shorter towards the top, with clumps of foliage (pine needles) along and at the ends; a narrow,
-  rounded crown. Five roots across its foot, the outer ones leaning outwards, two or three cells
+  streaked bark; bare below 62% of its height, then a dense crown: long, upswept branches both ways
+  every other row, longest a little below the middle of the crown and rounding off above and below,
+  with clumps of foliage (pine needles) along them and at their ends, overlapping into a thick head
+  of foliage up to the top of the map. (A lumpier version, with uneven branches and a cap stopping
+  short of the top, was tried and the player preferred this one.) At its foot, worldwood fills down
+  into any gap to the ground (a seed landing on a tuft left the trunk hovering), and the trunk swallows any ordinary
+  tree in its way. Five roots across its foot, the outer ones leaning outwards, two or three cells
   thick and forking now and then, drive down to the bottom of the map through earth and rock (even
   stone, which blasts can't break), stopping only at metal and anomalies.
 
