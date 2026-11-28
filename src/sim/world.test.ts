@@ -2515,28 +2515,38 @@ describe('eldritch materials', () => {
     expect(spread(true)).toBe(1);
   });
 
-  it('a worldtree grows a winding trunk to the top of the map, with roots, boughs and leaves', { timeout: 60000 }, () => {
-    const w = new World(80, 120, 9);
-    fill(w, 0, 110, 80, 10, M.Earth);
-    w.set(40, 100, M.Worldtree);
+  it('a worldtree grows like a giant redwood: a colossal trunk to the top, bare below, a crown of foliage, roots to the bottom', { timeout: 60000 }, () => {
+    const w = new World(100, 120, 9);
+    fill(w, 0, 100, 100, 20, M.Stone);
+    fill(w, 0, 96, 100, 4, M.Earth);
+    w.set(50, 90, M.Worldtree);
     run(w, 3000);
+    const isWood = (m: number): boolean => m === M.Worldwood || m === M.WorldTip || m === M.WorldBough || m === M.WorldRoot;
     let top = 120;
-    let reach = 0;
-    for (let i = 0; i < w.size; i++) {
-      const m = w.mat[i];
-      if (m !== M.Worldwood && m !== M.WorldTip && m !== M.WorldBough) continue;
-      top = Math.min(top, (i / 80) | 0);
-      reach = Math.max(reach, Math.abs((i % 80) - 40));
-    }
+    for (let i = 0; i < w.size; i++) if (isWood(w.mat[i])) top = Math.min(top, (i / 100) | 0);
     expect(top).toBeLessThan(5);
-    expect(reach).toBeGreaterThan(12); // boughs reach well out from the trunk
-    expect(w.count(M.Leaf)).toBeGreaterThan(30);
-    expect(w.count(M.Root)).toBeGreaterThan(5);
-    // Fire takes the leaves, never the wood.
-    const wood = w.count(M.Worldwood);
-    for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Worldwood && w.rng.chance(0.2)) w.ignite(i);
+    // A thick trunk: at least 11 cells across a little above its foot.
+    let across = 0;
+    for (let x = 0; x < 100; x++) if (isWood(w.get(x, 88))) across++;
+    expect(across).toBeGreaterThanOrEqual(11);
+    // Bare below: no branches in the lower half, just trunk (ordinary pines may grow round its foot
+    // from the cones its foliage drops; they're wood and needles, not worldwood).
+    let branchLow = 0;
+    for (let y = 60; y < 96; y++) for (let x = 0; x < 100; x++) if (isWood(w.get(x, y)) && Math.abs(x - 50) > 13) branchLow++;
+    expect(branchLow).toBe(0);
+    expect(w.count(M.Needles)).toBeGreaterThan(40);
+    // Roots through the earth and the rock to the bottom row.
+    let bottom = 0;
+    for (let x = 0; x < 100; x++) if (isWood(w.get(x, 119))) bottom++;
+    expect(bottom).toBeGreaterThan(0);
+    // Fire takes the foliage, never the wood.
+    let wood = 0;
+    for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Worldwood) wood++;
+    for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Needles && w.rng.chance(0.3)) w.ignite(i);
     run(w, 300);
-    expect(w.count(M.Worldwood)).toBe(wood);
+    let after = 0;
+    for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Worldwood) after++;
+    expect(after).toBe(wood);
   });
 
   it('a worldtree seed dropped on a tree\'s crown falls through the leaves and grows up through them', { timeout: 60000 }, () => {

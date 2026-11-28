@@ -199,6 +199,7 @@ export const M = {
   BallLightning: 191,
   Owl: 192,
   Bat: 193,
+  WorldRoot: 194,
 } as const;
 
 export type MaterialId = (typeof M)[keyof typeof M];

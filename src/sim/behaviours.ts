@@ -3085,38 +3085,57 @@ export function watchingStone(w: World, x: number, y: number, _i: number): boole
 
 // ---------------------------------------------------------------- the worldtree
 //
-// A tree that never stops: a thick, winding trunk of worldwood climbing to the top of the map, with
-// boughs every so often wide enough to stand a forest on, roots deep in the ground, and a crown of
-// leaves. It needs no water, and worldwood doesn't burn. The growing tip keeps its height in `life`;
-// a bough's tip keeps the length still to grow in `life` and its direction in `vel` (1: left, 2: right).
+// A giant redwood that never stops: a colossal trunk of worldwood, flared at the foot and tapering
+// gently, climbing straight to the top of the map; bare for its lower half, then short branches
+// with dense clumps of foliage, shorter towards a narrow, rounded crown; and thick roots driving
+// down through earth and rock to the bottom of the map. It needs no water, and worldwood doesn't
+// burn.
+//
+// The trunk's growing tip keeps its height in `life` and its base half-width in `vel`; a branch's
+// tip keeps the length still to grow in `life` and its direction in `vel` (1: left, 2: right); a
+// root's tip keeps its thickness in `life` and the way it leans in `vel` (0: straight, 1: left,
+// 2: right).
 
-/** Rows of trunk between boughs. */
-const WORLD_BOUGH_EVERY = 20;
+/** How wide the trunk is at its foot, as a fraction of the map's height (half-width, 4 to 16 cells). */
+const WORLD_GIRTH = 0.05;
+/** The trunk is bare below this fraction of its height; branches above. */
+const WORLD_CROWN_FROM = 0.5;
 
 /** Can the worldtree grow into this cell (not through rock, metal or other solid structure)? */
 function worldCanTake(w: World, x: number, y: number): boolean {
   if (!w.inBounds(x, y)) return false;
   const t = w.get(x, y);
   // It pushes through foliage, but not through rock, metal or other solid structure.
-  return t === M.Leaf || t === M.Needles || w.defAt(x, y).kind !== 'static';
+  return t === M.Leaf || t === M.Needles || t === M.Worldwood || w.defAt(x, y).kind !== 'static';
 }
 
-/** Put worldwood at (x, y) if there's room. */
-function worldwood(w: World, x: number, y: number): void {
-  if (worldCanTake(w, x, y)) w.setCell(w.idx(x, y), M.Worldwood);
+/** Can a worldtree root drive down through this cell? Through earth and rock (even stone, which blasts can't break), but not metal or anything stranger. */
+function rootCanTake(w: World, x: number, y: number): boolean {
+  if (!w.inBounds(x, y)) return false;
+  const d = w.defAt(x, y);
+  if (d.id === M.Worldwood || d.id === M.WorldRoot) return true;
+  return !(d.conducts && d.kind === 'static') && d.category !== 'anomaly' && d.category !== 'eldritch';
 }
 
-/** A cluster of leaves round (x, y), into open air. */
-function worldLeaves(w: World, x: number, y: number, r: number): void {
+/** Put worldwood at (x, y) if there's room, its bark streaked by column (shade runs in vertical stripes). */
+function worldwood(w: World, x: number, y: number, bark: boolean): void {
+  if (!worldCanTake(w, x, y)) return;
+  const i = w.idx(x, y);
+  w.setCell(i, M.Worldwood);
+  if (bark) w.shade[i] = ((x * 5 + (x >> 2) * 3) & 15) ^ w.rng.int(0, 2);
+}
+
+/** A clump of foliage round (x, y), into open air. */
+function worldFoliage(w: World, x: number, y: number, r: number): void {
   for (let dy = -r; dy <= r; dy++) {
-    for (let dx = -r - 2; dx <= r + 2; dx++) {
-      if (dx * dx * 0.6 + dy * dy * 1.4 > r * r || !w.inBounds(x + dx, y + dy)) continue;
-      if (w.get(x + dx, y + dy) === M.Empty && w.rng.chance(0.85)) w.set(x + dx, y + dy, M.Leaf);
+    for (let dx = -r - 1; dx <= r + 1; dx++) {
+      if (dx * dx * 0.7 + dy * dy * 1.3 > r * r || !w.inBounds(x + dx, y + dy)) continue;
+      if (w.get(x + dx, y + dy) === M.Empty && w.rng.chance(0.9)) w.set(x + dx, y + dy, M.Needles);
     }
   }
 }
 
-/** Worldtree seed: falls like any seed (through foliage too); landing on something solid, it puts down deep roots and starts to grow. */
+/** Worldtree seed: falls like any seed (through foliage too); landing on something solid, it sends roots down and starts to grow. */
 export function worldtreeSeed(w: World, x: number, y: number, i: number): boolean {
   // It drops through foliage to the ground.
   const below = w.get(x, y + 1);
@@ -3125,66 +3144,118 @@ export function worldtreeSeed(w: World, x: number, y: number, i: number): boolea
     return true;
   }
   if (!w.isSolid(x, y + 1)) return false;
-  growRoots(w, x, y + 1, 14);
-  growRoots(w, x - 2, y + 1, 14);
-  growRoots(w, x + 2, y + 1, 14);
+  const girth = Math.max(4, Math.min(16, Math.round(w.height * WORLD_GIRTH)));
+  // Roots across the foot of the trunk, the outer ones leaning outwards, thickest in the middle.
+  const roots = 5;
+  for (let k = 0; k < roots; k++) {
+    const t = k / (roots - 1);
+    const rx = Math.round(x - girth + t * girth * 2);
+    if (!rootCanTake(w, rx, y + 1)) continue;
+    const r = w.idx(rx, y + 1);
+    w.setCell(r, M.WorldRoot);
+    w.life[r] = k === 2 ? 3 : 2;
+    w.vel[r] = t < 0.3 ? 1 : t > 0.7 ? 2 : 0;
+  }
   w.transform(i, M.WorldTip);
   w.life[i] = 0;
+  w.vel[i] = girth;
   return true;
 }
 
-/** The worldtree's growing tip: climbs a row at a time, laying down the trunk. */
+/** The trunk's growing tip: climbs a row at a time, laying down a whole row of trunk at its width. */
 export function worldTip(w: World, x: number, y: number, i: number): boolean {
-  if (!w.rng.chance(0.25)) return true;
+  if (!w.rng.chance(0.3)) return true;
   const height = w.life[i];
-  // Thick at the base, thinner towards the top.
-  const r = height < 40 ? 2 : height < 100 ? 2 : 1;
-  for (let dx = -r; dx <= r; dx++) if (dx !== 0) worldwood(w, x + dx, y);
-  // Boughs, one each way, every so often.
-  if (height > 12 && height % WORLD_BOUGH_EVERY === WORLD_BOUGH_EVERY / 2) {
-    for (const dir of [-1, 1]) {
-      const bx = x + dir * (r + 1);
-      if (!worldCanTake(w, bx, y)) continue;
-      w.setCell(w.idx(bx, y), M.WorldBough);
+  const girth = w.vel[i] || 4;
+  // How far up the whole tree this row is: it will grow to the top of the map.
+  const frac = height / Math.max(1, height + y);
+  // Flared at the foot, then a long, gentle taper.
+  const flare = height < 6 ? Math.round((6 - height) * 0.7) : 0;
+  const r = Math.max(1, Math.round(girth * (1 - 0.7 * frac))) + flare;
+  for (let dx = -r; dx <= r; dx++) if (dx !== 0) worldwood(w, x + dx, y, true);
+  // Above halfway: short branches, alternating sides, longer lower in the crown, shorter near the top.
+  if (frac > WORLD_CROWN_FROM && height % 4 === 0) {
+    const dir = (height >> 2) % 2 === 0 ? -1 : 1;
+    const bx = x + dir * (r + 1);
+    if (worldCanTake(w, bx, y)) {
       const b = w.idx(bx, y);
-      w.life[b] = 14 + w.rng.int(0, 16);
+      w.setCell(b, M.WorldBough);
+      w.life[b] = Math.max(2, Math.round((girth * 0.9 + 3) * (1.15 - frac)) + w.rng.int(0, 2));
       w.vel[b] = dir < 0 ? 1 : 2;
     }
   }
-  // Winding: now and then the trunk steps a cell to one side.
-  const shift = height % 7 === 6 ? (Math.sin(height * 0.07 + x * 0.3) < 0 ? -1 : 1) : 0;
-  const nx = x + shift;
   const ny = y - 1;
-  if (ny < 1 || !worldCanTake(w, nx, ny)) {
-    // The top of the map, or rock in the way: it crowns.
+  if (ny < 1 || !worldCanTake(w, x, ny)) {
+    // The top of the map, or rock in the way: a narrow, rounded crown.
     w.transform(i, M.Worldwood);
-    worldLeaves(w, x, y - 2, 6);
+    worldFoliage(w, x, y - 1, Math.max(3, Math.round(girth * 0.5)));
     return true;
   }
-  const next = w.idx(nx, ny);
+  const next = w.idx(x, ny);
   w.setCell(next, M.WorldTip);
   w.life[next] = Math.min(32000, height + 1);
+  w.vel[next] = girth;
   w.transform(i, M.Worldwood);
   return true;
 }
 
-/** A bough's growing tip: reaches out sideways, rising a little, two cells thick, and leafs out at the end. */
+/** A branch's growing tip: reaches out a few cells, rising a little, and ends in a clump of foliage, with more along its top. */
 export function worldBough(w: World, x: number, y: number, i: number): boolean {
   if (!w.rng.chance(0.3)) return true;
   const left = w.life[i];
   const dir = w.vel[i] === 1 ? -1 : 1;
-  worldwood(w, x, y + 1);
+  if (w.rng.chance(0.4)) worldFoliage(w, x, y - 2, 1);
   const nx = x + dir;
-  const ny = w.rng.chance(0.2) ? y - 1 : y;
+  const ny = w.rng.chance(0.3) ? y - 1 : y;
   if (left <= 0 || !worldCanTake(w, nx, ny)) {
     w.transform(i, M.Worldwood);
-    worldLeaves(w, x, y - 3, 4);
+    worldFoliage(w, x, y - 1, 3);
     return true;
   }
   const next = w.idx(nx, ny);
   w.setCell(next, M.WorldBough);
   w.life[next] = left - 1;
   w.vel[next] = w.vel[i];
+  w.transform(i, M.Worldwood);
+  return true;
+}
+
+/** A root's growing tip: drives down a row at a time to the bottom of the map, leaning as it goes, now and then forking. */
+export function worldRoot(w: World, x: number, y: number, i: number): boolean {
+  if (!w.rng.chance(0.3)) return true;
+  const thick = w.life[i];
+  const lean = w.vel[i];
+  for (let dx = 1; dx < thick; dx++) {
+    const rx = x + (lean === 1 ? dx : -dx);
+    if (rootCanTake(w, rx, y) && w.get(rx, y) !== M.WorldRoot) w.setCell(w.idx(rx, y), M.Worldwood);
+  }
+  if (y >= w.height - 1) {
+    w.transform(i, M.Worldwood);
+    return true;
+  }
+  // Down, drifting the way it leans (less, the deeper it goes); straight roots wander a little.
+  const drift = lean === 1 ? -1 : lean === 2 ? 1 : w.rng.int(-1, 1);
+  let nx = x + (w.rng.chance(lean === 0 ? 0.15 : 0.35) ? drift : 0);
+  if (!rootCanTake(w, nx, y + 1)) nx = x;
+  if (!rootCanTake(w, nx, y + 1)) {
+    // Blocked (metal, or something stranger): it stops here.
+    w.transform(i, M.Worldwood);
+    return true;
+  }
+  // Now and then a thinner root forks off, leaning outwards.
+  if (thick > 1 && w.rng.chance(0.03)) {
+    const fx = x + (w.rng.chance(0.5) ? -1 : 1);
+    if (rootCanTake(w, fx, y + 1) && w.get(fx, y + 1) !== M.WorldRoot) {
+      const f = w.idx(fx, y + 1);
+      w.setCell(f, M.WorldRoot);
+      w.life[f] = thick - 1;
+      w.vel[f] = fx < x ? 1 : 2;
+    }
+  }
+  const next = w.idx(nx, y + 1);
+  w.setCell(next, M.WorldRoot);
+  w.life[next] = thick;
+  w.vel[next] = lean;
   w.transform(i, M.Worldwood);
   return true;
 }
