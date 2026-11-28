@@ -4,7 +4,7 @@ Notes for AI coding sessions (and humans) working on this repo. Read this before
 
 ## What this is
 
-A browser falling-sand game written in strict TypeScript and built with Vite. It draws to a plain
+Falling Sand Almanac: a browser falling-sand game written in strict TypeScript and built with Vite. It draws to a plain
 `<canvas>` and uses no game engine and **no runtime dependencies**. Dev dependencies only: TypeScript,
 Vite, Vitest and ESLint. Don't add runtime packages, CDNs, web fonts or any external request. The
 build must stay a fully static `dist/` with relative paths (`base: './'` in `vite.config.ts`).
@@ -176,6 +176,9 @@ sub-folder.
 
 ## Conventions
 
+- The game is called Falling Sand Almanac (the repository and package keep the name `falling-sand`).
+  Browser storage keys stay `falling-sand.*`, and downloaded scenes `falling-sand-scene.txt`, so
+  players keep their progress: don't rename them.
 - British spelling in user-facing text (colour, behaviour), to match the existing UI.
 - Keep `LICENSE` as the unmodified MIT text. Notes about scope or licensing go in the README.
 - Materials and single-cell creatures only. A creature is one cell with a small behaviour (a worm

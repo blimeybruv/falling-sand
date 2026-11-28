@@ -52,6 +52,7 @@ input {
 
 .toolbar h1 {
   margin: 0;
+  white-space: nowrap;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: 0.02em;
@@ -638,6 +639,10 @@ button.quiet {
   line-height: 1.45;
 }
 
+.help-card .help-about {
+  font-size: 12px;
+}
+
 /* ---- medium screens: drop the title so the toolbar stays on one row */
 @media (max-width: 1400px) {
   /* Room for everything on one row at laptop widths: the journal button shows just its count
@@ -650,12 +655,16 @@ button.quiet {
   }
 }
 
-@media (max-width: 1600px) {
-  .toolbar {
-    gap: 8px 6px;
-  }
+/* The title only shows where the whole toolbar still fits on one row beside it. */
+@media (max-width: 1840px) {
   .toolbar h1 {
     display: none;
+  }
+}
+
+@media (max-width: 1640px) {
+  .toolbar {
+    gap: 8px 6px;
   }
   .brush input {
     width: 72px;

@@ -1,4 +1,4 @@
-# Falling Sand
+# Falling Sand Almanac
 
 A small falling-sand game for the browser. Pour sand, water and oil, grow trees, start fires, and
 drop nitroglycerin from a height. In Discovery mode you start with six materials and unlock the rest
@@ -345,6 +345,11 @@ estimates.
 - [ ] **More pressure**: liquids already find their level through a U-bend; real pressure would add fountains from a high tank and dams bursting, and gas pressure a sealed pot bursting. See "Physics depth" in [`docs/elements.md`](docs/elements.md).
 - [ ] **More materials**: pick one from [`docs/elements.md`](docs/elements.md). Each is a table entry, usually a `Reaction`, and a line in `RECIPES`; the tests check every one can be discovered.
 - [ ] **Run the simulation in a Web Worker**: move `World.step()` off the main thread and pass the arrays across, so bigger grids stay smooth.
+
+## About the name
+
+Falling Sand Almanac is inspired by the classic Falling Sand Game and its many successors; it is not
+affiliated with them. "Falling sand" here names the genre.
 
 ## Licence
 
