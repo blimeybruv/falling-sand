@@ -13,7 +13,7 @@ export {
   type MaterialDef,
   type Kind,
 } from './materials';
-export { World, SHADES, SUB, CHARGE_ACTIVE, sunAt, gustAt } from './world';
+export { World, SHADES, SUB, CHARGE_ACTIVE, sunAt, gustAt, seasonAt, seasonName, daylightAt } from './world';
 export { addFigure, figureAt, FIGURE_HEIGHT, GROWN_AT, HUNGRY, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, type Figure } from './figures';
 export { captureScene, encodeScene, decodeScene, applyScene, type Scene } from './scene';
 export { Rng } from './rng';

@@ -1,5 +1,5 @@
 /** Entry point: wires the simulation, renderer and UI together and runs the frame loop. */
-import { World } from './sim';
+import { World, seasonName } from './sim';
 import { Renderer } from './render/renderer';
 import { PointerInput } from './ui/input';
 import { setupControls, toast } from './ui/controls';
@@ -102,7 +102,8 @@ function frame(now: number): void {
 
   frames++;
   if (now - fpsTime >= 500) {
-    fps.textContent = `${Math.round((frames * 1000) / (now - fpsTime))} fps · ${cols}×${rows}`;
+    const season = world.yearLength > 0 ? ` · ${seasonName((world.yearClock % world.yearLength) / world.yearLength)}, ${world.ambient}°` : '';
+    fps.textContent = `${Math.round((frames * 1000) / (now - fpsTime))} fps · ${cols}×${rows}${season}`;
     frames = 0;
     fpsTime = now;
   }

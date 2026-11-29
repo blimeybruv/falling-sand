@@ -109,6 +109,8 @@ const EEL_CHANCE = 0.03;
 const CONDUCTIVITY = Float32Array.from(MATERIALS, (d) => d.conductivity);
 /** The temperature each material drifts towards, and how fast (its heat source, or ambient cooling). */
 const HOLD_TEMP = Float32Array.from(MATERIALS, (d) => (d.heat ? d.heat.temp : AMBIENT_TEMP));
+/** Materials that settle to the air's temperature (World.ambient, which the seasons move), not one of their own. */
+const AMBIENT_HELD = Uint8Array.from(MATERIALS, (d) => (d.heat ? 0 : 1));
 const HOLD_RATE = Float32Array.from(MATERIALS, (d) => (d.heat ? d.heat.rate : d.cooling));
 const BURN_TEMP = Float32Array.from(MATERIALS, (d) => d.burnTemp ?? BURNING_TEMP);
 const WIND = Float32Array.from(MATERIALS, (d) => d.wind);
@@ -173,7 +175,6 @@ const NIGHT_COLD_TEMP = Float32Array.from(MATERIALS, (d) => d.night?.cold?.temp 
 // Module-local copies of imported constants used in hot loops. (Under Vitest's module transform,
 // every read of an imported binding is a property lookup, which made benchmarks misleading.)
 const EMPTY: number = M.Empty;
-const AMBIENT = AMBIENT_TEMP;
 const MATS = MATERIALS;
 
 /** High explosives whose connected cells go off together as one charge. */
@@ -363,6 +364,19 @@ export class World {
   dayLength = 0;
   /** Frames since sunrise of the first day; step() advances it while `dayLength` is set. */
   dayClock = 0;
+  /**
+   * The air's temperature, which ordinary materials settle to (AMBIENT_TEMP, room temperature, unless
+   * the seasons are on). Whole degrees, so cells settle exactly and the temperature pass's fast path
+   * takes over between changes.
+   */
+  ambient = AMBIENT_TEMP;
+  /**
+   * Seasons: with `yearLength` set (frames in a year), `ambient` follows the time of year
+   * (`seasonAt`), starting at the beginning of spring when `yearClock` is 0, and the sun is weaker
+   * in winter. Meant to run with `dayLength`.
+   */
+  yearLength = 0;
+  yearClock = 0;
   /** Gusty wind: while set, step() varies `wind` smoothly, in strength and now and then in direction. */
   gusty = false;
   /**
@@ -562,6 +576,7 @@ export class World {
     this.gatesFound = this.gatesNextCount = 0;
     this.figures.length = 0;
     this.flash = 0;
+    if (this.yearLength === 0) this.ambient = AMBIENT_TEMP;
     this.temp.fill(AMBIENT_TEMP);
     this.tempBack.fill(AMBIENT_TEMP);
     this.stamp.fill(0);
@@ -970,7 +985,15 @@ export class World {
     this.stepping = true;
     this.updateTemperature();
     this.updateElectricity();
-    if (this.dayLength > 0) this.sun = sunAt(this.dayClock++, this.dayLength);
+    if (this.yearLength > 0) {
+      const phase = (this.yearClock++ % this.yearLength) / this.yearLength;
+      this.ambient = seasonAt(phase);
+    }
+    if (this.dayLength > 0) {
+      const s = sunAt(this.dayClock++, this.dayLength);
+      // Winter days are dim; summer's sun is full.
+      this.sun = s > 0 && this.yearLength > 0 ? s * daylightAt((this.yearClock % this.yearLength) / this.yearLength) : s;
+    }
     if (this.gusty) this.wind = gustAt(this.frame);
     if (this.sun !== 0) this.updateSunlight();
     if (this.openEdges) this.drainEdges();
@@ -1048,7 +1071,8 @@ export class World {
     const sun = this.sun;
     const night = sun < 0;
     const strength = night ? -sun : sun;
-    const target = night ? AMBIENT - NIGHT_CHILL * strength : AMBIENT + SUN_WARMTH * sun;
+    const amb = this.ambient;
+    const target = night ? amb - NIGHT_CHILL * strength : amb + SUN_WARMTH * sun;
     const heat = (night ? NIGHT_HEAT : SUN_HEAT) * strength;
     const chances = night ? NIGHT_CHANCE : SUNLIT_CHANCE;
     const end = w * h;
@@ -1078,7 +1102,7 @@ export class World {
         }
       } else {
         // Focused, the light can drive what it lands on far hotter than plain sunshine.
-        const goal = focus > 1 ? AMBIENT + (target - AMBIENT) * focus : target;
+        const goal = focus > 1 ? amb + (target - amb) * focus : target;
         if (t[i] < goal) t[i] = Math.min(goal, t[i] + heat * (focus > 1 ? LENS_HEAT : 1));
       }
       if (chances[m] > 0 && this.rng.chance(chances[m] * strength)) {
@@ -1386,6 +1410,8 @@ export class World {
     const { width: w, height: h, mat, burn } = this;
     const t = this.temp;
     const out = this.tempBack;
+    const amb = this.ambient;
+    const amb4 = amb * 4;
     for (let y = 0; y < h; y++) {
       const row = y * w;
       const upOff = y > 0 ? -w : 0;
@@ -1395,10 +1421,10 @@ export class World {
         const c = t[i];
         const sum = t[i + upOff] + t[i + downOff] + t[x > 0 ? i - 1 : i] + t[x < w - 1 ? i + 1 : i];
         const m = mat[i];
-        const hold = HOLD_TEMP[m];
-        // Fast path: idle cells at room temperature, among neighbours at room temperature.
-        if (c === AMBIENT && sum === 4 * AMBIENT && hold === AMBIENT && burn[i] === 0) {
-          out[i] = AMBIENT;
+        const hold = AMBIENT_HELD[m] ? amb : HOLD_TEMP[m];
+        // Fast path: idle cells at the air's temperature, among neighbours at it too.
+        if (c === amb && sum === amb4 && hold === amb && burn[i] === 0) {
+          out[i] = amb;
           continue;
         }
         let v = c + (sum * 0.25 - c) * CONDUCTIVITY[m];
@@ -1962,6 +1988,30 @@ export class World {
 export function sunAt(clock: number, length: number): number {
   const s = Math.sin((2 * Math.PI * (clock % length)) / length) * 1.6;
   return s > 1 ? 1 : s < -1 ? -1 : s;
+}
+
+/** The air's temperature through the year: mild in spring and autumn, warm in summer, below freezing in winter. */
+export const SEASON_MID = 12;
+export const SEASON_SWING = 16;
+
+/**
+ * The air's temperature at a point in the year (`phase` 0..1: spring, summer, autumn and winter a
+ * quarter each, from the start of spring): a whole number of degrees, SEASON_MID ± SEASON_SWING,
+ * warmest in midsummer (0.375), coldest in midwinter (0.875): about 28° and −4°.
+ */
+export function seasonAt(phase: number): number {
+  return Math.round(SEASON_MID + SEASON_SWING * Math.sin(2 * Math.PI * (phase - 0.125)));
+}
+
+/** How strong the day's sun is at a point in the year: full in midsummer, 0.55 in midwinter. */
+export function daylightAt(phase: number): number {
+  return 0.775 + 0.225 * Math.sin(2 * Math.PI * (phase - 0.125));
+}
+
+/** The season at a point in the year, by name. */
+export function seasonName(phase: number): 'Spring' | 'Summer' | 'Autumn' | 'Winter' {
+  const p = ((phase % 1) + 1) % 1;
+  return p < 0.25 ? 'Spring' : p < 0.5 ? 'Summer' : p < 0.75 ? 'Autumn' : 'Winter';
 }
 
 /**

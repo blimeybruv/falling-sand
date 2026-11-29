@@ -2,13 +2,13 @@
  * Toolbar, scene menu, Discovery mode (journal, mode switch, unlock messages), help panel and
  * keyboard shortcuts. The palette itself is in palette.ts.
  */
-import { EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
+import { AMBIENT_TEMP, EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
 import { Journal } from './journal';
 import { ERASER_KEY, Palette } from './palette';
 import { loadGoals, loadHighContrast, saveDiscovery, saveGoals, saveHighContrast, saveMode, type Mode } from './progress';
 import { downloadScene, loadFromBrowser, loadFromFile, saveToBrowser, shareLink } from './scenes';
 import { heatColour } from '../render/renderer';
-import { DAY_LENGTH, MAX_BRUSH, MIN_BRUSH, SPEEDS, SUNS, WINDS, type GameState } from './state';
+import { DAY_LENGTH, MAX_BRUSH, MIN_BRUSH, SPEEDS, SUNS, WINDS, YEAR_LENGTH, type GameState } from './state';
 import type { Sound } from './sound';
 import type { History } from './history';
 import type { View } from './view';
@@ -269,20 +269,25 @@ export function setupControls(state: GameState, world: World, discovery: Discove
     const opt = document.createElement('option');
     opt.value = String(value);
     opt.textContent = label;
-    opt.selected = Number.isNaN(value) ? world.dayLength > 0 : world.dayLength === 0 && value === world.sun;
+    opt.selected =
+      value === Infinity ? world.yearLength > 0 : Number.isNaN(value) ? world.dayLength > 0 && world.yearLength === 0 : world.dayLength === 0 && value === world.sun;
     sunSel.append(opt);
   }
   sunSel.addEventListener('change', () => {
     const value = Number(sunSel.value);
-    if (Number.isNaN(value)) {
-      // Start at sunrise.
+    if (Number.isNaN(value) || value === Infinity) {
+      // Start at sunrise (and, for seasons, in mid-spring, mild).
       world.dayLength = DAY_LENGTH;
       world.dayClock = 0;
       world.sun = 0;
+      world.yearLength = value === Infinity ? YEAR_LENGTH : 0;
+      world.yearClock = Math.round(YEAR_LENGTH / 8);
     } else {
       world.dayLength = 0;
+      world.yearLength = 0;
       world.sun = value;
     }
+    if (world.yearLength === 0) world.ambient = AMBIENT_TEMP;
   });
 
   // Edges: walls (the default) or open, so things fall and flow out of the grid.

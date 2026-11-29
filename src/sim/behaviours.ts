@@ -1386,8 +1386,16 @@ export function stormCloud(w: World, x: number, y: number, i: number): boolean {
   return moveCloud(w, x, y, i);
 }
 
+/** Below this air temperature, clouds snow instead of raining. */
+const SNOW_BELOW = 2;
+
 /** One drop from a cloud: rain, acid rain in sulfur dioxide, or near ice snow and sometimes hail. */
 function rainFrom(w: World, x: number, y: number): void {
+  // In a freezing winter it snows.
+  if (w.ambient < SNOW_BELOW && !w.near(x, y, 6, M.SulfurDioxide)) {
+    w.set(x, y + 1, M.Snow);
+    return;
+  }
   if (!w.near(x, y, 6, M.Ice)) {
     // Acid rain where the air is full of sulfur dioxide.
     w.set(x, y + 1, w.near(x, y, 6, M.SulfurDioxide) ? M.Acid : M.Water);

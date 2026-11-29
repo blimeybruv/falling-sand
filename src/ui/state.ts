@@ -12,16 +12,22 @@ export const WINDS: readonly (readonly [string, number])[] = [
   ['Strong →', 1],
   ['Gusty', NaN],
 ];
-/** Sun settings offered in the sun menu: label and World.sun value (below 0: a clear night); NaN means Day and night. */
+/**
+ * Sun settings offered in the sun menu: label and World.sun value (below 0: a clear night); NaN means
+ * Day and night, Infinity Seasons (day and night through the year).
+ */
 export const SUNS: readonly (readonly [string, number])[] = [
   ['Off', 0],
   ['Weak', 0.5],
   ['Strong', 1],
   ['Night', -1],
   ['Day/night', NaN],
+  ['Seasons', Infinity],
 ];
 /** With Day and night on, frames in a whole day and night: three minutes at normal speed. */
 export const DAY_LENGTH = 3 * 60 * 60;
+/** With Seasons on, frames in a year: six days, a day and a half a season (eighteen minutes). */
+export const YEAR_LENGTH = 6 * DAY_LENGTH;
 export const MIN_BRUSH = 0;
 export const MAX_BRUSH = 30;
 

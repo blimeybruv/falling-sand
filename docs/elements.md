@@ -261,7 +261,7 @@ cloud itself coming down, so weather can't make water from nothing.
 | ✅ | Rainbow | Sun plus falling rain draws a faint arc (render-only easter egg) | renderer | F |
 | ✅ | Gusty wind | A Wind option that varies in strength and sometimes turns | main loop varies `world.wind` | F |
 | ✅ | Day and night | The sun rises and sets, the sky colour shifts (dusk, stars), clear nights cool things (frost) | `world.sun` below 0 is night; `sunAt`, renderer `skyColour` | S |
-| | Seasons | Ambient temperature changes: winter freezes ponds, rain becomes snow. **Make winters cold enough that a puddle on bare stone freezes at night** (the player's request, 29 Nov), so frost wedging wears potholes in ordinary play; today stone keeps a puddle above freezing | ambient is a constant today | S |
+| ✅ | Seasons | Ambient temperature changes: winter freezes ponds, rain becomes snow. **Make winters cold enough that a puddle on bare stone freezes at night** (the player's request, 29 Nov), so frost wedging wears potholes in ordinary play | Built 29 Nov: see below | S |
 
 ## Clouds, redesigned (21-22 Nov)
 
@@ -423,6 +423,17 @@ air at its side or diagonally below (a slope's face), so mud on a hillside runs 
 slide. Each soaking moves both cells a generation on, and after 6 the slide is spent, so a wet hill
 slumps without all of it going; flat ground, the inside of a hill and earth sunk in a mud pool never
 slide.
+
+**Seasons, built 29 Nov (night)**: `World.ambient`, the air's temperature, replaces the constant
+room temperature for every material without a heat of its own (they settle to it, and the
+temperature pass's fast path compares against it). With `yearLength` set it follows `seasonAt`:
+12 ± 16°, whole degrees, warmest at midsummer (28°), coldest at midwinter (−4°), and the day's sun is
+scaled by `daylightAt` (full in summer, 0.55 in winter). Below 2° clouds snow instead of raining. The
+Sun menu's Seasons option runs a six-day year (eighteen minutes) starting in mid-spring, and the
+season shows beside the frame rate. As the player asked, winter nights freeze a puddle even on bare
+stone (stone settles to the winter air, below freezing), and winter's freeze-thaw wears a hollow in
+stone into a pothole. Settling to a changing ambient costs about 0.3 ms a step on an idle grid.
+**Still to do: autumn** (leaves turning and falling, bare trees in winter, regrowth in spring).
 
 **Burning glass, built 29 Nov**: the sun's light reaching glass that's part of a convex lens (a run
 of glass at least 5 wide, two or more cells thick in the middle and one at its ends, so a flat pane or

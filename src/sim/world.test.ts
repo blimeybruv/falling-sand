@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFigure, GROWN_AT, SPIRIT_PER_FIGURE, AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_CHARGE_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
+import { addFigure, seasonAt, seasonName, daylightAt, GROWN_AT, SPIRIT_PER_FIGURE, AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_CHARGE_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
 import { FALLING_ICE, GIANT_TIP, PINE_SEED } from './behaviours';
 
 function run(world: World, frames: number): void {
@@ -3325,4 +3325,77 @@ describe('water in rock: seeping and frost wedging', () => {
     expect(hemmed.count(M.Gravel)).toBeGreaterThan(0);
   });
 
+});
+
+describe('seasons', () => {
+  it('the air is warm in midsummer and below freezing in midwinter', () => {
+    expect(seasonAt(0.375)).toBeGreaterThanOrEqual(27);
+    expect(seasonAt(0.875)).toBeLessThanOrEqual(-3);
+    expect(seasonName(0.1)).toBe('Spring');
+    expect(seasonName(0.4)).toBe('Summer');
+    expect(seasonName(0.6)).toBe('Autumn');
+    expect(seasonName(0.9)).toBe('Winter');
+    expect(daylightAt(0.875)).toBeLessThan(daylightAt(0.375));
+  });
+
+  it('with seasons on, the ambient follows the year, and stone settles to it', () => {
+    const w = new World(30, 20, 131);
+    fillRect(w, 0, 10, 30, 10, M.Stone);
+    w.yearLength = 4000;
+    w.yearClock = 3300; // late autumn, heading into winter
+    for (let f = 0; f < 600; f++) w.step();
+    expect(w.ambient).toBeLessThan(0);
+    expect(w.temp[w.idx(15, 15)]).toBeLessThan(2);
+  });
+
+  /** A world in midwinter (the clock held there), with days and nights. */
+  const winter = (width: number, height: number, seed: number): World => {
+    const w = new World(width, height, seed);
+    w.yearLength = 1e9;
+    w.yearClock = Math.round(0.875 * 1e9);
+    w.dayLength = 1200;
+    return w;
+  };
+
+  it('winter nights freeze a puddle on bare stone, which summer nights never do', () => {
+    const w = winter(40, 30, 132);
+    fillRect(w, 0, 20, 40, 10, M.Stone);
+    fillRect(w, 18, 18, 4, 2, M.Stone);
+    fillRect(w, 19, 18, 2, 2, M.Water);
+    // Start at dusk.
+    w.dayClock = 600;
+    for (let f = 0; f < 1200; f++) w.step();
+    expect(w.created[M.ThinIce]).toBeGreaterThan(0);
+
+    const summer = winter(40, 30, 132);
+    summer.yearClock = Math.round(0.375 * 1e9);
+    fillRect(summer, 0, 20, 40, 10, M.Stone);
+    fillRect(summer, 18, 18, 4, 2, M.Stone);
+    fillRect(summer, 19, 18, 2, 2, M.Water);
+    summer.dayClock = 600;
+    for (let f = 0; f < 1200; f++) summer.step();
+    expect(summer.created[M.ThinIce]).toBe(0);
+  });
+
+  it('clouds snow in winter instead of raining', () => {
+    const w = winter(60, 80, 133);
+    w.dayLength = 0;
+    for (let y = 10; y < 40; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Cloud);
+    for (let f = 0; f < 1500; f++) w.step();
+    expect(w.created[M.Snow]).toBeGreaterThan(20);
+    expect(w.created[M.Water]).toBeLessThan(w.created[M.Snow]);
+  });
+
+  it('a winter of freezing nights and thawing days wears a puddle in stone into a pothole', () => {
+    const w = winter(40, 30, 134);
+    fillRect(w, 0, 20, 40, 10, M.Stone);
+    fillRect(w, 17, 20, 6, 3, M.Empty);
+    fillRect(w, 17, 20, 6, 3, M.Water);
+    for (let f = 0; f < 1200 * 12; f++) {
+      w.step();
+      // Keep it topped up, as winter rain and snowmelt would.
+      if (f % 600 === 0) for (let x = 17; x < 23; x++) if (w.get(x, 19) === M.Empty && w.get(x, 20) === M.Empty) w.set(x, 20, M.Water);
+    }
+    expect(w.created[M.Gravel]).toBeGreaterThan(0);
+  });
 });
