@@ -93,7 +93,7 @@ debris start fresh when a scene loads.
 | **Ground** | | | |
 | 1 | Sand | Falls, piles up, sinks through water; sprouts grass at the water's edge; melts into glass when very hot | Starter |
 | D | Earth | Brown powder; turns to mud when wet, and to loam beside sand and clay | Starter |
-| M | Mud | Thick, slow liquid; dries back to earth when heated; settles into clay in water | Earth meets water |
+| M | Mud | Thick, slow liquid; dries back to earth when heated; settles into clay in water; on a slope it soaks the earth below into more mud, a mudslide that runs out after a while | Earth meets water |
 | C | Clay | Sticky powder that stands in steep piles; fired in a kiln it becomes brick | Mud left in water |
 | O | Loam | Rich soil: seeds grow tall trees on it without water, and grass spreads over it; after rain, mushrooms sprout on it in the shade | Earth with sand and clay around it |
 | | Fertiliser | Seeds on it sprout without water, grass beside it spreads faster; enriches earth into loam | Ash meets saltpetre |
@@ -300,7 +300,7 @@ Water can put burning cells out, but how easily depends on the material (napalm 
 
 **Electricity** pulses along anything that conducts (iron, copper, salt water, mercury), one cell a frame.
 A pulse warms the wire, sets flammable things beside it alight (so a wire makes a detonator) and
-splits fresh water into hydrogen (salt water gives off chlorine). It kills creatures it passes (an electric fence) and stuns fish. Metal colder than −40° is a superconductor: a pulse crosses the whole cold stretch at once and doesn't warm it. A thick curtain of falling ash builds up static and throws volcanic lightning. Draw Lightning on a wire to send a pulse, or build a battery. Big storms strike lightning, and now
+splits fresh water into hydrogen (salt water gives off chlorine). It kills creatures it passes (an electric fence) and stuns fish. Through salt water it electroplates: iron in the bath slowly turns to copper as copper elsewhere in the bath dissolves. Metal colder than −40° is a superconductor: a pulse crosses the whole cold stretch at once and doesn't warm it. A thick curtain of falling ash builds up static and throws volcanic lightning. Draw Lightning on a wire to send a pulse, or build a battery. Big storms strike lightning, and now
 and then throw red sprites, eerie jellyfish of red light, into the clear sky above the clouds.
 
 **Figures** are tiny people (five pixels by eight, children three by five) that can't be drawn: they emerge where enough
@@ -350,7 +350,9 @@ its own blast radius squared, the energies add up, and the blast's radius is the
 total (a stick of dynamite 11, a block of four 22, a big block up to `MAX_CHARGE_RADIUS`, 40).
 Gunpowder and fireworks still go off a cell at a time, so a gunpowder fuse burns along. Blasts fade
 with distance and tough materials resist them: stone, obsidian and concrete only crack into gravel,
-and only in combined charges; metals, brick and basalt hold at the rim. A big blast flashes white,
+and only in combined charges; metals, brick and basalt hold at the rim. Walls shelter what's behind
+them: the blast weakens crossing anything solid, so a bunker works, though a big charge punches
+through. A big blast flashes white,
 booms deeper and leaves a mushroom of smoke. Explosions are bounded (a charge counts at most
 `MAX_CHARGE_CELLS`, and a fixed number of blasts go off per frame), so a chain spreads over several
 frames instead of freezing the page. Debris thrown by a blast flies in an arc under gravity, then
@@ -365,7 +367,7 @@ estimates.
 
 - [ ] **A wind pass over every material** (later, no hurry): go through the table and give each material wind values that match how it really behaves (`wind` for things in the air, `drifts` and `lofts` for powders on the ground), measured in the sim, so seeds, leaves, feathers, flour-like powders, smoke and spray all respond in proportion. Sand stays as it is until then: when it was made to loft like sawdust, a wind reshaped the example scenes too drastically, so it only rolls along the surface. A player's suggestion.
 - [x] **Brainstorm: electricity and magnetism** (a player's request): a round of ideas from what the circuits, batteries, solar cells, dynamos, magnets, electromagnets, lightning and conducting liquids could do together, written up in [`docs/elements.md`](docs/elements.md) like the other rounds, then built.
-- [x] **Bigger explosions** (a player's suggestion): a block of explosive going off together as one blast that grows with its size, a yield per material, falloff and toughness, a mushroom cloud, a flash and a deeper boom. Still open: shielding behind thick walls. See "Explosions, bigger and better" in [`docs/elements.md`](docs/elements.md).
+- [x] **Bigger explosions** (a player's suggestion): a block of explosive going off together as one blast that grows with its size, a yield per material, falloff and toughness, shielding behind thick walls, a mushroom cloud, a flash and a deeper boom. See "Explosions, bigger and better" in [`docs/elements.md`](docs/elements.md).
 - [ ] **More pressure**: liquids already find their level through a U-bend; real pressure would add fountains from a high tank and dams bursting, and gas pressure a sealed pot bursting. See "Physics depth" in [`docs/elements.md`](docs/elements.md).
 - [ ] **More materials**: pick one from [`docs/elements.md`](docs/elements.md). Each is a table entry, usually a `Reaction`, and a line in `RECIPES`; the tests check every one can be discovered.
 - [ ] **Run the simulation in a Web Worker**: move `World.step()` off the main thread and pass the arrays across, so bigger grids stay smooth.

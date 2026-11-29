@@ -3798,3 +3798,36 @@ export function inductionCoil(w: World, x: number, y: number, i: number): boolea
   }
   return true;
 }
+
+// ---------------------------------------------------------------- mudslides
+
+/** How many times mud can soak the earth below it into more mud before the slide runs out. */
+export const SLIDE_DEPTH = 6;
+
+/**
+ * Mud on a slope: now and then it soaks a cell of earth or loam below it (straight down or
+ * diagonally) into more mud, if that earth has open air at its side or diagonally below it (a
+ * slope's face, not flat ground, earth sunk in a mud pool, or the inside of a hill). Both it and the
+ * new mud move a generation on (`life`); after SLIDE_DEPTH generations the slide has no more water to
+ * give, so a wet hillside slumps but doesn't all go.
+ */
+export function mudSlide(w: World, x: number, y: number, i: number): boolean {
+  if (w.life[i] >= SLIDE_DEPTH || !w.rng.chance(0.08)) return false;
+  const k = w.rng.int(0, 7);
+  const nx = x + DX8[k];
+  const ny = y + DY8[k];
+  if (ny <= y || !w.inBounds(nx, ny)) return false;
+  const t = w.mat[w.idx(nx, ny)];
+  if (t !== M.Earth && t !== M.Loam) return false;
+  if (!openAir(w, nx - 1, ny) && !openAir(w, nx + 1, ny) && !openAir(w, nx - 1, ny + 1) && !openAir(w, nx + 1, ny + 1)) return false;
+  const n = w.idx(nx, ny);
+  w.transform(n, M.Mud);
+  // The water is shared out: the mud that did the soaking has less left to give, as does the new mud.
+  w.life[n] = ++w.life[i];
+  return false;
+}
+
+/** Whether (x, y) is on the grid and empty. */
+function openAir(w: World, x: number, y: number): boolean {
+  return w.inBounds(x, y) && w.mat[w.idx(x, y)] === M.Empty;
+}

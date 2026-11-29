@@ -414,11 +414,15 @@ so a fresh round from systems meeting each other: night, weather, impacts, caves
 | ✅ | Glow worms | caves + darkness + creatures | Single-cell creatures clinging under a damp cave ceiling, glowing; they spread slowly along it in the dark and die in light or when the cave dries out | A firefly finding its way to a stalactite | F |
 | ✅ | Ball lightning | lightning + ozone + electricity | A glowing orb that drifts erratically for a few seconds, sparking metal and lighting what it touches, and vanishes with a pop | Lightning through the ozone a strike leaves behind | F |
 | ✅ | Owls and bats | night + creatures + caves | Night-time counterparts to the crows: bats roosting under cave ceilings fly out at dusk, owls hunt worms in the dark | Worms out at night; a cave by dusk | F |
-| | Mudslides | rain + slopes + collapse | Soaked earth on a steep slope slumps downhill as a slide of mud (mud flows already: this is soaked earth giving way all at once) | (behaviour) | F |
+| ✅ | Mudslides | rain + slopes + collapse | Soaked earth on a steep slope slumps downhill as a slide of mud (mud flows already: this is soaked earth giving way all at once) | (behaviour) | F |
 | ✅ | Snow load | weather + weight on top | Built instead as snow packing into ice: snow under 8 or more cells of snow now and then turns to ice, so a deep drift grows a glacier at its base. (Snow is too light, 4 a cell, for a roof's load limit to matter.) | (behaviour) | T |
 | | Burning glass, again | sunlight + glass + fire | Still open from the weather round: sunlight through a lens of glass focusing to a hot point | (behaviour) | S |
 
-**Mudslides** are left open: soaked earth already turns to mud (earth touching water) and flows downhill as a liquid, so a slope under rain slumps already, a cell at a time; a sudden slide would need the slope to give way all at once.
+**Mudslides** (built 29 Nov): mud soaks earth or loam below it into more mud when that earth has open
+air at its side or diagonally below (a slope's face), so mud on a hillside runs down it as a growing
+slide. Each soaking moves both cells a generation on, and after 6 the slide is spent, so a wet hill
+slumps without all of it going; flat ground, the inside of a hill and earth sunk in a mud pool never
+slide.
 
 **Also built 28 Nov:** a Night setting in the Sun menu (a clear night that lasts), so the night-time glow, dew, owls and bats can be seen without waiting for nightfall.
 
@@ -445,7 +449,7 @@ the world, and nothing living feels it.
 | ✅ | Delay coil | electricity + time | Holds a pulse for a while before passing it on: timers | Copper touching glass fibre | T |
 | ✅ | Motor / conveyor | electricity + movement | A powered belt that carries what lies on it sideways | Rubber touching steel | F |
 | ✅ | Pump | electricity + liquids + pressure | Powered, it pushes liquid upwards through it | Rubber touching bronze | F |
-| | Electroplating | electricity + chemistry | Copper dissolved by a current in salt water coats iron | | F |
+| ✅ | Electroplating | electricity + chemistry | Copper dissolved by a current in salt water coats iron | (behaviour) | F |
 | | Magnetic levitation | magnetism + weight | Iron filings over a strong magnet hover a few cells above it instead of sticking | | F |
 | ✅ | Induction heating | magnetism + electricity + heat | A powered coil heats iron and steel near it without touching | A magnet carrying a pulse while touching copper | F |
 | ✅ | Static electricity | wind + dust + lightning | Ash and dust blown about build charge that sparks: volcanic lightning in an ash cloud | (behaviour) | F |
@@ -484,7 +488,7 @@ radius-11 blasts over several frames, which looks much the same as ten.
 | ✅ | Charges that add up | A block of explosive going off together makes one big blast: a cell alone gives its own radius; a hundred give a far bigger one | When a cell detonates, gather the connected cells of explosive around it (flood fill, capped, say 400 cells) and set them all off as one blast. The energy adds up, so radius grows with the square root of the cells (area is energy): 10 cells 2-3x a single cell's radius, 100 cells about 10x, up to a new, higher cap (say 40). A blast that size touches about 15,000 cells once, which is fine | F |
 | ✅ | Yield per material | Nitroglycerin stronger than dynamite, dynamite than gunpowder, so a mixed charge sums its parts | An `energy` per cell in `explosive`, replacing the fixed radius | T |
 | ✅ | Falloff and resistance | Big blasts crush soft things far out but only crack stone near the centre; metal and obsidian shrug off the rim | Blast strength falls with distance; each material has a toughness it must beat to be destroyed, else it's thrown, cracked (stone to gravel) or just shaken | F |
-| | Shielding | A thick wall really protects what's behind it: a bunker works | Rays out from the centre, weakened by each solid cell they cross (a ray per edge cell of the blast, so cost grows with radius, not area) | S |
+| ✅ | Shielding | A thick wall really protects what's behind it: a bunker works | Rays out from the centre, weakened by each solid cell they cross (a ray per edge cell of the blast, so cost grows with radius, not area) | S |
 | ✅ | Shockwave | Loose material, liquids and gases pushed outward in a ring, faster near the centre; a pond blown out of its bed; a mushroom of smoke and dust rising after a big one | The launch speeds already scale with distance; scale them with the blast's energy, and leave a column of hot smoke and dust that rises | F |
 | ✅ | Sound and sight | A big blast booms deeper and longer, with a flash and screen-wide shake | `noise.blastRadius` already exists; scale the boom's pitch and length with it; a brief white flash in the renderer, and a CSS shake of the canvas for the biggest | T |
 
@@ -501,6 +505,19 @@ radius-11 blasts over several frames, which looks much the same as ten.
   smoke twice its radius tall with a broad cap.
 - **Sound and sight**: past radius 12 the boom drops in pitch and rolls on longer; blasts of 16 or more
   flash the screen white, fading over up to 24 frames. (No screen shake.)
+
+**Shielding, built 29 Nov (afternoon)**: the blast is cast as rays from its centre to every cell on
+the edge of its square (together they cross every cell inside), each cell struck once by the first
+ray to reach it. A ray loses strength crossing each cell, by what was there before the blast: air
+nothing, liquids 0.04, powders 0.05, solids 0.1 + 0.4 × toughness, unbreakable rock 0.3 + 0.4 ×
+toughness, and bigger blasts lose proportionally less. A cell inside the radius reached with less
+than 0.3 left is only shaken (thrown, lit), not destroyed. So a stone wall shelters what's behind
+it, four cells of brick stop a stick of dynamite, and a big charge punches through. About twice
+the cells visited of the old square sweep; blasts measured no slower overall.
+
+**Electroplating, built 29 Nov**: when a pulse through salt water reaches iron, a quarter of the
+time the nearest copper within 24 cells that's also in the salt water dissolves into it and the
+iron turns to copper.
 
 Bounds stay as CLAUDE.md asks: no recursion (the flood fill uses a fixed queue), a cap on the cells
 in one charge and on the radius, and the per-frame explosion budget counts a combined blast as one.

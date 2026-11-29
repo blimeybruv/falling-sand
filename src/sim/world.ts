@@ -101,6 +101,9 @@ const SHOCK_KILLS: readonly MaterialId[] = [
 ];
 /** 1: killed by a shock; 2: stunned by it (fish). */
 const SHOCKED = Uint8Array.from(MATERIALS, (d) => (d.id === M.Fish ? 2 : SHOCK_KILLS.includes(d.id) ? 1 : 0));
+/** Chance a pulse through salt water plates the iron it reaches, and how far it looks for copper. */
+const PLATE_CHANCE = 0.25;
+const PLATE_REACH = 24;
 /** Chance a fish stunned by a shock in salt water comes round as an electric eel. */
 const EEL_CHANCE = 0.03;
 const CONDUCTIVITY = Float32Array.from(MATERIALS, (d) => d.conductivity);
@@ -181,6 +184,25 @@ const BLAST_ENERGY = Float32Array.from(MATERIALS, (d) => (d.explosive ? d.explos
 const TOUGHNESS = Float32Array.from(MATERIALS, (d) => d.toughness ?? 0);
 /** What each tough material cracks into short of breaking (-1: nothing, it just holds). */
 const CRACKS = Int16Array.from(MATERIALS, (d) => d.cracksInto ?? d.shattersInto ?? -1);
+/**
+ * How much of a blast's strength each material soaks up as the blast crosses one cell of it (for a
+ * blast one cell can make; bigger blasts lose proportionally less). Air and gas nothing, liquids and
+ * loose powders a little, solids more the tougher they are, unbreakable rock most: so a thick wall
+ * shelters what's behind it.
+ */
+const ABSORB = Float32Array.from(MATERIALS, (d) =>
+  d.kind === 'empty' || d.kind === 'gas'
+    ? 0
+    : d.kind === 'liquid'
+      ? 0.04
+      : d.kind === 'powder'
+        ? 0.05
+        : d.indestructible
+          ? 0.3 + 0.4 * (d.toughness ?? 0.5)
+          : 0.1 + 0.4 * (d.toughness ?? 0),
+);
+/** A cell inside the radius reached with less strength than this is only shaken, not destroyed. */
+const SHELTERED = 0.3;
 /** Blasts at least this big leave a mushroom of smoke and a flash. */
 const BIG_BLAST = 16;
 
@@ -346,6 +368,8 @@ export class World {
   private readonly chargeQueue = new Int32Array(MAX_CHARGE_CELLS);
   private readonly chargeMark: Uint32Array;
   private chargeGen = 0;
+  /** What each cell struck by the current blast held before it was struck (rays soak by this). */
+  private readonly blastBefore: Uint8Array;
   /** The figures living in the world (see figures.ts): not cells, drawn over the grid. */
   readonly figures: Figure[] = [];
   /** Numbers each new figure (for its colours), and counts figures that have died. */
@@ -381,6 +405,7 @@ export class World {
     this.stamp = new Uint32Array(this.size);
     this.levelMark = new Uint32Array(this.size);
     this.chargeMark = new Uint32Array(this.size);
+    this.blastBefore = new Uint8Array(this.size);
     this.levelQueue = new Int32Array(this.size);
     this.rng = new Rng(seed);
   }
@@ -715,70 +740,117 @@ export class World {
     this.blastCount = this.explosionsThisFrame;
 
     const r = Math.max(1, Math.min(Math.round(radius), MAX_CHARGE_RADIUS));
-    // Bigger blasts hit harder at the same fraction of their radius.
-    const power = 0.6 + 0.4 * Math.min(2, r / MAX_BLAST_RADIUS);
     this.noise.blasts++;
     this.totals.blasts++;
     if (r > this.noise.blastRadius) this.noise.blastRadius = r;
     const outer = r + Math.ceil(r * 0.75);
-    const r2 = r * r;
+    const blast = this.blast;
+    blast.cx = cx;
+    blast.cy = cy;
+    blast.r = r;
+    blast.r2 = r * r;
+    blast.outer = outer;
+    // Bigger blasts hit harder at the same fraction of their radius, and punch through more.
+    blast.power = 0.6 + 0.4 * Math.min(2, r / MAX_BLAST_RADIUS);
+    const soak = MAX_BLAST_RADIUS / Math.max(r, MAX_BLAST_RADIUS);
     const o2 = outer * outer;
+    const { width: w, height: h, mat } = this;
+    const mark = this.chargeMark;
+    const before = this.blastBefore;
+    const gen = ++this.chargeGen;
 
-    for (let dy = -outer; dy <= outer; dy++) {
-      const y = cy + dy;
-      if (y < 0 || y >= this.height) continue;
-      for (let dx = -outer; dx <= outer; dx++) {
-        const x = cx + dx;
-        const d2 = dx * dx + dy * dy;
-        if (x < 0 || x >= this.width || d2 > o2) continue;
-        const i = y * this.width + x;
-        const def = MATS[this.mat[i]];
-        if (d2 <= r2) {
-          // A diamond crushed in a blast, now and then, collapses into a gravity knot.
-          if (def.id === M.Diamond && this.rng.chance(0.25)) {
-            this.setCell(i, M.GravityKnot);
-            continue;
+    // Rays from the centre to every cell on the edge of the blast's square: together they cross
+    // every cell inside it. Each cell is struck once, by the first ray to reach it, with that ray's
+    // strength; a ray weakens as it crosses material (by ABSORB, as it was before the blast), so
+    // whatever lies behind a thick wall is sheltered.
+    if (cx >= 0 && cy >= 0 && cx < w && cy < h) {
+      const c = cy * w + cx;
+      mark[c] = gen;
+      before[c] = mat[c];
+      this.strike(c, 0, 0, 0, 1);
+    }
+    for (let side = 0; side < 4; side++) {
+      for (let t = -outer; t < outer; t++) {
+        const ex = side === 0 ? t : side === 1 ? outer : side === 2 ? -t : -outer;
+        const ey = side === 0 ? -outer : side === 1 ? t : side === 2 ? outer : -t;
+        let energy = 1;
+        for (let k = 1; k <= outer; k++) {
+          const dx = Math.round((ex * k) / outer);
+          const dy = Math.round((ey * k) / outer);
+          const d2 = dx * dx + dy * dy;
+          if (d2 > o2) break;
+          const x = cx + dx;
+          const y = cy + dy;
+          if (x < 0 || y < 0 || x >= w || y >= h) break;
+          const i = y * w + x;
+          if (mark[i] !== gen) {
+            mark[i] = gen;
+            before[i] = mat[i];
+            this.strike(i, dx, dy, d2, energy);
           }
-          // Tough materials take a strong enough blast to break: short of that they crack, or hold.
-          const tough = TOUGHNESS[def.id];
-          if (tough > 0) {
-            const s = (1 - Math.sqrt(d2) / (r + 0.5)) * power;
-            const crack = CRACKS[def.id];
-            if (def.indestructible) {
-              if (r > MAX_BLAST_RADIUS && s >= tough && crack >= 0) this.setCell(i, crack as MaterialId);
-              continue;
-            }
-            if (s < tough) {
-              if (crack >= 0 && s >= tough * 0.5) this.setCell(i, crack as MaterialId);
-              continue;
-            }
-          }
-          if (GLASSY[def.id]) this.noise.shatters++;
-          if (def.shattersInto !== undefined) this.setCell(i, def.shattersInto);
-          else if (!def.indestructible) this.setCell(i, this.rng.chance(0.25) ? M.Fire : M.Empty);
-          continue;
-        }
-        if (def.kind === 'empty') continue;
-        if (def.explosive) {
-          if (this.burn[i] === 0) {
-            this.burn[i] = this.rng.int(2, 6);
-            this.stamp[i] = this.frame;
-          }
-          continue;
-        }
-        // Fish at the edge of a blast are stunned: they float up, and come round a little later.
-        if (def.id === M.Fish) this.vel[i] = FISH_STUN;
-        if (def.flammability > 0 && this.rng.chance(0.5)) this.ignite(i);
-        if (def.kind === 'powder' || def.kind === 'liquid') {
-          // Faster nearer the blast, with a kick upwards.
-          const dist = Math.sqrt(d2);
-          const speed = 1.5 + (outer - dist) * 0.6 + this.rng.next() * 1.5;
-          this.launch(i, (dx / dist) * speed, (dy / dist) * speed - 1.5);
+          energy -= ABSORB[before[i]] * soak;
+          if (energy <= 0) break;
         }
       }
     }
     if (r >= BIG_BLAST) this.mushroom(cx, cy, r);
     return true;
+  }
+
+  /** The blast now going off, for strike(). */
+  private readonly blast = { cx: 0, cy: 0, r: 0, r2: 0, outer: 0, power: 1 };
+
+  /**
+   * One cell struck by the blast in `blast`, at offset (dx, dy) from its centre, with the strength
+   * left in the ray that reached it (1 in the open, less behind cover). Inside the radius, with
+   * strength enough, it's destroyed (tough materials only near the centre of a strong blast);
+   * further out, or sheltered, it's thrown, lit, stunned or has its fuse lit.
+   */
+  private strike(i: number, dx: number, dy: number, d2: number, energy: number): void {
+    const { r, r2, outer, power } = this.blast;
+    const def = MATS[this.mat[i]];
+    if (d2 <= r2 && energy >= SHELTERED) {
+      // A diamond crushed in a blast, now and then, collapses into a gravity knot.
+      if (def.id === M.Diamond && this.rng.chance(0.25)) {
+        this.setCell(i, M.GravityKnot);
+        return;
+      }
+      // Tough materials take a strong enough blast to break: short of that they crack, or hold.
+      const tough = TOUGHNESS[def.id];
+      if (tough > 0) {
+        const s = (1 - Math.sqrt(d2) / (r + 0.5)) * power * energy;
+        const crack = CRACKS[def.id];
+        if (def.indestructible) {
+          if (r > MAX_BLAST_RADIUS && s >= tough && crack >= 0) this.setCell(i, crack as MaterialId);
+          return;
+        }
+        if (s < tough) {
+          if (crack >= 0 && s >= tough * 0.5) this.setCell(i, crack as MaterialId);
+          return;
+        }
+      }
+      if (GLASSY[def.id]) this.noise.shatters++;
+      if (def.shattersInto !== undefined) this.setCell(i, def.shattersInto);
+      else if (!def.indestructible) this.setCell(i, this.rng.chance(0.25) ? M.Fire : M.Empty);
+      return;
+    }
+    if (def.kind === 'empty') return;
+    if (def.explosive) {
+      if (this.burn[i] === 0) {
+        this.burn[i] = this.rng.int(2, 6);
+        this.stamp[i] = this.frame;
+      }
+      return;
+    }
+    // Fish at the edge of a blast are stunned: they float up, and come round a little later.
+    if (def.id === M.Fish && energy > 0.2) this.vel[i] = FISH_STUN;
+    if (def.flammability > 0 && this.rng.chance(0.5 * energy)) this.ignite(i);
+    if ((def.kind === 'powder' || def.kind === 'liquid') && d2 > 0) {
+      // Faster nearer the blast, with a kick upwards; slower behind cover.
+      const dist = Math.sqrt(d2);
+      const speed = (1.5 + (outer - dist) * 0.6 + this.rng.next() * 1.5) * energy;
+      this.launch(i, (dx / dist) * speed, (dy / dist) * speed - 1.5 * energy);
+    }
   }
 
   /**
@@ -1161,6 +1233,9 @@ export class World {
           const n = ny * w + nx;
           const t = mat[n];
           if (CONDUCTS[t]) {
+            // Electroplating: a current through salt water into iron, with copper in the bath,
+            // carries the copper over onto the iron.
+            if (t === M.Iron && mat[i] === M.SaltWater && this.rng.chance(PLATE_CHANCE)) this.plate(nx, ny);
             if (charge[n] === 0) {
               charge[n] = CHARGE_PENDING;
               pending++;
@@ -1189,6 +1264,31 @@ export class World {
     }
     if (pending === 0) return;
     for (let i = 0; i < this.size; i++) if (charge[i] === CHARGE_PENDING) charge[i] = CHARGE_ACTIVE;
+  }
+
+  /**
+   * Electroplating, at iron cell (x, y) in charged salt water: the nearest copper within PLATE_REACH
+   * that's also touching salt water dissolves into it, and the iron turns to copper.
+   */
+  private plate(x: number, y: number): void {
+    let best = -1;
+    let bestD = Infinity;
+    for (let dy = -PLATE_REACH; dy <= PLATE_REACH; dy++) {
+      for (let dx = -PLATE_REACH; dx <= PLATE_REACH; dx++) {
+        const cx = x + dx;
+        const cy = y + dy;
+        if (!this.inBounds(cx, cy)) continue;
+        const c = cy * this.width + cx;
+        const d = dx * dx + dy * dy;
+        if (this.mat[c] !== M.Copper || d >= bestD) continue;
+        if (this.get(cx - 1, cy) !== M.SaltWater && this.get(cx + 1, cy) !== M.SaltWater && this.get(cx, cy - 1) !== M.SaltWater && this.get(cx, cy + 1) !== M.SaltWater) continue;
+        best = c;
+        bestD = d;
+      }
+    }
+    if (best < 0) return;
+    this.transform(best, M.SaltWater);
+    this.transform(y * this.width + x, M.Copper);
   }
 
   /**

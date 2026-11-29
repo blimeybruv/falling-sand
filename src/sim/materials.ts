@@ -89,6 +89,7 @@ import {
   updateCoral,
   accumulate,
   driftSpirit,
+  mudSlide,
   delayCoil,
   conveyor,
   pump,
@@ -849,7 +850,8 @@ const defs: Record<MaterialId, Def> = {
       // With grass (straw) mixed in, it sets into adobe.
       { with: M.Grass, chance: 0.01, into: M.Adobe, otherInto: M.Empty },
     ],
-    description: 'Thick and slow. Dries back to earth when heated; left in water, it settles into clay.',
+    update: mudSlide,
+    description: 'Thick and slow. Dries back to earth when heated; left in water, it settles into clay. On a slope, it soaks the earth it runs over into more mud: a mudslide.',
   },
   [M.Brick]: {
     ...base,
