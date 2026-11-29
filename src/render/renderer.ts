@@ -323,7 +323,8 @@ export class Renderer {
     const { width, height } = world;
     for (const f of world.figures) {
       const wet = f.y >= 2 && IS_LIQUID[world.mat[(f.y - 2) * width + f.x]] === 1;
-      const sprite = f.age < GROWN_AT ? FIGURE_CHILD : wet ? FIGURE_SWIM : f.steps % 2 === 1 ? FIGURE_STRIDE : FIGURE_GROWN;
+      // Arms up in water, and in alarm while running from danger.
+      const sprite = f.age < GROWN_AT ? FIGURE_CHILD : wet || (f.flee > 0 && f.steps % 2 === 0) ? FIGURE_SWIM : f.steps % 2 === 1 ? FIGURE_STRIDE : FIGURE_GROWN;
       const hurt = f.hurt > 0;
       const skin = hurt ? FIGURE_HURT : FIGURE_SKIN[f.serial % FIGURE_SKIN.length];
       const clothes = hurt ? FIGURE_HURT : FIGURE_CLOTHES[(f.serial >> 2) % FIGURE_CLOTHES.length];

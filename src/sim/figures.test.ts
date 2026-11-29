@@ -348,3 +348,62 @@ describe('figures: drawing and scenes', () => {
     expect(encodeScene(captureScene(plain))[2]).toBe(1);
   });
 });
+
+describe('figures: explosions', () => {
+  it('runs from a lit stick of dynamite', () => {
+    const w = ground(100, 40, 31);
+    w.set(40, 38, M.Dynamite);
+    const f = grown(w, 50, 38);
+    for (let k = 0; k < 10; k++) w.step();
+    w.ignite(w.idx(40, 38));
+    for (let k = 0; k < 20; k++) w.step();
+    expect(f.flee).toBeGreaterThan(0);
+    expect(f.dir).toBe(1);
+    expect(f.x).toBeGreaterThan(53);
+  });
+
+  it('jumps and runs the other way from a blast it hears but is out of reach of', () => {
+    const w = ground(160, 40, 32);
+    const f = grown(w, 100, 38);
+    // A stick of dynamite 50 cells off: too far to see its fuse, near enough to hear the bang.
+    w.set(50, 38, M.Dynamite);
+    for (let k = 0; k < 10; k++) w.step();
+    w.ignite(w.idx(50, 38));
+    for (let k = 0; k < 200 && w.blastCount === 0; k++) {
+      w.step();
+      if (w.blastCount === 0) expect(f.flee).toBe(0);
+    }
+    expect(w.blastCount).toBe(1);
+    expect(f.health).toBe(100);
+    expect(f.flee).toBeGreaterThan(0);
+    expect(f.dir).toBe(1);
+  });
+
+  it('an unlit charge, or a blast far away, does not bother it', () => {
+    const w = ground(300, 40, 33);
+    w.set(40, 38, M.Dynamite);
+    const f = grown(w, 50, 38);
+    for (let k = 0; k < 60; k++) w.step();
+    expect(f.flee).toBe(0);
+    // A gunpowder pop 230 cells away goes unheard.
+    w.set(280, 38, M.Gunpowder);
+    w.ignite(w.idx(280, 38));
+    for (let k = 0; k < 60; k++) w.step();
+    expect(f.flee).toBe(0);
+  });
+
+  it('running from danger, it will not leap off a high cliff', () => {
+    const w = ground(80, 60, 34);
+    fillRect(w, 0, 30, 40, 1, M.Stone);
+    const f = grown(w, 30, 29);
+    for (let k = 0; k < 10; k++) w.step();
+    f.flee = 200;
+    f.dir = 1;
+    for (let k = 0; k < 120; k++) {
+      w.step();
+      f.flee = 200;
+    }
+    expect(f.y).toBe(29);
+    expect(f.x).toBeLessThan(40);
+  });
+});

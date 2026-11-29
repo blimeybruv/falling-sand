@@ -115,6 +115,15 @@ const PASSABLE = table([
 ]);
 /** Things a figure won't touch: they burn, scald or dissolve it. */
 const HURTS = table([M.Fire, M.Lava, M.Acid, M.Plasma, M.Lightning, M.BallLightning, M.MoltenIron, M.MoltenGlass, M.MoltenCopper, M.Napalm]);
+/** Things that blow up: a lit one sends figures running from further off than ordinary fire. */
+const EXPLOSIVE = Uint8Array.from(MATERIALS, (d) => (d.explosive ? 1 : 0));
+/** How far a figure spots a lit fuse (either side, and up or down), and how long it runs. */
+const FUSE_SEEN = 24;
+const FUSE_FLEE = 120;
+/** A blast heard within this many times its radius (plus a little) startles a figure into running. */
+const BLAST_HEARD = 5;
+const BLAST_FLEE = 90;
+
 /** What it eats. */
 const FOOD = table([M.Fruit, M.Honey, M.Mushroom, M.Sugar, M.Caramel, M.Toffee, M.Popcorn, M.CandyFloss, M.Honeydew]);
 /** Ground it plants seeds in. */
@@ -404,7 +413,18 @@ function feel(w: World, f: Figure, h: number): void {
     const r = w.blastR[b];
     const outer = r * 2;
     const d2 = dx * dx + dy * dy;
-    if (d2 > outer * outer) continue;
+    if (d2 > outer * outer) {
+      // Out of reach but heard: it jumps in fright and runs the other way.
+      const heard = r * BLAST_HEARD + 20;
+      if (d2 <= heard * heard && f.health > 0) {
+        if (!f.airborne && f.flee === 0) {
+          f.airborne = true;
+          f.vy = -0.7;
+        }
+        runFrom(w, f, w.blastX[b], BLAST_FLEE);
+      }
+      continue;
+    }
     const d = Math.sqrt(d2) || 1;
     harm(w, f, d <= r ? 70 : 20);
     const speed = 1 + (outer - d) * 0.15;
@@ -494,6 +514,12 @@ function land(w: World, f: Figure, wet: boolean): void {
 /** Decide what to do next. */
 function think(w: World, f: Figure, h: number): void {
   f.purpose = false;
+  // A lit fuse on anything explosive: run, and keep running for a while.
+  const fuse = litFuse(w, f);
+  if (fuse >= 0) {
+    runFrom(w, f, fuse % w.width, FUSE_FLEE);
+    return;
+  }
   const danger = nearest(w, f, 7, h + 2, 2, HURTS, true);
   if (danger >= 0) {
     const dx = (danger % w.width) - f.x;
@@ -537,6 +563,35 @@ function think(w: World, f: Figure, h: number): void {
   if (r < 0.1) f.dir = -(f.dir || 1);
   else if (r < 0.2) f.dir = 0;
   else if (f.dir === 0) f.dir = w.rng.chance(0.5) ? 1 : -1;
+}
+
+/** The nearest explosive cell with a lit fuse within FUSE_SEEN of the figure, or -1. */
+function litFuse(w: World, f: Figure): number {
+  const { width } = w;
+  let best = -1;
+  let bestD = Infinity;
+  for (let y = Math.max(0, f.y - FUSE_SEEN); y <= Math.min(w.height - 1, f.y + FUSE_SEEN); y++) {
+    for (let x = Math.max(0, f.x - FUSE_SEEN); x <= Math.min(width - 1, f.x + FUSE_SEEN); x++) {
+      const i = y * width + x;
+      if (!EXPLOSIVE[w.mat[i]] || w.burn[i] === 0) continue;
+      const d = Math.abs(x - f.x) + Math.abs(y - f.y);
+      if (d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    }
+  }
+  return best;
+}
+
+/** Run away from column x for `frames` frames (at a run), afraid: a wisp of violet loosh. */
+function runFrom(w: World, f: Figure, x: number, frames: number): void {
+  f.dir = x > f.x ? -1 : x < f.x ? 1 : f.dir || (w.rng.chance(0.5) ? 1 : -1);
+  if (f.flee === 0 && f.hurtCooldown === 0) {
+    f.hurtCooldown = 30;
+    emitLoosh(w, f, false, 1);
+  }
+  f.flee = Math.max(f.flee, frames);
 }
 
 /**
@@ -638,10 +693,11 @@ function walk(w: World, f: Figure, h: number, hw: number): void {
     return;
   }
   if (bodyFree(w, nx, f.y, h, hw)) {
-    // Don't walk off a cliff on a whim: bridge it with what it carries, or turn back.
+    // Don't walk off a cliff on a whim: bridge it with what it carries, or turn back. Running from
+    // danger it will jump a few cells down, but not a drop that would really hurt.
     let drop = 0;
-    while (drop < 6 && !row(w, nx, f.y + 1 + drop, hw) && !liquid(w, nx, f.y + 1 + drop)) drop++;
-    if (drop >= 5 && f.flee === 0) {
+    while (drop < 9 && !row(w, nx, f.y + 1 + drop, hw) && !liquid(w, nx, f.y + 1 + drop)) drop++;
+    if (drop >= 9 || (drop >= 5 && f.flee === 0)) {
       if (urgent && f.carrying !== M.Empty && drop < 8) build(w, f, nx + f.dir * hw, f.y + 1);
       else f.dir = -f.dir;
       return;

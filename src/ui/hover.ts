@@ -103,6 +103,6 @@ export class HoverLabel {
 /** A figure's label: what it is, and how it's doing. */
 function describe(f: Figure): string {
   const what = f.age < GROWN_AT ? 'Figure (young)' : 'Figure';
-  const state = f.health < 40 ? 'hurt' : f.hunger > STARVING ? 'starving' : f.hunger > HUNGRY ? 'hungry' : f.airborne ? 'falling' : 'well';
+  const state = f.health < 40 ? 'hurt' : f.flee > 0 ? 'running' : f.hunger > STARVING ? 'starving' : f.hunger > HUNGRY ? 'hungry' : f.airborne ? 'falling' : 'well';
   return `${what} · ${state}`;
 }

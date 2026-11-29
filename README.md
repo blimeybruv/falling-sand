@@ -305,7 +305,9 @@ and then throw red sprites, eerie jellyfish of red light, into the clear sky abo
 
 **Figures** are tiny people (five pixels by eight, children three by five) that can't be drawn: they emerge where enough
 spirit gathers. Each walks, climbs steps, falls, swims and can drown; it eats fruit, honey,
-mushrooms and sweets, and starves without them; it runs from fire, lava and acid, and is hurt by
+mushrooms and sweets, and starves without them; it runs from fire, lava and acid, and from a lit
+fuse on dynamite, nitroglycerin or gunpowder it can see (arms up in alarm), and a blast it hears
+from out of reach makes it jump and run the other way. It's hurt by
 hard falls, burns, shocks, blasts and bitter cold. Bees guard their honey: near it, a bee touching
 a figure now and then stings it, which smarts and gives off a wisp of violet loosh, and the bee dies of it. To reach food it digs through soft ground and
 piles what it dug into steps; it plants seeds from the fruit it eats in soil near water. Two
