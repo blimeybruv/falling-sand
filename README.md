@@ -218,6 +218,10 @@ debris start fresh when a scene loads.
 | | Heating element | A carbon-steel resistance coil: while powered it heats to a red glow (600–700° in open air), boiling a pot of water over it or firing a kiln | Graphite carrying a pulse against steel |
 | | Electric bell | Rings each time a pulse reaches it; with a pressure plate, a burglar alarm | Bronze touching a magnet |
 | | Pressure plate | Pulses the wire it touches when anything lands on it (once per arrival) | Tin touching steel |
+| | Delay coil | Catches a pulse, holds it for most of a second (glowing), then passes it on, never back the way it came: a timer. Coils side by side hold it longer | Copper touching glass fibre |
+| | Conveyor | A belt that, while powered, carries sand, water or a figure along in the direction the pulse ran | Rubber touching steel |
+| | Pump | While powered, draws liquid from just below and pushes it out of the top of its column: stack pumps into a pipe to lift water uphill | Rubber touching bronze |
+| | Induction coil | While powered, heats iron and steel within a few cells without touching them, hot enough to melt iron in a crucible; anything else stays cool | A magnet carrying a pulse while touching copper |
 | | Leyden jar | Stores the pulses fed into it; full, it throws them as an arc across open air to the nearest conductor within 7 cells (a spark gap) | Tin touching glass |
 | | Plasma | Glowing gas at 4000° | Lightning through hydrogen, or gas past 2000° |
 | | Briquette | Burns for ages at a steady heat | Charcoal meets clay |
@@ -296,7 +300,7 @@ Water can put burning cells out, but how easily depends on the material (napalm 
 
 **Electricity** pulses along anything that conducts (iron, copper, salt water, mercury), one cell a frame.
 A pulse warms the wire, sets flammable things beside it alight (so a wire makes a detonator) and
-splits fresh water into hydrogen (salt water gives off chlorine). It kills creatures it passes (an electric fence) and stuns fish. Metal colder than −40° is a superconductor: a pulse crosses the whole cold stretch at once and doesn't warm it. Draw Lightning on a wire to send a pulse, or build a battery. Big storms strike lightning, and now
+splits fresh water into hydrogen (salt water gives off chlorine). It kills creatures it passes (an electric fence) and stuns fish. Metal colder than −40° is a superconductor: a pulse crosses the whole cold stretch at once and doesn't warm it. A thick curtain of falling ash builds up static and throws volcanic lightning. Draw Lightning on a wire to send a pulse, or build a battery. Big storms strike lightning, and now
 and then throw red sprites, eerie jellyfish of red light, into the clear sky above the clouds.
 
 **Figures** are tiny people (five pixels by eight, children three by five) that can't be drawn: they emerge where enough

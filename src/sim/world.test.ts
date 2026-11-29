@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
+import { addFigure, GROWN_AT, SPIRIT_PER_FIGURE, AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
 import { FALLING_ICE, GIANT_TIP, PINE_SEED } from './behaviours';
 
 function run(world: World, frames: number): void {
@@ -2906,5 +2906,108 @@ describe('electricity and magnetism, round 10', () => {
     };
     expect(reach(true)).toBe(true);
     expect(reach(false)).toBe(false);
+  });
+});
+
+describe('electricity, part two: machines and volcanic lightning', () => {
+  it('a delay coil holds a pulse before passing it on, and never echoes it back', () => {
+    const arrival = (coil: boolean): { first: number; echoes: number } => {
+      const w = new World(40, 10, 71);
+      for (let x = 2; x < 38; x++) w.set(x, 5, M.Copper);
+      if (coil) w.set(15, 5, M.DelayCoil);
+      w.electrify(w.idx(2, 5));
+      let first = -1;
+      let echoes = 0;
+      for (let f = 0; f < 200; f++) {
+        w.step();
+        if (first < 0 && w.charge[w.idx(30, 5)] !== 0) first = f;
+        if (f > 30 && w.charge[w.idx(8, 5)] !== 0) echoes++;
+      }
+      return { first, echoes };
+    };
+    const plain = arrival(false);
+    const held = arrival(true);
+    expect(held.first).toBeGreaterThan(plain.first + 30);
+    expect(held.echoes).toBe(0);
+  });
+
+  it('a powered conveyor carries sand along; unpowered, it stays put', () => {
+    const carried = (powered: boolean): number => {
+      const w = new World(50, 20, 72);
+      fillRect(w, 5, 15, 40, 1, M.Conveyor);
+      if (powered) w.set(4, 15, M.Battery);
+      w.set(10, 14, M.Sand);
+      for (let f = 0; f < 400; f++) w.step();
+      const i = w.mat.indexOf(M.Sand);
+      return i % 50;
+    };
+    expect(carried(true)).toBeGreaterThan(25);
+    expect(carried(false)).toBe(10);
+  });
+
+  it('a figure standing on a running conveyor rides along', () => {
+    const w = new World(60, 30, 73);
+    fillRect(w, 2, 25, 56, 1, M.Conveyor);
+    w.set(1, 25, M.Battery);
+    const f = addFigure(w, 10, 24, SPIRIT_PER_FIGURE)!;
+    f.age = GROWN_AT;
+    for (let k = 0; k < 20; k++) w.step();
+    f.dir = 0;
+    const start = f.x;
+    for (let k = 0; k < 300; k++) {
+      w.step();
+      f.dir = 0;
+    }
+    expect(f.x).toBeGreaterThan(start + 20);
+  });
+
+  it('a powered column of pumps lifts water out of a pool to its top', () => {
+    const lifted = (powered: boolean): number => {
+      const w = new World(30, 40, 74);
+      fillRect(w, 0, 39, 30, 1, M.Stone);
+      fillRect(w, 0, 30, 30, 9, M.Water);
+      fillRect(w, 15, 15, 1, 15, M.Pump);
+      // A cup round the top of the pipe, to catch what it lifts.
+      fillRect(w, 12, 15, 3, 1, M.Stone);
+      fillRect(w, 16, 15, 3, 1, M.Stone);
+      fillRect(w, 12, 10, 1, 5, M.Stone);
+      fillRect(w, 18, 10, 1, 5, M.Stone);
+      if (powered) w.set(16, 20, M.Battery);
+      for (let f = 0; f < 600; f++) w.step();
+      let up = 0;
+      for (let y = 0; y < 15; y++) for (let x = 0; x < 30; x++) if (w.get(x, y) === M.Water) up++;
+      return up;
+    };
+    expect(lifted(true)).toBeGreaterThan(10);
+    expect(lifted(false)).toBe(0);
+  });
+
+  it('a powered induction coil melts iron in a brick crucible without touching it, and leaves the brick cool', () => {
+    const w = new World(40, 30, 75);
+    fillRect(w, 0, 29, 40, 1, M.Stone);
+    w.set(4, 20, M.Battery);
+    for (let x = 5; x < 14; x++) w.set(x, 20, M.Copper);
+    fillRect(w, 14, 18, 1, 5, M.InductionCoil);
+    fillRect(w, 16, 23, 6, 1, M.Brick);
+    fillRect(w, 16, 17, 1, 6, M.Brick);
+    fillRect(w, 21, 17, 1, 6, M.Brick);
+    fillRect(w, 17, 18, 4, 5, M.Iron);
+    for (let f = 0; f < 2000; f++) w.step();
+    expect(w.created[M.MoltenIron]).toBeGreaterThan(0);
+    // The brick isn't heated by the coil itself: only by the iron inside it, slowly.
+    expect(w.temp[w.idx(16, 17)]).toBeLessThan(600);
+  });
+
+  it('a falling curtain of ash throws volcanic lightning; ash lying still does not', () => {
+    const w = new World(60, 80, 76);
+    fillRect(w, 0, 79, 60, 1, M.Stone);
+    fillRect(w, 10, 0, 40, 12, M.Ash);
+    for (let f = 0; f < 120; f++) w.step();
+    expect(w.created[M.Lightning]).toBeGreaterThan(0);
+
+    const still = new World(60, 30, 77);
+    fillRect(still, 0, 20, 60, 10, M.Ash);
+    for (let f = 0; f < 600; f++) still.step();
+    expect(still.created[M.Lightning]).toBe(0);
   });
 });

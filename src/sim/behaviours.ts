@@ -553,6 +553,11 @@ function soaksAsh(t: MaterialId): boolean {
  * Soil lying on top of ash doesn't count: earth dropped (or a worm dying) on an ash heap leaves it be.
  */
 export function updateAsh(w: World, x: number, y: number, i: number): boolean {
+  // Falling through a thick curtain of ash, grains rub together and build up charge until it
+  // jumps: volcanic lightning.
+  if (w.vel[i] >= ASH_CHARGE_FALL && w.rng.chance(ASH_SPARK) && w.get(x, y + 1) === M.Empty && countAround(w, x, y, M.Ash, M.Soot) >= 3) {
+    ashLightning(w, x, y);
+  }
   if (w.pinned[i] === 0 && soaksAsh(w.get(x, y + 1))) {
     if (soaksAsh(w.get(x, y - 1))) {
       if (w.rng.chance(ASH_TAKEN_UP)) {
@@ -569,6 +574,27 @@ export function updateAsh(w: World, x: number, y: number, i: number): boolean {
     }
   }
   return formCement(w, x, y, i);
+}
+
+/** Frames of falling before an ash grain is charged enough to spark, and the chance a frame it does. */
+const ASH_CHARGE_FALL = 4;
+const ASH_SPARK = 0.0015;
+
+/** A short forked bolt down through open air from beside (x, y): lightning in an ash cloud. */
+function ashLightning(w: World, x: number, y: number): void {
+  let bx = x;
+  let made = 0;
+  for (let by = y + 1; by < w.height && made < 8; by++) {
+    bx += w.rng.int(-1, 1);
+    if (!w.inBounds(bx, by)) break;
+    const t = w.get(bx, by);
+    if (t !== M.Empty && t !== M.Ash && t !== M.Soot && w.defAt(bx, by).kind !== 'gas') break;
+    if (t === M.Empty) {
+      w.setCell(w.idx(bx, by), M.Lightning);
+      made++;
+    }
+  }
+  if (made > 0) w.noise.strikes++;
 }
 
 /** Put material m into the first open cell below, beside or above (x, y), in that order. */
@@ -1693,6 +1719,11 @@ function inTheOpen(w: World, x: number, y: number): boolean {
  * the wind, now and then becomes a dynamo (the wind turning a magnet in a copper coil).
  */
 export function pullIron(w: World, x: number, y: number, i: number): boolean {
+  // A current through a magnet wound with copper: an induction coil.
+  if (w.charge[i] !== 0 && w.rng.chance(0.05) && touches(w, x, y, M.Copper)) {
+    w.transform(i, M.InductionCoil);
+    return true;
+  }
   if (w.wind !== 0 && w.rng.chance(0.002 * Math.abs(w.wind)) && touches(w, x, y, M.Copper) && inTheOpen(w, x, y)) {
     w.transform(i, M.Dynamo);
     return true;
@@ -3624,5 +3655,146 @@ export function updateLoosh(w: World, x: number, y: number, i: number): boolean 
   }
   // Drift: into open air beside it, and upwards more readily than down.
   if (t === M.Empty && w.rng.chance(k === 2 ? 0.2 : k === 3 ? 0.04 : 0.08)) w.swap(i, n);
+  return true;
+}
+
+// ---------------------------------------------------------------- machines (round 10, part two)
+
+/** Frames a powered machine (conveyor, pump, induction coil) keeps running after a pulse reaches it. */
+const MACHINE_ON = 60;
+
+/** Keep a machine running while pulses keep arriving: `life` counts down from the last one. */
+function powered(w: World, i: number): boolean {
+  if (w.charge[i] !== 0) w.life[i] = MACHINE_ON;
+  if (w.life[i] <= 0) return false;
+  w.life[i]--;
+  return true;
+}
+
+/** Frames a delay coil holds a pulse before passing it on. */
+export const DELAY = 45;
+
+/**
+ * Delay coil: copper wound on glass fibre. It doesn't conduct; it catches a pulse arriving beside
+ * it, holds it DELAY frames (glowing, `life` counting down), then passes it on to every side but the
+ * one it came from (remembered in `vel`), so it never echoes back. A coil beside another coil hands
+ * the pulse straight on, so a row of them makes a longer delay.
+ */
+export function delayCoil(w: World, x: number, y: number, i: number): boolean {
+  if (w.life[i] > 0) {
+    if (--w.life[i] > 0) return true;
+    const from = w.vel[i] - 1;
+    for (let k = 0; k < 4; k++) {
+      if (k === from) continue;
+      const nx = dirX(k, x);
+      const ny = dirY(k, y);
+      if (!w.inBounds(nx, ny)) continue;
+      const n = w.idx(nx, ny);
+      if (w.mat[n] === M.DelayCoil) {
+        if (w.life[n] === 0) {
+          w.life[n] = DELAY;
+          w.vel[n] = (k ^ 1) + 1;
+        }
+      } else {
+        w.electrify(n);
+      }
+    }
+    return true;
+  }
+  for (let k = 0; k < 4; k++) {
+    const nx = dirX(k, x);
+    const ny = dirY(k, y);
+    if (w.inBounds(nx, ny) && w.pulseAt(w.idx(nx, ny))) {
+      w.life[i] = DELAY;
+      w.vel[i] = k + 1;
+      return true;
+    }
+  }
+  return true;
+}
+
+/**
+ * Conveyor: a rubber belt over steel. It conducts; while powered it carries whatever powder or
+ * liquid lies on it along, a cell every few frames, in the direction the pulse travelled through it
+ * (`vel`: 1 to the right, 2 to the left). Figures standing on it ride along too.
+ */
+export function conveyor(w: World, x: number, y: number, i: number): boolean {
+  if (w.pulseAt(i)) {
+    // As the pulse arrives, it came from the neighbour that's charged already: carry away from it.
+    const l = x > 0 && w.charge[i - 1] !== 0;
+    const r = x < w.width - 1 && w.charge[i + 1] !== 0;
+    if (l && !r) w.vel[i] = 1;
+    else if (r && !l) w.vel[i] = 2;
+  }
+  if (!powered(w, i) || w.vel[i] === 0 || (w.frame + x) % 3 !== 0 || y === 0) return true;
+  const d = w.vel[i] === 1 ? 1 : -1;
+  const above = i - w.width;
+  const kind = w.defAt(x, y - 1).kind;
+  if ((kind !== 'powder' && kind !== 'liquid') || w.pinned[above] !== 0) return true;
+  const tx = x + d;
+  if (!w.inBounds(tx, y - 1)) return true;
+  const t = w.idx(tx, y - 1);
+  if (w.mat[t] === M.Empty || w.defAt(tx, y - 1).kind === 'gas') w.swap(above, t);
+  return true;
+}
+
+/** How tall a column of pumps can lift through, and how far down its intake reaches, in cells. */
+const PUMP_COLUMN = 64;
+const PUMP_INTAKE = 8;
+
+/**
+ * Pump: while powered, it draws liquid from below it (its intake reaches down through open air to
+ * the first liquid, a few cells at most) and pushes it out at the top of the pump column it's part
+ * of (a stack of pumps is a pipe), lifting any liquid already standing over the outlet. The bottom pump does the drawing; the rest
+ * are the pipe.
+ */
+export function pump(w: World, x: number, y: number, i: number): boolean {
+  if (!powered(w, i) || !w.rng.chance(0.3)) return true;
+  let iy = y + 1;
+  while (iy < w.height && iy - y <= PUMP_INTAKE && (w.mat[w.idx(x, iy)] === M.Empty || w.defAt(x, iy).kind === 'gas')) iy++;
+  if (iy >= w.height || iy - y > PUMP_INTAKE || w.defAt(x, iy).kind !== 'liquid') return true;
+  let top = y;
+  while (top > 0 && y - top < PUMP_COLUMN && w.mat[w.idx(x, top - 1)] === M.Pump) top--;
+  // It pushes: liquid already standing over the outlet is lifted, and the new liquid goes under it
+  // (in effect, on top of it), as pressure would.
+  let oy = top - 1;
+  while (oy >= 0 && top - 1 - oy < PUMP_COLUMN && w.defAt(x, oy).kind === 'liquid') oy--;
+  if (oy < 0) return true;
+  const out = w.idx(x, oy);
+  if (w.mat[out] !== M.Empty && w.defAt(x, oy).kind !== 'gas') return true;
+  const from = w.idx(x, iy);
+  const t = w.temp;
+  const heat = t[from];
+  w.setCell(out, w.mat[from] as MaterialId);
+  w.temp[out] = heat;
+  w.setCell(from, M.Empty);
+  return true;
+}
+
+/** How far an induction coil reaches, and how hot it can drive iron. */
+const INDUCTION_REACH = 4;
+const INDUCTION_MAX = 1700;
+const INDUCTION_HEAT = 40;
+
+/**
+ * Induction coil: while powered, it heats iron and steel near it (within a few cells, through air,
+ * glass or anything else) without touching them, hard enough to melt iron and keep it molten. Other
+ * materials it leaves cold.
+ */
+export function inductionCoil(w: World, x: number, y: number, i: number): boolean {
+  if (!powered(w, i) || (w.frame & 1) !== 0) return true;
+  const t = w.temp;
+  for (let dy = -INDUCTION_REACH; dy <= INDUCTION_REACH; dy++) {
+    for (let dx = -INDUCTION_REACH; dx <= INDUCTION_REACH; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!w.inBounds(nx, ny)) continue;
+      const n = w.idx(nx, ny);
+      const m = w.mat[n];
+      if ((m === M.Iron || m === M.Steel || m === M.IronFilings || m === M.IronOre || m === M.MoltenIron || m === M.Magnet) && t[n] < INDUCTION_MAX) {
+        t[n] += INDUCTION_HEAT;
+      }
+    }
+  }
   return true;
 }

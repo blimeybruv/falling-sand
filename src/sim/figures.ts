@@ -323,6 +323,14 @@ function live(w: World, f: Figure): void {
     return;
   }
   if (f.flee > 0) f.flee--;
+  // Standing on a running conveyor, it's carried along.
+  if (f.y + 1 < w.height && w.frame % 3 === 0) {
+    const under = (f.y + 1) * w.width + f.x;
+    if (w.mat[under] === M.Conveyor && w.life[under] > 0 && w.vel[under] !== 0) {
+      const d = w.vel[under] === 1 ? 1 : -1;
+      if (bodyFree(w, f.x + d, f.y, h, hw)) f.x += d;
+    }
+  }
   if (w.frame % THINK_EVERY === (f.serial % THINK_EVERY)) think(w, f, h);
   const every = f.flee > 0 ? FLEE_EVERY : waistWet ? WALK_EVERY * 2 : WALK_EVERY;
   if (f.dir !== 0 && w.frame % every === 0) walk(w, f, h, hw);
@@ -377,7 +385,8 @@ function feel(w: World, f: Figure, h: number): void {
       const inside = dx >= -hw && dx <= hw && k >= 0 && k < h;
       if (inside && (HURTS[m] || w.burn[i] > 0)) burnt = true;
       else if (!inside && k >= 0 && k < h && m === M.Lava) burnt = true;
-      if (w.pulseAt(i)) shocked = true;
+      // (A conveyor's rubber belt is insulated: riding one is safe.)
+      if (w.pulseAt(i) && m !== M.Conveyor) shocked = true;
       if (m === M.Bee) bee = i;
     }
   }

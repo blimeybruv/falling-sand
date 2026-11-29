@@ -207,6 +207,10 @@ export const M = {
   Eel: 199,
   Spirit: 200,
   Loosh: 201,
+  DelayCoil: 202,
+  Conveyor: 203,
+  Pump: 204,
+  InductionCoil: 205,
 } as const;
 
 export type MaterialId = (typeof M)[keyof typeof M];

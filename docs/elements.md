@@ -442,17 +442,30 @@ the world, and nothing living feels it.
 | ✅ | Superconductor | cold + electricity | Metal colder than −40° carries a pulse across the whole cold stretch at once, and isn't warmed by it | (behaviour) | T |
 | | Diode | electricity + direction | A cell that passes pulses one way only, so circuits can have gates | Silicon? (quartz in a current) | F |
 | | Logic gates / transistor | electricity + switching | A cell that passes a pulse only while a second input is live: AND, NOT, memory, clocks | | S |
-| | Delay coil | electricity + time | Holds a pulse for a while before passing it on: timers | | T |
-| | Motor / conveyor | electricity + movement | A powered belt that carries what lies on it sideways | | F |
-| | Pump | electricity + liquids + pressure | Powered, it pushes liquid upwards through it | | F |
+| ✅ | Delay coil | electricity + time | Holds a pulse for a while before passing it on: timers | Copper touching glass fibre | T |
+| ✅ | Motor / conveyor | electricity + movement | A powered belt that carries what lies on it sideways | Rubber touching steel | F |
+| ✅ | Pump | electricity + liquids + pressure | Powered, it pushes liquid upwards through it | Rubber touching bronze | F |
 | | Electroplating | electricity + chemistry | Copper dissolved by a current in salt water coats iron | | F |
 | | Magnetic levitation | magnetism + weight | Iron filings over a strong magnet hover a few cells above it instead of sticking | | F |
-| | Induction heating | magnetism + electricity + heat | A powered coil heats iron and steel near it without touching | | F |
-| | Static electricity | wind + dust + lightning | Ash and dust blown about build charge that sparks: volcanic lightning in an ash cloud | | F |
+| ✅ | Induction heating | magnetism + electricity + heat | A powered coil heats iron and steel near it without touching | A magnet carrying a pulse while touching copper | F |
+| ✅ | Static electricity | wind + dust + lightning | Ash and dust blown about build charge that sparks: volcanic lightning in an ash cloud | (behaviour) | F |
 | | Compass and magnetic north | magnetism | Iron filings and needles line up north–south when nothing stronger pulls them | | T |
 
 **Electric shock** kills earthworms, termites, ants, snails, bees, fireflies, glow worms and the
 birds and bats, into a pinch of ash; fish are only stunned. An eel is insulated against it.
+
+**Built 29 Nov (part two)**:
+- **Delay coil** holds a pulse 45 frames (it glows meanwhile) and passes it on to every side but the
+  one it came from, so it never echoes back; coils side by side hand it on, for longer delays.
+- **Conveyor** conducts, and carries powder and liquid lying on it a cell every three frames, in the
+  direction the pulse ran through it; figures ride it, and its rubber belt doesn't shock them.
+- **Pump**: the bottom of a column of pumps draws liquid from up to 8 cells below and pushes it out
+  of the top, lifting any liquid already over the outlet (a thin puddle would otherwise block it).
+- **Induction coil** heats iron, steel, filings, ore and magnets within 4 cells by 40° every other
+  frame while powered, up to 1700°: iron in a brick crucible beside one melts.
+- **Volcanic lightning**: ash (or soot) that has fallen 4 or more frames with 3 or more grains
+  around it and air below now and then throws a short forked bolt down through the air, with thunder.
+  Ash lying still never does.
 
 **Superconductor**: real ones need far colder than anything here (−196° for the warm kind), so the
 game's threshold is set where dry ice can take copper: a wire packed in dry ice carries a pulse

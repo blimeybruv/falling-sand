@@ -830,6 +830,23 @@ describe('every recipe works in the simulation', () => {
       fillRect(w, 0, 39, 40, 1, M.Stone);
       fillRect(w, 18, 20, 4, 3, M.Spirit);
     }],
+    ['delay coil: copper touching glass fibre', M.DelayCoil, 1500, (w) => {
+      fillRect(w, 10, 20, 10, 1, M.Copper);
+      fillRect(w, 10, 19, 10, 1, M.GlassFibre);
+    }],
+    ['conveyor: rubber touching steel', M.Conveyor, 1500, (w) => {
+      fillRect(w, 10, 20, 10, 1, M.Rubber);
+      fillRect(w, 10, 21, 10, 1, M.Steel);
+    }],
+    ['pump: rubber touching bronze', M.Pump, 1500, (w) => {
+      fillRect(w, 10, 20, 10, 1, M.Rubber);
+      fillRect(w, 10, 21, 10, 1, M.Bronze);
+    }],
+    ['induction coil: a magnet carrying a pulse while touching copper', M.InductionCoil, 600, (w) => {
+      w.set(5, 20, M.Battery);
+      fillRect(w, 6, 20, 10, 1, M.Copper);
+      fillRect(w, 16, 20, 3, 1, M.Magnet);
+    }],
     ['electric bell: bronze touching a magnet', M.Bell, 1500, (w) => {
       fillRect(w, 10, 20, 10, 1, M.Bronze);
       fillRect(w, 10, 21, 10, 1, M.Magnet);
