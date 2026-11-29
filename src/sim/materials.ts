@@ -440,7 +440,7 @@ const defs: Record<MaterialId, Def> = {
     colourJitter: 0.16,
     indestructible: true,
     strength: { span: 10, load: 2000, into: M.Gravel },
-    description: 'Static and indestructible.',
+    description: 'Static and very hard. Only strong blasts (nitroglycerin, dynamite) fracture it, splitting it with fissures.',
   },
   [M.Wood]: {
     ...base,

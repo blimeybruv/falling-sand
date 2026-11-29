@@ -201,6 +201,19 @@ const ABSORB = Float32Array.from(MATERIALS, (d) =>
           ? 0.3 + 0.4 * (d.toughness ?? 0.5)
           : 0.1 + 0.4 * (d.toughness ?? 0),
 );
+/**
+ * Blasts at least this big (nitroglycerin's) fracture stone, splitting it with fissures. Concrete
+ * and obsidian, the bunker materials, give only to combined charges (bigger than one cell can make).
+ */
+const FRACTURE_RADIUS = 8;
+const FRACTURE_AT = Uint8Array.from(MATERIALS, (d) => (d.id === M.Concrete || d.id === M.Obsidian ? MAX_BLAST_RADIUS + 1 : FRACTURE_RADIUS));
+/** Unbreakable-to-ordinary-blasts rock (stone, concrete, obsidian): it fractures instead. */
+const ROCK = Uint8Array.from(MATERIALS, (d) => (d.indestructible && (d.toughness ?? 0) > 0 ? 1 : 0));
+/** One fissure for each this much blast radius, up to MAX_FISSURES. */
+const FISSURE_EVERY = 4;
+const MAX_FISSURES = 10;
+/** Rock a fissure can run through. */
+const SPLITS = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Obsidian, M.Concrete, M.Basalt, M.Brick] as MaterialId[]).includes(d.id) ? 1 : 0);
 /** Burning glass: the narrowest lens that focuses, how far either side a lens can reach, and how
  * many rows down from where the light meets the glass to look for its widest row. */
 const LENS_MIN = 5;
@@ -795,11 +808,13 @@ export class World {
             before[i] = mat[i];
             this.strike(i, dx, dy, d2, energy);
           }
-          energy -= ABSORB[before[i]] * soak;
+          // Rock that gave way (fractured) passes the blast on more easily than rock that held.
+          energy -= ABSORB[before[i]] * soak * (ROCK[before[i]] && mat[i] !== before[i] ? 0.4 : 1);
           if (energy <= 0) break;
         }
       }
     }
+    if (r >= FRACTURE_RADIUS) this.fissures(cx, cy, r);
     if (r >= BIG_BLAST) this.mushroom(cx, cy, r);
     return true;
   }
@@ -828,7 +843,12 @@ export class World {
         const s = (1 - Math.sqrt(d2) / (r + 0.5)) * power * energy;
         const crack = CRACKS[def.id];
         if (def.indestructible) {
-          if (r > MAX_BLAST_RADIUS && s >= tough && crack >= 0) this.setCell(i, crack as MaterialId);
+          // Rock gives only to strong blasts (nitroglycerin, dynamite and up): pulverised right at
+          // the heart, cracked to gravel around it.
+          if (r < FRACTURE_AT[def.id] || s < tough || crack < 0) return;
+          if (s >= tough * 1.5) this.setCell(i, this.rng.chance(0.2) ? M.Fire : M.Empty);
+          else this.setCell(i, crack as MaterialId);
+          this.noise.cracks++;
           return;
         }
         if (s < tough) {
@@ -857,6 +877,45 @@ export class World {
       const dist = Math.sqrt(d2);
       const speed = (1.5 + (outer - dist) * 0.6 + this.rng.next() * 1.5) * energy;
       this.launch(i, (dx / dist) * speed, (dy / dist) * speed - 1.5 * energy);
+    }
+  }
+
+  /**
+   * A strong blast in rock splits it: a few jagged fissures (one per FISSURE_EVERY of radius, up to
+   * MAX_FISSURES) start inside the blast and run outward through rock (stone, obsidian, concrete,
+   * basalt, brick) up to twice the radius, opening a crack a cell wide (now and then left as
+   * gravel). A fissure stops where it leaves rock beyond the blast. Bounded: at most
+   * MAX_FISSURES × 2r cells.
+   */
+  private fissures(cx: number, cy: number, r: number): void {
+    const n = Math.min(MAX_FISSURES, Math.floor(r / FISSURE_EVERY));
+    const { width: w, height: h, mat } = this;
+    for (let f = 0; f < n; f++) {
+      const angle = this.rng.next() * Math.PI * 2;
+      let ax = Math.cos(angle);
+      let ay = Math.sin(angle);
+      const length = r * (1 + this.rng.next());
+      let px = cx + ax * r * 0.5;
+      let py = cy + ay * r * 0.5;
+      for (let k = 0; k < length; k++) {
+        // A jagged path: the heading wanders a little each step.
+        const turn = (this.rng.next() - 0.5) * 0.6;
+        const nax = ax * Math.cos(turn) - ay * Math.sin(turn);
+        ay = ax * Math.sin(turn) + ay * Math.cos(turn);
+        ax = nax;
+        px += ax;
+        py += ay;
+        const x = Math.round(px);
+        const y = Math.round(py);
+        if (x < 0 || y < 0 || x >= w || y >= h) break;
+        const i = y * w + x;
+        if (!SPLITS[mat[i]] || r < FRACTURE_AT[mat[i]]) {
+          // Out of the rock: the crack has run its course (unless it's still in the blast's crater).
+          if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) break;
+          continue;
+        }
+        this.setCell(i, this.rng.chance(0.15) ? M.Gravel : M.Empty);
+      }
     }
   }
 

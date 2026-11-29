@@ -188,18 +188,22 @@ describe('fire', () => {
 });
 
 describe('explosions', () => {
-  it('clears exactly its radius, and stone survives a blast one cell can make', () => {
+  it('clears exactly its radius; stone near its heart is fractured, stone a gunpowder pop meets is not', () => {
     const size = 80;
     const c = 40;
     const w = new World(size, size, 10);
     fillRect(w, 0, 0, size, size, M.Sand);
     w.set(c + 3, c, M.Stone);
     expect(w.explode(c, c, MAX_BLAST_RADIUS)).toBe(true);
+    const pop = new World(20, 20, 10);
+    pop.set(11, 10, M.Stone);
+    pop.explode(10, 10, 3);
+    expect(pop.get(11, 10)).toBe(M.Stone);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const d2 = (x - c) ** 2 + (y - c) ** 2;
         const m = w.get(x, y);
-        if (x === c + 3 && y === c) expect(m).toBe(M.Stone);
+        if (x === c + 3 && y === c) expect(m).not.toBe(M.Stone);
         // (Beyond the stone, in its shadow, sand may be sheltered: see the shielding test.)
         else if (x > c + 3) continue;
         else if (d2 <= MAX_BLAST_RADIUS ** 2) expect([M.Empty, M.Fire]).toContain(m);
@@ -214,10 +218,8 @@ describe('explosions', () => {
     const w = new World(size, size, 10);
     fillRect(w, 0, 0, size, size, M.Sand);
     w.set(c + 3, c, M.Stone);
-    w.set(c + 35, c, M.Stone);
     expect(w.explode(c, c, 1000)).toBe(true);
-    expect(w.get(c + 3, c)).toBe(M.Gravel);
-    expect(w.get(c + 35, c)).toBe(M.Stone);
+    expect(w.get(c + 3, c)).not.toBe(M.Stone);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const d2 = (x - c) ** 2 + (y - c) ** 2;
@@ -283,7 +285,8 @@ describe('explosions', () => {
     drop.set(15, 0, M.Nitro);
     run(drop, 80);
     expect(drop.count(M.Nitro)).toBe(0);
-    expect(drop.count(M.Stone)).toBe(150);
+    // Strong enough to crack the stone floor it landed on.
+    expect(drop.count(M.Stone)).toBeLessThan(150);
 
     const gentle = new World(30, 60, 15);
     fillRect(gentle, 0, 55, 30, 5, M.Stone);
@@ -3230,5 +3233,40 @@ describe('burning glass', () => {
     }
     expect(peak).toBeLessThan(60);
     expect(w.count(M.Paper)).toBe(5);
+  });
+});
+
+describe('fractured rock', () => {
+  it('a stick of dynamite in solid stone leaves a crater and fissures running out past the blast', () => {
+    const w = new World(120, 100, 111);
+    fillRect(w, 0, 0, 120, 100, M.Stone);
+    w.set(60, 50, M.Empty);
+    w.explode(60, 50, 11);
+    let crater = 0;
+    let beyond = 0;
+    for (let y = 0; y < 100; y++) {
+      for (let x = 0; x < 120; x++) {
+        if (w.get(x, y) === M.Stone) continue;
+        const d2 = (x - 60) ** 2 + (y - 50) ** 2;
+        if (d2 <= 121) crater++;
+        else beyond++;
+      }
+    }
+    // Confined in rock, the crater is small; the fissures carry the damage further.
+    expect(crater).toBeGreaterThan(20);
+    expect(beyond).toBeGreaterThan(10);
+  });
+
+  it('concrete and obsidian hold against one stick, and give to a combined charge', () => {
+    for (const m of [M.Concrete, M.Obsidian]) {
+      const one = new World(60, 60, 112);
+      fillRect(one, 0, 0, 60, 60, m);
+      one.explode(30, 30, 11);
+      expect(one.count(m)).toBe(3600);
+      const big = new World(60, 60, 113);
+      fillRect(big, 0, 0, 60, 60, m);
+      big.explode(30, 30, 30);
+      expect(big.count(m)).toBeLessThan(3600);
+    }
   });
 });

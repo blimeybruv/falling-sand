@@ -98,10 +98,10 @@ debris start fresh when a scene loads.
 | O | Loam | Rich soil: seeds grow tall trees on it without water, and grass spreads over it; after rain, mushrooms sprout on it in the shade | Earth with sand and clay around it |
 | | Fertiliser | Seeds on it sprout without water, grass beside it spreads faster; enriches earth into loam | Ash meets saltpetre |
 | | Compost | Rots down into loam | Mushroom in grass or leaves |
-| 3 | Stone | Static and indestructible (only burning thermite melts it); conducts heat well | Starter |
+| 3 | Stone | Static and very hard: acid can't touch it and only strong blasts (nitroglycerin, dynamite) fracture it, opening fissures; burning thermite melts it; conducts heat well | Starter |
 | B | Brick | Static; insulates, never burns, and acid can't eat it | Fire clay in a kiln |
 | Q | Glass | Static; acid can't eat it. Sand or gravel dropped on it from a height, or hail, smashes it into sand (and hail knocks leaves off trees) | Melt sand with lava or a charcoal fire |
-| N | Obsidian | Black volcanic glass; indestructible | Lava meets ice |
+| N | Obsidian | Black volcanic glass; only a combined charge of high explosive can fracture it | Lava meets ice |
 | I | Ice | Static and cold; melts near heat, slowly freezes neighbouring water. Steam reaching the top of the sky now and then freezes into a crystal, which falls and melts where it lands (unless the ground is frozen) | Steam reaching the top |
 | | Icicle | Grows downward where water drips past ice; melts when warm | Water dripping past ice |
 | F | Snow | Light, cold powder; melts near warmth; deep under a drift (8 cells or more) it packs into ice, as a glacier forms | A cloud near ice |
@@ -351,8 +351,10 @@ rate. A connected block of nitroglycerin or dynamite goes off as one charge: eac
 its own blast radius squared, the energies add up, and the blast's radius is the square root of the
 total (a stick of dynamite 11, a block of four 22, a big block up to `MAX_CHARGE_RADIUS`, 40).
 Gunpowder and fireworks still go off a cell at a time, so a gunpowder fuse burns along. Blasts fade
-with distance and tough materials resist them: stone, obsidian and concrete only crack into gravel,
-and only in combined charges; metals, brick and basalt hold at the rim. Walls shelter what's behind
+with distance and tough materials resist them: metals, brick and basalt hold at the rim. Stone gives
+only to strong blasts (a stick of nitroglycerin or dynamite and up): pulverised at the heart, cracked
+to gravel around it, with jagged fissures running out through the rock up to twice the blast's
+radius. Concrete and obsidian, the bunker materials, give only to combined charges. Walls shelter what's behind
 them: the blast weakens crossing anything solid, so a bunker works, though a big charge punches
 through. A big blast flashes white,
 booms deeper and leaves a mushroom of smoke. Explosions are bounded (a charge counts at most

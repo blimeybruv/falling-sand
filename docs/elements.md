@@ -148,7 +148,7 @@ Also built in round 4: **Slag** (molten iron meets sand: glassy waste powder).
 | ✅ | Briquette | Charcoal meets clay | Burns for ages (1500–2500 frames) at a steady 800° | Kilns | T |
 | ✅ | Terracotta | Clay kept at 120–250° (any hotter and it's brick) | Porous orange tiles: water slowly seeps through | Planters | F |
 | ✅ | Porcelain | Brick with ash on it past 450° (lava will do; brick over lava reaches about 520°) | White, hard, acid-proof | | T |
-| ✅ | Gravel | Explosions shatter basalt, brick, terracotta or slag (stone stays indestructible) | Coarse stony powder | Concrete | T |
+| ✅ | Gravel | Explosions shatter basalt, brick, terracotta or slag (stone too, since 29 Nov, in strong blasts) | Coarse stony powder | Concrete | T |
 | ✅ | Concrete | Cement meets gravel | Indestructible and acid-proof | Bunkers | T |
 | ✅ | Peat | Grass or moss with earth on top | Brown slow-burning fuel | Bogs | T |
 | ✅ | Honeydew | Flowers now and then drip it | Sweet sticky drops; ferments like sugar | | T |
@@ -518,6 +518,15 @@ radius-11 blasts over several frames, which looks much the same as ten.
 - **Sound and sight**: past radius 12 the boom drops in pitch and rolls on longer; blasts of 16 or more
   flash the screen white, fading over up to 24 frames. (No screen shake.)
 
+**Fractured rock, 29 Nov (evening, at the player's suggestion)**: stone is no longer unbreakable. A
+blast of radius 8 or more (one cell of nitroglycerin or dynamite) pulverises stone where its strength
+is at least 1.5 × stone's toughness (0.5), and cracks it to gravel where it's at least the toughness.
+It also opens one fissure per 4 of radius (up to 10): jagged cracks a cell wide (15% left as gravel)
+starting halfway out and running through stone, basalt and brick up to twice the radius, stopping where
+they leave rock beyond the blast. Concrete and obsidian keep their bunker role: they fracture (and
+fissures cross them) only in combined charges, radius 13 and up. Fractured rock passes the blast on at
+0.4 of its usual absorption, so a buried charge clears a little crater; the fissures carry it further.
+
 **Shielding, built 29 Nov (afternoon)**: the blast is cast as rays from its centre to every cell on
 the edge of its square (together they cross every cell inside), each cell struck once by the first
 ray to reach it. A ray loses strength crossing each cell, by what was there before the blast: air
@@ -629,7 +638,7 @@ after the anomalies. Best built after the anomalies.
   into any gap to the ground (a seed landing on a tuft left the trunk hovering), and the trunk swallows any ordinary
   tree in its way. Five roots across its foot, the outer ones leaning outwards, two or three cells
   thick and forking now and then, drive down to the bottom of the map through earth and rock (even
-  stone, which blasts can't break), stopping only at metal and anomalies.
+  stone), stopping only at metal and anomalies.
 
 ## Divine: spirit, figures and loosh (built 29 Nov, at the player's request)
 
