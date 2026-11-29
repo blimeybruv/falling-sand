@@ -3270,3 +3270,59 @@ describe('fractured rock', () => {
     }
   });
 });
+
+describe('water in rock: seeping and frost wedging', () => {
+  it('water seeps down the fissures a blast leaves in stone', () => {
+    const w = new World(120, 100, 121);
+    fillRect(w, 0, 30, 120, 70, M.Stone);
+    // Charges just under the surface, so their craters and fissures open to the water above.
+    for (const x of [30, 60, 90]) {
+      w.set(x, 32, M.Empty);
+      w.explode(x, 32, 11);
+    }
+    fillRect(w, 0, 10, 120, 20, M.Water);
+    for (let f = 0; f < 1500; f++) w.step();
+    let down = 0;
+    for (let y = 31; y < 100; y++) for (let x = 0; x < 120; x++) if (w.get(x, y) === M.Water) down++;
+    expect(down).toBeGreaterThan(5);
+  });
+
+  it('cold spells freezing a puddle in a hollow of stone, thawing between, wear it into a pothole', () => {
+    const potholes = (water: boolean): number => {
+      const w = new World(40, 30, 122);
+      fillRect(w, 0, 20, 40, 10, M.Stone);
+      fillRect(w, 18, 20, 4, 2, M.Empty);
+      if (water) fillRect(w, 18, 20, 4, 2, M.Water);
+      // Eight cold spells (a cell of ice starts the freezing), each followed by a thaw.
+      for (let cycle = 0; cycle < 8; cycle++) {
+        for (let f = 0; f < 1500; f++) {
+          const t = w.temp;
+          for (let y = 18; y < 24; y++) for (let x = 15; x < 25; x++) t[w.idx(x, y)] = -10;
+          if (f === 0 && w.get(18, 21) === M.Water) w.set(18, 21, M.Ice);
+          w.step();
+        }
+        for (let f = 0; f < 600; f++) {
+          const t = w.temp;
+          for (let y = 18; y < 24; y++) for (let x = 15; x < 25; x++) t[w.idx(x, y)] = 15;
+          w.step();
+        }
+      }
+      return w.created[M.Gravel];
+    };
+    expect(potholes(true)).toBeGreaterThan(0);
+    expect(potholes(false)).toBe(0);
+  });
+
+  it('frost splits rock only where the water is hemmed in, not at an open surface', () => {
+    const open = new World(20, 20, 123);
+    open.set(10, 10, M.Stone);
+    for (let k = 0; k < 200; k++) open.frostWedge(9, 10);
+    expect(open.get(10, 10)).toBe(M.Stone);
+    const hemmed = new World(20, 20, 124);
+    fillRect(hemmed, 8, 9, 3, 3, M.Stone);
+    hemmed.set(9, 10, M.Ice);
+    for (let k = 0; k < 200; k++) hemmed.frostWedge(9, 10);
+    expect(hemmed.count(M.Gravel)).toBeGreaterThan(0);
+  });
+
+});

@@ -893,7 +893,11 @@ export function freezeWater(w: World, x: number, y: number, i: number): boolean 
   if (!w.rng.chance(0.01)) return true;
   const nx = x + w.rng.int(-1, 1);
   const ny = y + w.rng.int(-1, 1);
-  if (w.get(nx, ny) === M.Water) w.set(nx, ny, M.Ice);
+  if (w.get(nx, ny) === M.Water) {
+    w.set(nx, ny, M.Ice);
+    // Freezing against rock, it may split it (frost wedging).
+    w.frostWedge(nx, ny);
+  }
   return true;
 }
 
@@ -2591,7 +2595,10 @@ const DEW_POINT = 6;
 /** Thin ice: while it's well below freezing, the water just under it freezes on, so the skin thickens slowly through a cold night. */
 export function thickenIce(w: World, x: number, y: number, i: number): boolean {
   if (w.temp[i] > -4 || !w.rng.chance(0.004)) return true;
-  if (w.get(x, y + 1) === M.Water && w.temp[w.idx(x, y + 1)] < 0) w.transform(w.idx(x, y + 1), M.ThinIce);
+  if (w.get(x, y + 1) === M.Water && w.temp[w.idx(x, y + 1)] < 0) {
+    w.transform(w.idx(x, y + 1), M.ThinIce);
+    w.frostWedge(x, y + 1);
+  }
   return true;
 }
 
@@ -2873,7 +2880,10 @@ export function coldSun(w: World, x: number, y: number, i: number): boolean {
     if (m === M.Fire) w.setCell(j, M.Smoke);
     // Water freezes (to thin ice, which thaws again away from the cold, so a cold sun can't lock a
     // whole sea in spreading ice).
-    else if (m === M.Water && w.temp[j] < 0) w.transform(j, M.ThinIce);
+    else if (m === M.Water && w.temp[j] < 0) {
+      w.transform(j, M.ThinIce);
+      w.frostWedge(j % w.width, (j - (j % w.width)) / w.width);
+    }
   }
   w.life[i] = Math.min(4000, Math.max(0, w.life[i] - 6 + drunk * 0.2));
   w.shade[i] = Math.min(15, w.life[i] >> 8);

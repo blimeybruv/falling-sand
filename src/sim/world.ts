@@ -209,6 +209,9 @@ const FRACTURE_RADIUS = 8;
 const FRACTURE_AT = Uint8Array.from(MATERIALS, (d) => (d.id === M.Concrete || d.id === M.Obsidian ? MAX_BLAST_RADIUS + 1 : FRACTURE_RADIUS));
 /** Unbreakable-to-ordinary-blasts rock (stone, concrete, obsidian): it fractures instead. */
 const ROCK = Uint8Array.from(MATERIALS, (d) => (d.indestructible && (d.toughness ?? 0) > 0 ? 1 : 0));
+/** Rock that frost can split, and the chance water freezing against it does. */
+const WEDGES = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Concrete, M.Brick, M.Basalt] as MaterialId[]).includes(d.id) ? 1 : 0);
+const WEDGE_CHANCE = 0.25;
 /** One fissure for each this much blast radius, up to MAX_FISSURES. */
 const FISSURE_EVERY = 4;
 const MAX_FISSURES = 10;
@@ -897,6 +900,8 @@ export class World {
       const length = r * (1 + this.rng.next());
       let px = cx + ax * r * 0.5;
       let py = cy + ay * r * 0.5;
+      let lx = Math.round(px);
+      let ly = Math.round(py);
       for (let k = 0; k < length; k++) {
         // A jagged path: the heading wanders a little each step.
         const turn = (this.rng.next() - 0.5) * 0.6;
@@ -912,9 +917,19 @@ export class World {
         if (!SPLITS[mat[i]] || r < FRACTURE_AT[mat[i]]) {
           // Out of the rock: the crack has run its course (unless it's still in the blast's crater).
           if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) break;
+          lx = x;
+          ly = y;
           continue;
         }
+        // A diagonal step opens one of the two cells at its corner too, so the crack is joined edge
+        // to edge and water or lava can run along it.
+        if (x !== lx && y !== ly) {
+          const j = this.rng.chance(0.5) ? ly * w + x : y * w + lx;
+          if (SPLITS[mat[j]] && r >= FRACTURE_AT[mat[j]]) this.setCell(j, M.Empty);
+        }
         this.setCell(i, this.rng.chance(0.15) ? M.Gravel : M.Empty);
+        lx = x;
+        ly = y;
       }
     }
   }
@@ -1058,6 +1073,7 @@ export class World {
         if (t[i] < cold) {
           this.transform(i, MATS[m].night!.cold!.into);
           this.noise.cracks++;
+          if (m === M.Water) this.frostWedge(i % w, (i - (i % w)) / w);
           continue;
         }
       } else {
@@ -1162,6 +1178,31 @@ export class World {
       energy -= ABSORB[this.mat[y * this.width + x]] * soak;
     }
     return Math.max(0, energy);
+  }
+
+  /**
+   * Frost wedging: water freezing at (x, y) against rock, hemmed in with no open air beside it (in a
+   * crack, at the bottom of a pothole or a hollow), expands and now and then splits a cell of that
+   * rock into gravel. Each freeze and thaw can widen the hole a little more, as frost makes potholes
+   * in a road. Water freezing at an open surface just pushes up, and splits nothing.
+   */
+  frostWedge(x: number, y: number): void {
+    let rock = 0;
+    let pick = -1;
+    for (let k = 0; k < 4; k++) {
+      const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x;
+      const ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
+      if (!this.inBounds(nx, ny)) continue;
+      const n = ny * this.width + nx;
+      const t = this.mat[n];
+      if (t === EMPTY || KIND[t] === KIND_GAS) return;
+      if (!WEDGES[t]) continue;
+      rock++;
+      if (pick < 0 || this.rng.chance(1 / rock)) pick = n;
+    }
+    if (rock === 0 || !this.rng.chance(WEDGE_CHANCE)) return;
+    this.transform(pick, M.Gravel);
+    this.noise.cracks++;
   }
 
   /** Whether at least DEEP_LIQUID more cells of material m lie straight below cell i. */

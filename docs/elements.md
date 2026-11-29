@@ -527,6 +527,16 @@ they leave rock beyond the blast. Concrete and obsidian keep their bunker role: 
 fissures cross them) only in combined charges, radius 13 and up. Fractured rock passes the blast on at
 0.4 of its usual absorption, so a buried charge clears a little crater; the fissures carry it further.
 
+**Seeping and frost wedging, 29 Nov (evening, at the player's suggestion)**: fissures are carved edge
+to edge (a diagonal step opens one corner cell too), so water and lava can run along them; they
+already flowed into open space, but a crack joined only at its corners stopped them after a cell or
+two. Frost wedging is real (water expands about 9% as it freezes; it's how frost makes potholes):
+water freezing against stone, concrete, brick or basalt with no open air beside it (in a crack, at
+the bottom of a hollow) splits one of those rock cells into gravel a quarter of the time. It hooks
+every way water freezes: ice spreading through it, ponds skinning over at night, thin ice
+thickening, a cold sun. (In the game's mild climate a puddle on bare stone never freezes, since the
+stone keeps it warm and the sun dries it, so it takes real cold: snow and ice country, a cold sun.)
+
 **Shielding, built 29 Nov (afternoon)**: the blast is cast as rays from its centre to every cell on
 the edge of its square (together they cross every cell inside), each cell struck once by the first
 ray to reach it. A ray loses strength crossing each cell, by what was there before the blast: air

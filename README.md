@@ -98,7 +98,7 @@ debris start fresh when a scene loads.
 | O | Loam | Rich soil: seeds grow tall trees on it without water, and grass spreads over it; after rain, mushrooms sprout on it in the shade | Earth with sand and clay around it |
 | | Fertiliser | Seeds on it sprout without water, grass beside it spreads faster; enriches earth into loam | Ash meets saltpetre |
 | | Compost | Rots down into loam | Mushroom in grass or leaves |
-| 3 | Stone | Static and very hard: acid can't touch it and only strong blasts (nitroglycerin, dynamite) fracture it, opening fissures; burning thermite melts it; conducts heat well | Starter |
+| 3 | Stone | Static and very hard: acid can't touch it and only strong blasts (nitroglycerin, dynamite) fracture it, opening fissures; frost in its cracks slowly splits it into gravel; burning thermite melts it; conducts heat well | Starter |
 | B | Brick | Static; insulates, never burns, and acid can't eat it | Fire clay in a kiln |
 | Q | Glass | Static; acid can't eat it. Sand or gravel dropped on it from a height, or hail, smashes it into sand (and hail knocks leaves off trees) | Melt sand with lava or a charcoal fire |
 | N | Obsidian | Black volcanic glass; only a combined charge of high explosive can fracture it | Lava meets ice |
@@ -354,7 +354,9 @@ Gunpowder and fireworks still go off a cell at a time, so a gunpowder fuse burns
 with distance and tough materials resist them: metals, brick and basalt hold at the rim. Stone gives
 only to strong blasts (a stick of nitroglycerin or dynamite and up): pulverised at the heart, cracked
 to gravel around it, with jagged fissures running out through the rock up to twice the blast's
-radius. Concrete and obsidian, the bunker materials, give only to combined charges. Walls shelter what's behind
+radius. Water and lava run down the fissures. Water freezing against rock where it's hemmed in (in a
+crack, at the bottom of a hollow) expands and now and then splits the rock into gravel, so freeze
+and thaw wear cracks and hollows into potholes. Concrete and obsidian, the bunker materials, give only to combined charges. Walls shelter what's behind
 them: the blast weakens crossing anything solid, so a bunker works, though a big charge punches
 through. A big blast flashes white,
 booms deeper and leaves a mushroom of smoke. Explosions are bounded (a charge counts at most
