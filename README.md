@@ -299,11 +299,11 @@ A pulse warms the wire, sets flammable things beside it alight (so a wire makes 
 splits fresh water into hydrogen (salt water gives off chlorine). It kills creatures it passes (an electric fence) and stuns fish. Metal colder than −40° is a superconductor: a pulse crosses the whole cold stretch at once and doesn't warm it. Draw Lightning on a wire to send a pulse, or build a battery. Big storms strike lightning, and now
 and then throw red sprites, eerie jellyfish of red light, into the clear sky above the clouds.
 
-**Figures** are tiny people (three pixels by five) that can't be drawn: they emerge where enough
+**Figures** are tiny people (five pixels by eight, children three by five) that can't be drawn: they emerge where enough
 spirit gathers. Each walks, climbs steps, falls, swims and can drown; it eats fruit, honey,
 mushrooms and sweets, and starves without them; it runs from fire, lava and acid, and is hurt by
 hard falls, burns, shocks, blasts and bitter cold. Bees guard their honey: near it, a bee touching
-a figure now and then stings it, which smarts and gives off a wisp of violet loosh. To reach food it digs through soft ground and
+a figure now and then stings it, which smarts and gives off a wisp of violet loosh, and the bee dies of it. To reach food it digs through soft ground and
 piles what it dug into steps; it plants seeds from the fruit it eats in soil near water. Two
 well-fed grown figures together, with spare spirit nearby, have a child. Each lives a few minutes,
 and when it dies its spirit comes back out, ready to gather again, so the spirit on the map decides

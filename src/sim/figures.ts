@@ -26,9 +26,12 @@ import type { World } from './world';
 export const MAX_FIGURES = 16;
 /** Spirit that gathers into one figure (and that a figure gives back when it dies). */
 export const SPIRIT_PER_FIGURE = 12;
-/** A grown figure is this many cells tall (and three wide, as drawn); a child, three. */
-export const FIGURE_HEIGHT = 5;
-const CHILD_HEIGHT = 3;
+/**
+ * A grown figure is this many cells tall and three wide (five as drawn, with its arms); a child is
+ * five tall and one wide (three as drawn).
+ */
+export const FIGURE_HEIGHT = 8;
+const CHILD_HEIGHT = 5;
 
 /** Frames before a new figure is grown (drawn full height, and able to have a child). */
 export const GROWN_AT = 2400;
@@ -105,6 +108,11 @@ function table(ids: readonly MaterialId[]): Uint8Array {
   return Uint8Array.from(MATERIALS, (d) => (ids.includes(d.id) ? 1 : 0));
 }
 const isLiquidM = Uint8Array.from(MATERIALS, (d) => (d.kind === 'liquid' ? 1 : 0));
+/** Small things a figure walks through rather than into: creatures, and passing sparks of electricity. */
+const PASSABLE = table([
+  M.Bee, M.Firefly, M.Seagull, M.Crow, M.Owl, M.Bat, M.GlowWorm, M.Fish, M.Eel, M.Ant, M.Termite, M.Snail, M.Earthworm,
+  M.Lightning, M.BallLightning, M.Corona, M.Spark, M.Sprite,
+]);
 /** Things a figure won't touch: they burn, scald or dissolve it. */
 const HURTS = table([M.Fire, M.Lava, M.Acid, M.Plasma, M.Lightning, M.BallLightning, M.MoltenIron, M.MoltenGlass, M.MoltenCopper, M.Napalm]);
 /** What it eats. */
@@ -118,20 +126,32 @@ function height(f: Figure): number {
   return f.age < GROWN_AT ? CHILD_HEIGHT : FIGURE_HEIGHT;
 }
 
+/** How many columns its body reaches either side of its own: 1 grown (three wide), 0 as a child. */
+function half(f: Figure): number {
+  return f.age < GROWN_AT ? 0 : 1;
+}
+
 function solid(w: World, x: number, y: number): boolean {
   if (x < 0 || x >= w.width || y >= w.height) return true;
   if (y < 0) return false;
-  const k = kindOf[w.mat[y * w.width + x]];
-  return k === 'static' || k === 'powder';
+  const m = w.mat[y * w.width + x];
+  const k = kindOf[m];
+  return (k === 'static' || k === 'powder') && PASSABLE[m] === 0;
+}
+
+/** Whether anything solid lies in row y across columns x - hw to x + hw. */
+function row(w: World, x: number, y: number, hw: number): boolean {
+  for (let c = x - hw; c <= x + hw; c++) if (solid(w, c, y)) return true;
+  return false;
 }
 
 function liquid(w: World, x: number, y: number): boolean {
   return w.inBounds(x, y) && isLiquidM[w.mat[y * w.width + x]] === 1;
 }
 
-/** Whether a body h tall could stand with its feet at (x, y). */
-function bodyFree(w: World, x: number, y: number, h: number): boolean {
-  for (let k = 0; k < h; k++) if (solid(w, x, y - k)) return false;
+/** Whether a body h tall and 2 * hw + 1 wide could stand with its feet at (x, y). */
+function bodyFree(w: World, x: number, y: number, h: number, hw: number): boolean {
+  for (let k = 0; k < h; k++) if (row(w, x, y - k, hw)) return false;
   return true;
 }
 
@@ -166,10 +186,10 @@ export function addFigure(w: World, x: number, y: number, spirit: number): Figur
   return f;
 }
 
-/** The figure whose body covers cell (x, y), if any (a grown one is three wide as drawn). */
+/** The figure drawn over cell (x, y), if any (a grown one is five wide as drawn, a child three). */
 export function figureAt(w: World, x: number, y: number): Figure | null {
   for (const f of w.figures) {
-    if (Math.abs(x - f.x) <= 1 && y <= f.y && y > f.y - height(f)) return f;
+    if (Math.abs(x - f.x) <= half(f) + 1 && y <= f.y && y > f.y - height(f)) return f;
   }
   return null;
 }
@@ -282,21 +302,22 @@ function live(w: World, f: Figure): void {
   if (f.hurtCooldown > 0) f.hurtCooldown--;
   if (f.hurt > 0) f.hurt--;
   const h = height(f);
+  const hw = half(f);
   feel(w, f, h);
   if (f.health <= 0) return;
-  unstick(w, f, h);
+  unstick(w, f, h, hw);
   if (f.airborne) {
-    fly(w, f, h);
+    fly(w, f, h, hw);
     return;
   }
   const headWet = liquid(w, f.x, f.y - h + 1);
   const waistWet = liquid(w, f.x, f.y - (h >> 1));
   if (headWet) {
     // Under water: swim up for air.
-    if (w.frame % 3 === 0 && !solid(w, f.x, f.y - h)) f.y--;
+    if (w.frame % 3 === 0 && !row(w, f.x, f.y - h, hw)) f.y--;
     return;
   }
-  if (!waistWet && !solid(w, f.x, f.y + 1)) {
+  if (!waistWet && !row(w, f.x, f.y + 1, hw)) {
     f.airborne = true;
     f.vx = f.vy = f.fx = f.fy = 0;
     return;
@@ -304,7 +325,7 @@ function live(w: World, f: Figure): void {
   if (f.flee > 0) f.flee--;
   if (w.frame % THINK_EVERY === (f.serial % THINK_EVERY)) think(w, f, h);
   const every = f.flee > 0 ? FLEE_EVERY : waistWet ? WALK_EVERY * 2 : WALK_EVERY;
-  if (f.dir !== 0 && w.frame % every === 0) walk(w, f, h);
+  if (f.dir !== 0 && w.frame % every === 0) walk(w, f, h, hw);
 }
 
 /** Chance a frame that a bee touching a figure near honey stings it. */
@@ -315,8 +336,12 @@ const HONEY_GUARDED = 8;
 const STING = 4;
 const HONEY = table([M.Honey]);
 
-/** A bee sting: it smarts (a little health) and gives off a wisp of violet loosh, every time. */
-function sting(w: World, f: Figure): void {
+/**
+ * A bee sting: it smarts (a little health) and gives off a wisp of violet loosh, every time. The
+ * bee (at cell `bee`) dies of it, as a honeybee does after stinging.
+ */
+function sting(w: World, f: Figure, bee: number): void {
+  w.setCell(bee, M.Empty);
   f.health -= STING;
   f.hurt = 8;
   emitLoosh(w, f, false, 1);
@@ -339,25 +364,27 @@ function feel(w: World, f: Figure, h: number): void {
   const { width } = w;
   let burnt = false;
   let shocked = false;
-  let bee = false;
+  let bee = -1;
+  const hw = half(f);
   for (let k = -1; k <= h; k++) {
     const y = f.y - k;
     if (y < 0 || y >= w.height) continue;
-    for (let dx = -1; dx <= 1; dx++) {
+    for (let dx = -hw - 1; dx <= hw + 1; dx++) {
       const x = f.x + dx;
       if (x < 0 || x >= width) continue;
       const i = y * width + x;
       const m = w.mat[i];
-      if (dx === 0 && k >= 0 && k < h && (HURTS[m] || w.burn[i] > 0)) burnt = true;
-      else if (dx !== 0 && k >= 0 && k < h && m === M.Lava) burnt = true;
+      const inside = dx >= -hw && dx <= hw && k >= 0 && k < h;
+      if (inside && (HURTS[m] || w.burn[i] > 0)) burnt = true;
+      else if (!inside && k >= 0 && k < h && m === M.Lava) burnt = true;
       if (w.pulseAt(i)) shocked = true;
-      if (m === M.Bee) bee = true;
+      if (m === M.Bee) bee = i;
     }
   }
   if (burnt) harm(w, f, 3);
   if (shocked) harm(w, f, 12);
   // Bees guard their honey: one touching a figure near honey now and then stings it.
-  if (bee && w.rng.chance(STING_CHANCE) && nearest(w, f, HONEY_GUARDED, h + 4, 4, HONEY, false) >= 0) sting(w, f);
+  if (bee >= 0 && w.rng.chance(STING_CHANCE) && nearest(w, f, HONEY_GUARDED, h + 4, 4, HONEY, false) >= 0) sting(w, f, bee);
   const t = temp[Math.max(0, f.y - (h >> 1)) * width + f.x];
   if (t > 70) harm(w, f, (t - 70) * 0.02);
   else if (t < -15) harm(w, f, 0.05);
@@ -389,23 +416,26 @@ function feel(w: World, f: Figure, h: number): void {
 }
 
 /** Something has fallen into the space it stands in: dig out soft stuff, or climb out of it. */
-function unstick(w: World, f: Figure, h: number): void {
+function unstick(w: World, f: Figure, h: number, hw: number): void {
   for (let k = 0; k < h; k++) {
     const y = f.y - k;
-    if (!solid(w, f.x, y)) continue;
-    const i = y * w.width + f.x;
-    if (DIGGABLE[w.mat[i]] && w.pinned[i] === 0) {
-      dig(w, f, i);
+    for (let x = f.x - hw; x <= f.x + hw; x++) {
+      if (!solid(w, x, y)) continue;
+      const i = w.inBounds(x, y) ? y * w.width + x : -1;
+      if (i >= 0 && DIGGABLE[w.mat[i]] && w.pinned[i] === 0) {
+        dig(w, f, i);
+        return;
+      }
+      // Wedged in something hard (or a wall): up a cell if there's room above, else nudge aside.
+      if (!row(w, f.x, f.y - h, hw)) f.y--;
+      else if (bodyFree(w, f.x + 1, f.y, h, hw)) f.x++;
+      else if (bodyFree(w, f.x - 1, f.y, h, hw)) f.x--;
       return;
     }
-    // Wedged in something hard: up a cell if there's room above, else nudge aside.
-    if (!solid(w, f.x, f.y - h)) f.y--;
-    else if (bodyFree(w, f.x + f.dir, f.y, h)) f.x += f.dir;
-    return;
   }
 }
 
-function fly(w: World, f: Figure, h: number): void {
+function fly(w: World, f: Figure, h: number, hw: number): void {
   const wet = liquid(w, f.x, f.y) || liquid(w, f.x, f.y - (h >> 1));
   f.vy = Math.min(f.vy + GRAVITY, f.age < EMERGING ? 0.3 : MAX_FALL);
   if (wet) {
@@ -418,7 +448,7 @@ function fly(w: World, f: Figure, h: number): void {
   f.fy += f.vy;
   while (f.fx >= 1 || f.fx <= -1) {
     const d = f.fx > 0 ? 1 : -1;
-    if (bodyFree(w, f.x + d, f.y, h)) {
+    if (bodyFree(w, f.x + d, f.y, h, hw)) {
       f.x += d;
       f.fx -= d;
     } else {
@@ -427,7 +457,7 @@ function fly(w: World, f: Figure, h: number): void {
     }
   }
   while (f.fy <= -1) {
-    if (!solid(w, f.x, f.y - h)) {
+    if (!row(w, f.x, f.y - h, hw)) {
       f.y--;
       f.fy += 1;
     } else {
@@ -436,14 +466,14 @@ function fly(w: World, f: Figure, h: number): void {
     }
   }
   while (f.fy >= 1) {
-    if (solid(w, f.x, f.y + 1) || (liquid(w, f.x, f.y - (h >> 1)) && f.vy <= 0.35)) {
+    if (row(w, f.x, f.y + 1, hw) || (liquid(w, f.x, f.y - (h >> 1)) && f.vy <= 0.35)) {
       land(w, f, wet);
       return;
     }
     f.y++;
     f.fy -= 1;
   }
-  if (f.vy >= 0 && (solid(w, f.x, f.y + 1) || liquid(w, f.x, f.y - (h >> 1)))) land(w, f, wet);
+  if (f.vy >= 0 && (row(w, f.x, f.y + 1, hw) || liquid(w, f.x, f.y - (h >> 1)))) land(w, f, wet);
 }
 
 function land(w: World, f: Figure, wet: boolean): void {
@@ -524,8 +554,9 @@ function nearest(w: World, f: Figure, across: number, up: number, down: number, 
 
 /** Eat food touching it (beside its body or under its feet). */
 function eatBeside(w: World, f: Figure, h: number): boolean {
+  const reach = half(f) + 1;
   for (let k = -1; k < h; k++) {
-    for (let dx = -1; dx <= 1; dx++) {
+    for (let dx = -reach; dx <= reach; dx++) {
       const x = f.x + dx;
       const y = f.y - k;
       if (!w.inBounds(x, y)) continue;
@@ -546,7 +577,7 @@ function eatBeside(w: World, f: Figure, h: number): boolean {
 
 /** Plant the seed it carries in soil beside it, if there's water within reach. */
 function plant(w: World, f: Figure): boolean {
-  const x = f.x + (f.dir || 1);
+  const x = f.x + (f.dir || 1) * (half(f) + 1);
   if (!w.inBounds(x, f.y) || w.mat[f.y * w.width + x] !== M.Empty || !w.inBounds(x, f.y + 1)) return false;
   if (!SOIL[w.mat[(f.y + 1) * w.width + x]]) return false;
   if (nearest(w, f, 10, 6, 6, WATER, false) < 0) return false;
@@ -559,8 +590,9 @@ function plant(w: World, f: Figure): boolean {
 const WATER = table([M.Water]);
 
 function pickUpSeed(w: World, f: Figure, h: number): void {
+  const reach = half(f) + 1;
   for (let k = -1; k < h; k++) {
-    for (let dx = -1; dx <= 1; dx++) {
+    for (let dx = -reach; dx <= reach; dx++) {
       const x = f.x + dx;
       const y = f.y - k;
       if (w.inBounds(x, y) && w.mat[y * w.width + x] === M.Seed) {
@@ -589,19 +621,19 @@ function build(w: World, f: Figure, x: number, y: number): void {
 }
 
 /** One step in its direction: on, up a step, down off a ledge, or digging and building its way. */
-function walk(w: World, f: Figure, h: number): void {
+function walk(w: World, f: Figure, h: number, hw: number): void {
   const nx = f.x + f.dir;
   const urgent = f.purpose || f.flee > 0;
   if (nx < 0 || nx >= w.width) {
     f.dir = -f.dir;
     return;
   }
-  if (bodyFree(w, nx, f.y, h)) {
+  if (bodyFree(w, nx, f.y, h, hw)) {
     // Don't walk off a cliff on a whim: bridge it with what it carries, or turn back.
     let drop = 0;
-    while (drop < 6 && !solid(w, nx, f.y + 1 + drop) && !liquid(w, nx, f.y + 1 + drop)) drop++;
+    while (drop < 6 && !row(w, nx, f.y + 1 + drop, hw) && !liquid(w, nx, f.y + 1 + drop)) drop++;
     if (drop >= 5 && f.flee === 0) {
-      if (urgent && f.carrying !== M.Empty && drop < 8) build(w, f, nx, f.y + 1);
+      if (urgent && f.carrying !== M.Empty && drop < 8) build(w, f, nx + f.dir * hw, f.y + 1);
       else f.dir = -f.dir;
       return;
     }
@@ -609,7 +641,7 @@ function walk(w: World, f: Figure, h: number): void {
     f.steps++;
     return;
   }
-  if (bodyFree(w, nx, f.y - 1, h) && !solid(w, f.x, f.y - h)) {
+  if (bodyFree(w, nx, f.y - 1, h, hw) && !row(w, f.x, f.y - h, hw)) {
     f.x = nx;
     f.y--;
     f.steps++;
@@ -619,11 +651,13 @@ function walk(w: World, f: Figure, h: number): void {
     f.dir = -f.dir;
     return;
   }
-  // In the way: dig through soft ground, a cell at a time, lowest first (head height and down).
+  // In the way: dig through soft ground at its leading edge, a cell at a time, lowest first.
+  const front = nx + f.dir * hw;
   for (let k = 0; k < h; k++) {
     const y = f.y - k;
-    if (!solid(w, nx, y)) continue;
-    const i = y * w.width + nx;
+    if (!solid(w, front, y)) continue;
+    if (!w.inBounds(front, y)) break;
+    const i = y * w.width + front;
     if (DIGGABLE[w.mat[i]] && w.pinned[i] === 0) {
       if (w.rng.chance(0.4)) dig(w, f, i);
       return;
@@ -631,7 +665,7 @@ function walk(w: World, f: Figure, h: number): void {
     break;
   }
   // Too hard to dig: climb it by piling what it carries under its own feet, a cell at a time.
-  if (f.carrying !== M.Empty && !solid(w, f.x, f.y - h)) {
+  if (f.carrying !== M.Empty && !row(w, f.x, f.y - h, hw)) {
     const old = f.y;
     f.y--;
     build(w, f, f.x, old);

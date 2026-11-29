@@ -187,7 +187,7 @@ sub-folder.
   Creatures should need a habitat and food, breed slowly, and die into something (so they can't
   overrun a scene).
 - Figures (changed at the user's request, 29 Nov) are the one exception to "cells are materials":
-  small minimalist humanoids (3×5 pixels, flat colours, our own design, not any game's characters
+  small minimalist humanoids (5×8 pixels grown, 3×5 as children, flat colours, our own design, not any game's characters
   or look) that live in `src/sim/figures.ts`, separate from the grid, with their own position and
   velocity. The renderer draws them over the grid after its pass. They emerge from gathered Spirit
   and give it back when they die, so the Spirit on the map bounds how many can exist (and

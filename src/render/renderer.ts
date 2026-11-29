@@ -22,14 +22,16 @@ const HC_SATURATION = 1.45;
 const HC_CURVE = Uint8Array.from({ length: 256 }, (_, v) => Math.max(0, Math.min(255, Math.round((v - 96) * 1.5 + 96))));
 
 /**
- * Figures, as drawn: three pixels wide, five tall (a child three), feet on the bottom row.
- * H head, A arm, T body, L leg, '.' nothing. Two leg poses alternate as it walks; in water its arms go up.
+ * Figures, as drawn: a grown one five pixels wide and eight tall, a child three by five, feet on the
+ * bottom row. R hair, H face, A hand, T clothes, L leg, '.' nothing. Two leg poses alternate as it
+ * walks; in water its arms go up.
  */
-const FIGURE_GROWN = ['.H.', 'ATA', '.T.', '.L.', 'L.L'];
-const FIGURE_STRIDE = ['.H.', 'ATA', '.T.', '.L.', '.L.'];
-const FIGURE_SWIM = ['AHA', '.T.', '.T.', '.L.', 'L.L'];
-const FIGURE_CHILD = ['.H.', 'ATA', 'L.L'];
-/** Our figures' colours: skin tones and clothes, picked per figure; legs dark; red while hurt. */
+const FIGURE_GROWN = ['.RRR.', '.HHH.', 'TTTTT', 'ATTTA', '.TTT.', '.L.L.', '.L.L.', '.L.L.'];
+const FIGURE_STRIDE = ['.RRR.', '.HHH.', 'TTTTT', 'ATTTA', '.TTT.', '.L.L.', '.L.L.', 'L...L'];
+const FIGURE_SWIM = ['ARRRA', 'THHHT', '.TTT.', '.TTT.', '.TTT.', '.L.L.', '.L.L.', '.L.L.'];
+const FIGURE_CHILD = ['.R.', '.H.', 'TTT', 'ATA', 'L.L'];
+/** Our figures' colours: hair, skin tones and clothes, picked per figure; legs dark; red while hurt. */
+const FIGURE_HAIR: readonly (readonly [number, number, number])[] = [[58, 40, 30], [118, 78, 40], [204, 172, 92], [32, 30, 36], [150, 62, 32], [196, 196, 200]];
 const FIGURE_SKIN: readonly (readonly [number, number, number])[] = [[238, 204, 172], [204, 154, 112], [152, 102, 72], [112, 76, 52]];
 const FIGURE_CLOTHES: readonly (readonly [number, number, number])[] = [[86, 122, 204], [204, 92, 80], [92, 164, 104], [214, 172, 72], [152, 104, 194], [80, 172, 184]];
 const FIGURE_LEGS: readonly [number, number, number] = [58, 54, 70];
@@ -296,7 +298,7 @@ export class Renderer {
     this.ctx.putImageData(this.image, 0, 0);
   }
 
-  /** Figures over the grid: a few pixels each (see FIGURE_GROWN). */
+  /** Figures over the grid: a few dozen pixels each (see FIGURE_GROWN). */
   private drawFigures(world: World): void {
     const { pixels } = this;
     const { width, height } = world;
@@ -306,17 +308,19 @@ export class Renderer {
       const hurt = f.hurt > 0;
       const skin = hurt ? FIGURE_HURT : FIGURE_SKIN[f.serial % FIGURE_SKIN.length];
       const clothes = hurt ? FIGURE_HURT : FIGURE_CLOTHES[(f.serial >> 2) % FIGURE_CLOTHES.length];
+      const hair = FIGURE_HAIR[(f.serial * 7 + 3) % FIGURE_HAIR.length];
       const top = f.y - sprite.length + 1;
       for (let r = 0; r < sprite.length; r++) {
         const y = top + r;
         if (y < 0 || y >= height) continue;
         const row = sprite[r];
-        for (let c = 0; c < 3; c++) {
+        const left = f.x - (row.length >> 1);
+        for (let c = 0; c < row.length; c++) {
           const ch = row[c];
           if (ch === '.') continue;
-          const x = f.x - 1 + c;
+          const x = left + c;
           if (x < 0 || x >= width) continue;
-          const col = ch === 'H' ? skin : ch === 'L' ? FIGURE_LEGS : ch === 'A' ? skin : clothes;
+          const col = ch === 'H' || ch === 'A' ? skin : ch === 'R' ? hair : ch === 'L' ? FIGURE_LEGS : clothes;
           pixels[y * width + x] = pack(col[0], col[1], col[2]);
         }
       }
