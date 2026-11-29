@@ -31,6 +31,7 @@ import {
   type Reaction,
 } from './materials';
 import { Rng } from './rng';
+import { eraseFigures, figureAt, updateFigures, type Figure } from './figures';
 
 /** Number of colour variations per material. */
 export const SHADES = 16;
@@ -321,6 +322,16 @@ export class World {
   private readonly levelQueue: Int32Array;
   private levelPass = 0;
   private explosionsThisFrame = 0;
+  /** This frame's explosions (centre and radius), for figures caught in them. */
+  readonly blastX = new Int32Array(MAX_EXPLOSIONS_PER_FRAME);
+  readonly blastY = new Int32Array(MAX_EXPLOSIONS_PER_FRAME);
+  readonly blastR = new Int32Array(MAX_EXPLOSIONS_PER_FRAME);
+  blastCount = 0;
+  /** The figures living in the world (see figures.ts): not cells, drawn over the grid. */
+  readonly figures: Figure[] = [];
+  /** Numbers each new figure (for its colours), and counts figures that have died. */
+  figureSerial = 0;
+  figureDeaths = 0;
   /** How many more cells vents may release this frame (refilled by step(); see MAX_VENT_CELLS_PER_FRAME). */
   ventBudget = 0;
   /**
@@ -479,6 +490,7 @@ export class World {
     this.support.fill(0);
     this.stasisCount = this.stasisNextCount = 0;
     this.gatesFound = this.gatesNextCount = 0;
+    this.figures.length = 0;
     this.temp.fill(AMBIENT_TEMP);
     this.tempBack.fill(AMBIENT_TEMP);
     this.stamp.fill(0);
@@ -505,6 +517,7 @@ export class World {
     // Drawn fixed, a powder goes down solid, as drawn; otherwise loose materials are scattered a little.
     const pin = this.drawFixed && PINNABLE[m] === 1;
     const scatter = r === 0 || kind === 'static' || pin ? 1 : 0.5;
+    if (m === M.Empty) eraseFigures(this, cx, cy, r);
     for (let dy = -r; dy <= r; dy++) {
       const y = cy + dy;
       if (y < 0 || y >= this.height) continue;
@@ -539,6 +552,7 @@ export class World {
       const i = cells[k];
       const t = this.mat[i];
       if (m === M.Empty) {
+        if (this.figures.length > 0 && figureAt(this, i % this.width, (i / this.width) | 0)) eraseFigures(this, i % this.width, (i / this.width) | 0, 0);
         if (t !== M.Empty) this.setCell(i, M.Empty);
       } else if (t === M.Empty) {
         this.setCell(i, m);
@@ -619,6 +633,11 @@ export class World {
     return true;
   }
 
+  /** Whether cell i is carrying a live pulse this frame (a figure touching it gets a shock). */
+  pulseAt(i: number): boolean {
+    return this.charge[i] === CHARGE_ACTIVE;
+  }
+
   /**
    * Whether a pulse has just arrived beside (x, y): a neighbouring conductor's charge is active,
    * having reached it in this frame's electricity pass. (A pulse a cell sent out itself has already
@@ -666,7 +685,11 @@ export class World {
    */
   explode(cx: number, cy: number, radius: number): boolean {
     if (this.explosionsThisFrame >= MAX_EXPLOSIONS_PER_FRAME) return false;
+    this.blastX[this.explosionsThisFrame] = cx;
+    this.blastY[this.explosionsThisFrame] = cy;
+    this.blastR[this.explosionsThisFrame] = Math.max(1, Math.min(Math.round(radius), MAX_BLAST_RADIUS));
     this.explosionsThisFrame++;
+    this.blastCount = this.explosionsThisFrame;
 
     const r = Math.max(1, Math.min(Math.round(radius), MAX_BLAST_RADIUS));
     this.noise.blasts++;
@@ -724,6 +747,7 @@ export class World {
   step(): void {
     this.frame++;
     this.explosionsThisFrame = 0;
+    this.blastCount = 0;
     this.ventBudget = MAX_VENT_CELLS_PER_FRAME;
     this.stepping = true;
     this.updateTemperature();
@@ -760,6 +784,7 @@ export class World {
         this.updateCell(x, y, i, MATS[m]);
       }
     }
+    if (this.figures.length > 0 || this.frame % 30 === 0) updateFigures(this);
     this.stepping = false;
   }
 

@@ -70,6 +70,9 @@ export const GOALS: readonly Goal[] = [
       return false;
     },
   },
+  // Figures can't be drawn: they only come from gathered spirit, or two figures having a child.
+  { id: 'figure', name: 'Out of the spirit', hint: 'Gather enough spirit in one place to see what comes of it.', done: (w) => w.figures.length > 0 },
+  { id: 'family', name: 'A family', hint: 'Keep three figures alive at once.', done: (w) => w.figures.length >= 3 },
 ];
 
 /** Which goals have been met: checked against a world now and then, remembered between visits. */

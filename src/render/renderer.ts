@@ -3,7 +3,7 @@
  * The canvas is exactly one pixel per cell; CSS scales it up with `image-rendering: pixelated`.
  * Reads from the sim, never writes to it.
  */
-import { AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, SHADES, type World } from '../sim';
+import { AMBIENT_TEMP, CHARGE_ACTIVE, GROWN_AT, M, MATERIALS, SHADES, type World } from '../sim';
 
 export interface RenderOptions {
   /** Colour cells by temperature instead of material. */
@@ -20,6 +20,21 @@ export interface RenderOptions {
 const HC_SATURATION = 1.45;
 /** The curve: darks darker, lights lighter, around this middle. */
 const HC_CURVE = Uint8Array.from({ length: 256 }, (_, v) => Math.max(0, Math.min(255, Math.round((v - 96) * 1.5 + 96))));
+
+/**
+ * Figures, as drawn: three pixels wide, five tall (a child three), feet on the bottom row.
+ * H head, A arm, T body, L leg, '.' nothing. Two leg poses alternate as it walks; in water its arms go up.
+ */
+const FIGURE_GROWN = ['.H.', 'ATA', '.T.', '.L.', 'L.L'];
+const FIGURE_STRIDE = ['.H.', 'ATA', '.T.', '.L.', '.L.'];
+const FIGURE_SWIM = ['AHA', '.T.', '.T.', '.L.', 'L.L'];
+const FIGURE_CHILD = ['.H.', 'ATA', 'L.L'];
+/** Our figures' colours: skin tones and clothes, picked per figure; legs dark; red while hurt. */
+const FIGURE_SKIN: readonly (readonly [number, number, number])[] = [[238, 204, 172], [204, 154, 112], [152, 102, 72], [112, 76, 52]];
+const FIGURE_CLOTHES: readonly (readonly [number, number, number])[] = [[86, 122, 204], [204, 92, 80], [92, 164, 104], [214, 172, 72], [152, 104, 194], [80, 172, 184]];
+const FIGURE_LEGS: readonly [number, number, number] = [58, 54, 70];
+const FIGURE_HURT: readonly [number, number, number] = [244, 84, 72];
+const IS_LIQUID = Uint8Array.from(MATERIALS, (d) => (d.kind === 'liquid' ? 1 : 0));
 
 /** Gases fade out over their last FADE_FRAMES frames of life. */
 const FADE_FRAMES = 40;
@@ -274,10 +289,38 @@ export class Renderer {
     this.frame++;
     if (options.heatView) this.renderHeat(world);
     else this.renderMaterials(world);
+    if (world.figures.length > 0) this.drawFigures(world);
     if (options.highContrast) this.contrast();
     if (options.preview) this.drawPreview(options.preview);
     else if (options.cursor) this.drawCursor(world, options.cursor);
     this.ctx.putImageData(this.image, 0, 0);
+  }
+
+  /** Figures over the grid: a few pixels each (see FIGURE_GROWN). */
+  private drawFigures(world: World): void {
+    const { pixels } = this;
+    const { width, height } = world;
+    for (const f of world.figures) {
+      const wet = f.y >= 2 && IS_LIQUID[world.mat[(f.y - 2) * width + f.x]] === 1;
+      const sprite = f.age < GROWN_AT ? FIGURE_CHILD : wet ? FIGURE_SWIM : f.steps % 2 === 1 ? FIGURE_STRIDE : FIGURE_GROWN;
+      const hurt = f.hurt > 0;
+      const skin = hurt ? FIGURE_HURT : FIGURE_SKIN[f.serial % FIGURE_SKIN.length];
+      const clothes = hurt ? FIGURE_HURT : FIGURE_CLOTHES[(f.serial >> 2) % FIGURE_CLOTHES.length];
+      const top = f.y - sprite.length + 1;
+      for (let r = 0; r < sprite.length; r++) {
+        const y = top + r;
+        if (y < 0 || y >= height) continue;
+        const row = sprite[r];
+        for (let c = 0; c < 3; c++) {
+          const ch = row[c];
+          if (ch === '.') continue;
+          const x = f.x - 1 + c;
+          if (x < 0 || x >= width) continue;
+          const col = ch === 'H' ? skin : ch === 'L' ? FIGURE_LEGS : ch === 'A' ? skin : clothes;
+          pixels[y * width + x] = pack(col[0], col[1], col[2]);
+        }
+      }
+    }
   }
 
   /** High contrast: every pixel more saturated and through a steeper curve. Only runs when it's on. */

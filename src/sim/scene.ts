@@ -3,24 +3,27 @@
  *
  * Format, all integers little-endian:
  *   'F' 'S'  magic
- *   u8       version (1, or 2 when some cells are pinned)
+ *   u8       version (1; 2 when some cells are pinned; 3 when there are figures)
  *   u16      width
  *   u16      height
  *   runs     repeated [u8 material id][varint run length], covering width * height cells row by row
- *   pins     version 2 only: varint run lengths covering the cells again, alternately loose and
+ *   pins     version 2 and up: varint run lengths covering the cells again, alternately loose and
  *            pinned (powders drawn "fixed", which stay put), starting with loose
+ *   figures  version 3 only: varint count, then for each figure varints x, y (its feet), spirit,
+ *            age, hunger and health
  *
  * Only materials and pins are stored. Lifetimes, shades and temperatures are regenerated when the
  * scene is placed, as if every particle had just been drawn. Unknown material ids load as Empty, so
- * scenes saved by a newer version with extra materials still open. A scene with nothing pinned is
- * written as version 1, which older copies of the game can still read.
+ * scenes saved by a newer version with extra materials still open. A scene with nothing pinned and
+ * no figures is written as version 1, which older copies of the game can still read.
  */
+import { addFigure } from './figures';
 import { M, type MaterialId } from './ids';
 import { MATERIALS } from './materials';
 import type { World } from './world';
 
 /** The newest version written; decodeScene reads every version up to it. */
-const VERSION = 2;
+const VERSION = 3;
 const MAX_SIDE = 4096;
 
 export interface Scene {
@@ -30,12 +33,27 @@ export interface Scene {
   mat: Uint8Array;
   /** 1 for a pinned cell (see World.pinned), row by row; absent when nothing is pinned. */
   pinned?: Uint8Array;
+  /** The figures (see figures.ts); absent when there are none. */
+  figures?: SavedFigure[];
+}
+
+/** What a scene keeps of a figure; the rest starts afresh when it's placed. */
+export interface SavedFigure {
+  x: number;
+  y: number;
+  spirit: number;
+  age: number;
+  hunger: number;
+  health: number;
 }
 
 /** Snapshot the materials (and pins) in a world. */
 export function captureScene(world: World): Scene {
   const scene: Scene = { width: world.width, height: world.height, mat: world.mat.slice() };
   if (world.pinned.includes(1)) scene.pinned = world.pinned.slice();
+  if (world.figures.length > 0) {
+    scene.figures = world.figures.map((f) => ({ x: f.x, y: f.y, spirit: f.spirit, age: f.age, hunger: f.hunger, health: Math.max(0, Math.round(f.health)) }));
+  }
   return scene;
 }
 
@@ -49,8 +67,10 @@ function pushVarint(out: number[], n: number): void {
 }
 
 export function encodeScene(scene: Scene): Uint8Array {
-  const pinned = scene.pinned && scene.pinned.includes(1) ? scene.pinned : null;
-  const out: number[] = [0x46, 0x53, pinned ? 2 : 1];
+  const figures = scene.figures && scene.figures.length > 0 ? scene.figures : null;
+  // Version 3 always has a pins section (all loose, if nothing is pinned).
+  const pinned = scene.pinned && scene.pinned.includes(1) ? scene.pinned : figures ? new Uint8Array(scene.mat.length) : null;
+  const out: number[] = [0x46, 0x53, figures ? 3 : pinned ? 2 : 1];
   out.push(scene.width & 0xff, scene.width >> 8, scene.height & 0xff, scene.height >> 8);
   const { mat } = scene;
   let i = 0;
@@ -71,6 +91,12 @@ export function encodeScene(scene: Scene): Uint8Array {
       pushVarint(out, run);
       at += run;
       state ^= 1;
+    }
+  }
+  if (figures) {
+    pushVarint(out, figures.length);
+    for (const f of figures) {
+      for (const n of [f.x, f.y, f.spirit, f.age, f.hunger, f.health]) pushVarint(out, Math.max(0, Math.round(n)));
     }
   }
   return Uint8Array.from(out);
@@ -121,7 +147,17 @@ export function decodeScene(bytes: Uint8Array): Scene {
     i += run;
     state ^= 1;
   }
-  return { width, height, mat, pinned };
+  const scene: Scene = { width, height, mat };
+  if (pinned.includes(1)) scene.pinned = pinned;
+  if (version < 3) return scene;
+  const count = varint();
+  if (count > 1000) throw new Error('Scene data is corrupt');
+  scene.figures = [];
+  for (let k = 0; k < count; k++) {
+    const [x, y, spirit, age, hunger, health] = [varint(), varint(), varint(), varint(), varint(), varint()];
+    scene.figures.push({ x, y, spirit, age, hunger, health });
+  }
+  return scene;
 }
 
 /**
@@ -144,5 +180,15 @@ export function applyScene(world: World, scene: Scene): void {
       world.setCell(i, m as MaterialId);
       if (scene.pinned && scene.pinned[y * scene.width + x] !== 0 && world.canPin(m as MaterialId)) world.pinned[i] = 1;
     }
+  }
+  for (const s of scene.figures ?? []) {
+    const wx = s.x + ox;
+    const wy = s.y + oy;
+    if (wx < 0 || wx >= world.width || wy < 0 || wy >= world.height) continue;
+    const f = addFigure(world, wx, wy, s.spirit);
+    if (!f) break;
+    f.age = s.age;
+    f.hunger = s.hunger;
+    f.health = Math.min(100, s.health);
   }
 }

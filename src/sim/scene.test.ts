@@ -75,7 +75,7 @@ describe('scenes', () => {
   });
 
   it('loads unknown materials (from a newer version) as empty', () => {
-    const bytes = Uint8Array.from([0x46, 0x53, 1, 2, 0, 1, 0, 200, 1, M.Sand, 1]);
+    const bytes = Uint8Array.from([0x46, 0x53, 1, 2, 0, 1, 0, 250, 1, M.Sand, 1]);
     const scene = decodeScene(bytes);
     expect(Array.from(scene.mat)).toEqual([M.Empty, M.Sand]);
   });

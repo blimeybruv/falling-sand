@@ -3510,8 +3510,24 @@ export function ballLightning(w: World, x: number, y: number, i: number): boolea
     }
     if (!w.electrify(n) && w.defAt(nx, ny).flammability > 0 && w.rng.chance(0.2)) w.ignite(n);
   }
-  if (w.life[i] <= 1) {
+  // (Its life can drop by more than one a frame, so it ends a little early rather than miss the moment.)
+  if (w.life[i] <= 4) {
     w.noise.bursts++;
+    // Dying out inside hush, it leaves something behind that isn't charge at all: spirit, and the
+    // hush around it goes the same way.
+    if (hushNear(w, x, y)) {
+      w.setCell(i, M.Spirit);
+      let more = BALL_SPIRIT;
+      for (let k = 0; k < 8 && more > 0; k++) {
+        const hx = x + DX8[k];
+        const hy = y + DY8[k];
+        if (w.get(hx, hy) === M.Hush) {
+          w.setCell(w.idx(hx, hy), M.Spirit);
+          more--;
+        }
+      }
+      return true;
+    }
     w.setCell(i, M.Ozone);
     return true;
   }
@@ -3519,5 +3535,94 @@ export function ballLightning(w: World, x: number, y: number, i: number): boolea
   const nx = x + w.rng.int(-1, 1);
   const ny = y + (w.rng.chance(0.55) ? 1 : w.rng.int(-1, 0));
   if (w.inBounds(nx, ny) && (w.get(nx, ny) === M.Empty || w.defAt(nx, ny).kind === 'gas')) w.swap(i, w.idx(nx, ny));
+  return true;
+}
+
+// ---------------------------------------------------------------- divine
+
+/** Whether there's hush within two cells of (x, y). */
+function hushNear(w: World, x: number, y: number): boolean {
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (w.get(x + dx, y + dy) === M.Hush) return true;
+  return false;
+}
+
+/** Hush cells beside a dying ball lightning that turn to spirit with it. */
+const BALL_SPIRIT = 5;
+const DX8 = [-1, 0, 1, -1, 1, -1, 0, 1];
+const DY8 = [-1, -1, -1, 0, 0, 1, 1, 1];
+
+/** How far a cell of spirit can sense more of it. */
+const SPIRIT_REACH = 14;
+
+/**
+ * Spirit: drawn to more of itself: it looks along a line in a random direction and, if there's spirit
+ * on it, drifts a cell that way (otherwise, now and then, a cell anywhere). So scattered spirit gathers
+ * (and a gathering is where a figure can emerge: see figures.ts). It passes through air and gases.
+ */
+export function driftSpirit(w: World, x: number, y: number, i: number): boolean {
+  if (!w.rng.chance(0.25)) return true;
+  let dx = 0;
+  let dy = 0;
+  // It looks along a line in a random direction for more of itself, beyond its own neighbours.
+  const ox = w.rng.int(-SPIRIT_REACH, SPIRIT_REACH);
+  const oy = w.rng.int(-SPIRIT_REACH, SPIRIT_REACH);
+  const steps = Math.max(Math.abs(ox), Math.abs(oy));
+  let seen = false;
+  for (let s = 2; s <= steps; s++) {
+    const px = x + Math.round((ox * s) / steps);
+    const py = y + Math.round((oy * s) / steps);
+    if (!w.inBounds(px, py)) break;
+    if (w.mat[w.idx(px, py)] === M.Spirit) {
+      seen = true;
+      break;
+    }
+  }
+  if (seen) {
+    dx = Math.sign(ox);
+    dy = Math.sign(oy);
+  } else if (w.rng.chance(0.2) && countAround(w, x, y, M.Spirit, M.Spirit) < 2) {
+    // Alone, now and then, an aimless drift; gathered, it holds together.
+    dx = w.rng.int(-1, 1);
+    dy = w.rng.int(-1, 1);
+  }
+  const nx = x + dx;
+  const ny = y + dy;
+  if ((dx === 0 && dy === 0) || !w.inBounds(nx, ny)) return true;
+  const n = w.idx(nx, ny);
+  const t = w.mat[n];
+  if (t === M.Empty || (t !== M.Spirit && w.defAt(nx, ny).kind === 'gas')) w.swap(i, n);
+  return true;
+}
+
+/** Loosh with a shade at or above this is good (gold); below, bad (violet). */
+export const LOOSH_GOOD = 8;
+
+/**
+ * Loosh: hangs about where it was felt, drifting slowly (a little more often upwards) until it
+ * fades. Now and then it settles into a plant beside it: good loosh brings a flower up from grass;
+ * bad loosh withers grass to bare earth and other plants to ash.
+ */
+export function updateLoosh(w: World, x: number, y: number, i: number): boolean {
+  const k = w.rng.int(0, 3);
+  const nx = dirX(k, x);
+  const ny = dirY(k, y);
+  if (!w.inBounds(nx, ny)) return true;
+  const n = w.idx(nx, ny);
+  const t = w.mat[n];
+  if (w.rng.chance(0.08)) {
+    if (w.shade[i] >= LOOSH_GOOD) {
+      if (t === M.Grass) {
+        w.transform(n, M.Flower);
+        w.setCell(i, M.Empty);
+        return true;
+      }
+    } else if (t === M.Grass || t === M.Flower || t === M.Leaf || t === M.Moss || t === M.Vine || t === M.Needles) {
+      w.transform(n, t === M.Grass ? M.Earth : M.Ash);
+      w.setCell(i, M.Empty);
+      return true;
+    }
+  }
+  // Drift: into open air beside it, and upwards more readily than down.
+  if (t === M.Empty && w.rng.chance(k === 2 ? 0.2 : k === 3 ? 0.04 : 0.08)) w.swap(i, n);
   return true;
 }

@@ -817,6 +817,19 @@ describe('every recipe works in the simulation', () => {
       fillRect(w, 0, 36, 40, 4, M.Fertiliser);
       for (let x = 4; x < 40; x += 5) w.set(x, 35, M.PineCone);
     }],
+    ['spirit (divine): ball lightning dying out inside hush', M.Spirit, 600, (w) => {
+      // Hush sealed in a glass box, so the mist can't rise away from the ball lightning.
+      fillRect(w, 4, 10, 32, 1, M.Glass);
+      fillRect(w, 4, 30, 32, 1, M.Glass);
+      fillRect(w, 4, 10, 1, 21, M.Glass);
+      fillRect(w, 35, 10, 1, 21, M.Glass);
+      fillRect(w, 5, 11, 30, 19, M.Hush);
+      for (let x = 10; x < 32; x += 6) w.set(x, 20, M.BallLightning);
+    }],
+    ['loosh (divine): a figure emerging from gathered spirit', M.Loosh, 120, (w) => {
+      fillRect(w, 0, 39, 40, 1, M.Stone);
+      fillRect(w, 18, 20, 4, 3, M.Spirit);
+    }],
     ['electric bell: bronze touching a magnet', M.Bell, 1500, (w) => {
       fillRect(w, 10, 20, 10, 1, M.Bronze);
       fillRect(w, 10, 21, 10, 1, M.Magnet);

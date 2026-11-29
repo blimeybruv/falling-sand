@@ -575,11 +575,25 @@ after the anomalies. Best built after the anomalies.
   thick and forking now and then, drive down to the bottom of the map through earth and rock (even
   stone, which blasts can't break), stopping only at metal and anomalies.
 
-## Figures (design note, 22 Nov): only if the rule changes
+## Divine: spirit, figures and loosh (built 29 Nov, at the player's request)
 
-`CLAUDE.md` allows materials and single-cell creatures only: no people, stick figures or
-multi-cell entities. **Don't build this unless the user changes that rule** (and writes the
-exception into `CLAUDE.md`). Recorded so the idea isn't lost: the user suggested that if entities
+The player changed the rule (now in `CLAUDE.md`) so that small humanoid figures can exist, and
+asked for them to come out of the world rather than be drawn in: a new tab, Divine, after Eldritch.
+
+| | Thing | What it does | How it forms |
+|---|---|---|---|
+| ✅ | Spirit | A faint, slowly drifting glow that never fades. Where enough of it gathers, a figure emerges, and the spirit is gone; when the figure dies, the same spirit comes back out of it | Ball lightning dying out inside hush |
+| ✅ | Figure | A tiny humanoid, our own design: it walks, climbs steps, falls, swims and can drown; it eats fruit, honey, mushrooms and sweets, and starves without them; it flees fire, lava and acid, is hurt by hard falls, burns, shocks, blasts and bitter cold; it digs through soft ground, piles what it dug into steps to climb, and plants seeds near water when fed; two well-fed figures together, with spare spirit nearby, make a third. It dies of old age after a few minutes | Spirit gathering (not drawn) |
+| ✅ | Loosh | The feeling a figure gives off when something good or bad happens to it: a warm gold glow (eating, a new figure) or a dim violet one (pain, hunger, a death nearby). It drifts up and fades; gold loosh settling on grass brings flowers up, violet loosh withers plants | Given off by figures |
+
+**Bounded**: a figure is a few numbers, not cells, so it costs next to nothing; at most
+`MAX_FIGURES` exist; each holds the spirit it came from, so they can only multiply while there is
+spare spirit on the map. Searches (for food, danger, a partner) look a short way around, a few
+times a second.
+
+## Figures (design note, 22 Nov)
+
+Built 29 Nov as above, once the player changed the rule. The original note: the user suggested that if entities
 ever come, tiny minimalist figures (a few flat-coloured pixels, in the spirit of minimalist
 pixel-art games) would fit best. Our own figures and behaviours, not a recreation of any particular
 game, its fighting, characters or look.

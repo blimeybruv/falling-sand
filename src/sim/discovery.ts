@@ -231,6 +231,8 @@ export const RECIPES: Readonly<Partial<Record<MaterialId, Recipe>>> = {
   [M.GlowWorm]: { hint: 'A light that wanders into a damp cave and stays.', recipe: 'A firefly finding its way to a stalactite.' },
   [M.BallLightning]: { hint: 'Lightning, through what an earlier strike left hanging in the air.', recipe: 'Lightning through ozone.' },
   [M.TollingGlass]: { hint: 'Lightning through glass, in a silence.', recipe: 'Lightning striking glass inside hush.' },
+  [M.Spirit]: { hint: 'Charge that has balled up dies out somewhere sound can\'t reach, and leaves something that isn\'t charge.', recipe: 'Ball lightning dying out inside hush.' },
+  [M.Loosh]: { hint: 'Gather enough spirit and see what comes of it, and how it feels.', recipe: 'Given off by a figure feeling something strongly (a figure emerges from gathered spirit).' },
   [M.Bell]: { hint: 'A gong needs a striker, and something to pull it.', recipe: 'Bronze touching a magnet.' },
   [M.PressurePlate]: { hint: 'Two metals sprung against each other close a circuit when pressed.', recipe: 'Tin touching steel.' },
   [M.HeatingElement]: { hint: 'Like a heat lamp, but with no glass: carbon, a current, and a stronger metal.', recipe: 'Graphite carrying a pulse while touching steel.' },

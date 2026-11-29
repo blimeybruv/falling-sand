@@ -12,6 +12,7 @@ export {
   type Kind,
 } from './materials';
 export { World, SHADES, SUB, CHARGE_ACTIVE, sunAt, gustAt } from './world';
+export { addFigure, figureAt, FIGURE_HEIGHT, GROWN_AT, HUNGRY, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, type Figure } from './figures';
 export { captureScene, encodeScene, decodeScene, applyScene, type Scene } from './scene';
 export { Rng } from './rng';
 export { ANOMALY_REWARD, Discovery, RECIPES, REWARD, STARTERS, type Recipe } from './discovery';

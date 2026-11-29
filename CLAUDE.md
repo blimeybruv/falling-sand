@@ -160,7 +160,8 @@ does not melt sand into glass").
 
 `src/sim/scene.ts` defines the save format used by browser saves, files and share links. People will
 have saved scenes and posted links, so keep old ones loading: if you change the format, bump
-`VERSION` and keep decoding the old version. Scenes store only material ids, plus which cells are pinned (version 2, written only when something is).
+`VERSION` and keep decoding the old version. Scenes store only material ids, plus which cells are pinned (version 2, written only when something is),
+plus the figures (version 3, written only when there are any: position, spirit, age, hunger, health).
 
 ## Before committing
 
@@ -181,7 +182,14 @@ sub-folder.
   players keep their progress: don't rename them.
 - British spelling in user-facing text (colour, behaviour), to match the existing UI.
 - Keep `LICENSE` as the unmodified MIT text. Notes about scope or licensing go in the README.
-- Materials and single-cell creatures only. A creature is one cell with a small behaviour (a worm
-  that turns earth to loam, a fish, a bee): a material with an `update` function, like any other.
-  No people, stick figures or multi-cell entities. Creatures should need a habitat and food, breed
-  slowly, and die into something (so they can't overrun a scene).
+- Materials, single-cell creatures, and figures. A creature is one cell with a small behaviour (a
+  worm that turns earth to loam, a fish, a bee): a material with an `update` function, like any other.
+  Creatures should need a habitat and food, breed slowly, and die into something (so they can't
+  overrun a scene).
+- Figures (changed at the user's request, 29 Nov) are the one exception to "cells are materials":
+  small minimalist humanoids (3×5 pixels, flat colours, our own design, not any game's characters
+  or look) that live in `src/sim/figures.ts`, separate from the grid, with their own position and
+  velocity. The renderer draws them over the grid after its pass. They emerge from gathered Spirit
+  and give it back when they die, so the Spirit on the map bounds how many can exist (and
+  `MAX_FIGURES` caps them anyway). They act on the world only through `World` methods, use
+  `world.rng`, and are saved in scenes (version 3). No other multi-cell entities.

@@ -205,6 +205,8 @@ export const M = {
   HeatingElement: 197,
   LeydenJar: 198,
   Eel: 199,
+  Spirit: 200,
+  Loosh: 201,
 } as const;
 
 export type MaterialId = (typeof M)[keyof typeof M];

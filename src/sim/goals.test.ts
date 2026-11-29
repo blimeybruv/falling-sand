@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOALS, Goals, M, World, type MaterialId } from './index';
+import { addFigure, GOALS, Goals, M, SPIRIT_PER_FIGURE, World, type MaterialId } from './index';
 
 function fill(w: World, x0: number, y0: number, wd: number, ht: number, m: MaterialId): void {
   for (let y = y0; y < y0 + ht; y++) for (let x = x0; x < x0 + wd; x++) w.set(x, y, m);
@@ -54,6 +54,12 @@ function meeting(id: string): World {
       break;
     case 'worldtree':
       w.set(30, 1, M.Worldwood);
+      break;
+    case 'figure':
+      addFigure(w, 30, 38, SPIRIT_PER_FIGURE);
+      break;
+    case 'family':
+      for (let x = 10; x < 40; x += 10) addFigure(w, x, 38, SPIRIT_PER_FIGURE);
       break;
     default:
       throw new Error(`no test world for goal ${id}`);

@@ -1,0 +1,320 @@
+import { describe, expect, it } from 'vitest';
+import { addFigure, captureScene, decodeScene, encodeScene, applyScene, GROWN_AT, HUNGRY, M, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, World, type MaterialId } from './index';
+
+function fillRect(world: World, x0: number, y0: number, w: number, h: number, m: MaterialId): void {
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) world.set(x, y, m);
+}
+
+/** A world with a stone floor along the bottom row. */
+function ground(width = 60, height = 40, seed = 1): World {
+  const w = new World(width, height, seed);
+  fillRect(w, 0, height - 1, width, 1, M.Stone);
+  return w;
+}
+
+/** Spirit held by figures plus spirit on the grid. */
+function spiritTotal(w: World): number {
+  return w.count(M.Spirit) + w.figures.reduce((n, f) => n + f.spirit, 0);
+}
+
+function grown(w: World, x: number, y: number) {
+  const f = addFigure(w, x, y, SPIRIT_PER_FIGURE)!;
+  f.age = GROWN_AT;
+  f.childCooldown = 0;
+  return f;
+}
+
+describe('figures: spirit', () => {
+  it('a figure emerges where enough spirit gathers, and the spirit goes into it', () => {
+    const w = ground();
+    fillRect(w, 28, 20, 4, 3, M.Spirit);
+    expect(w.count(M.Spirit)).toBe(SPIRIT_PER_FIGURE);
+    for (let f = 0; f < 60 && w.figures.length === 0; f++) w.step();
+    expect(w.figures.length).toBe(1);
+    expect(w.count(M.Spirit)).toBe(0);
+    expect(w.figures[0].spirit).toBe(SPIRIT_PER_FIGURE);
+    // It's glad to be here.
+    expect(w.created[M.Loosh]).toBeGreaterThan(0);
+  });
+
+  it('too little spirit makes nothing', () => {
+    const w = ground();
+    fillRect(w, 28, 20, 3, 3, M.Spirit);
+    for (let f = 0; f < 600; f++) w.step();
+    expect(w.figures.length).toBe(0);
+    expect(w.count(M.Spirit)).toBe(9);
+  });
+
+  it('scattered spirit drifts together until a figure emerges', () => {
+    const w = ground(80, 50, 3);
+    for (let k = 0; k < SPIRIT_PER_FIGURE; k++) w.set(20 + k * 3, 15 + (k % 3) * 3, M.Spirit);
+    for (let f = 0; f < 6000 && w.figures.length === 0; f++) w.step();
+    expect(w.figures.length).toBe(1);
+  });
+
+  it('when a figure dies, its spirit comes back out of it', () => {
+    const w = ground();
+    const f = addFigure(w, 30, 38, SPIRIT_PER_FIGURE)!;
+    w.step();
+    f.age = f.lifespan;
+    w.step();
+    expect(w.figures.length).toBe(0);
+    expect(w.count(M.Spirit)).toBe(SPIRIT_PER_FIGURE);
+    expect(w.figureDeaths).toBe(1);
+  });
+
+  it('spirit is conserved over many lives', () => {
+    const w = ground(80, 40, 5);
+    fillRect(w, 10, 15, 6, 4, M.Spirit);
+    fillRect(w, 50, 15, 6, 4, M.Spirit);
+    const total = spiritTotal(w);
+    for (let f = 0; f < 4000; f++) {
+      w.step();
+      // Hurry them through their lives.
+      for (const g of w.figures) g.age += 10;
+    }
+    expect(w.figureDeaths).toBeGreaterThan(0);
+    expect(spiritTotal(w)).toBe(total);
+  });
+
+  it('never more than MAX_FIGURES', () => {
+    const w = ground(200, 60, 6);
+    for (let k = 0; k < MAX_FIGURES + 4; k++) fillRect(w, 4 + k * 10, 10, 4, 3, M.Spirit);
+    for (let f = 0; f < 3000; f++) w.step();
+    expect(w.figures.length).toBe(MAX_FIGURES);
+  });
+});
+
+describe('figures: body', () => {
+  it('falls and lands on the ground, unhurt from a small drop', () => {
+    const w = ground();
+    const f = addFigure(w, 30, 34, SPIRIT_PER_FIGURE)!;
+    for (let k = 0; k < 60; k++) w.step();
+    expect(f.y).toBe(38);
+    expect(f.airborne).toBe(false);
+    expect(f.health).toBe(100);
+  });
+
+  it('a new figure drifts down gently, however high it emerged', () => {
+    const w = ground(60, 80);
+    const f = addFigure(w, 30, 4, SPIRIT_PER_FIGURE)!;
+    for (let k = 0; k < 300; k++) w.step();
+    expect(f.y).toBe(78);
+    expect(f.health).toBe(100);
+  });
+
+  it('a long fall kills it', () => {
+    const w = ground(60, 80);
+    grown(w, 30, 4);
+    for (let k = 0; k < 120 && w.figureDeaths === 0; k++) w.step();
+    expect(w.figureDeaths).toBe(1);
+    expect(w.count(M.Spirit)).toBe(SPIRIT_PER_FIGURE);
+  });
+
+  it('a fall into deep water does not hurt', () => {
+    const w = ground(60, 80);
+    fillRect(w, 0, 50, 60, 29, M.Water);
+    const f = grown(w, 30, 4);
+    for (let k = 0; k < 200; k++) w.step();
+    expect(w.figures.length).toBe(1);
+    expect(f.health).toBeGreaterThan(90);
+  });
+
+  it('swims up for air, and drowns under a lid', () => {
+    const w = ground();
+    fillRect(w, 0, 20, 60, 19, M.Water);
+    const f = addFigure(w, 30, 37, SPIRIT_PER_FIGURE)!;
+    for (let k = 0; k < 600; k++) w.step();
+    expect(w.figures.length).toBe(1);
+    expect(f.y).toBeLessThan(26);
+
+    const lid = ground();
+    fillRect(lid, 0, 10, 60, 1, M.Stone);
+    fillRect(lid, 0, 11, 60, 28, M.Water);
+    addFigure(lid, 30, 37, SPIRIT_PER_FIGURE);
+    for (let k = 0; k < 2000 && lid.figures.length > 0; k++) lid.step();
+    expect(lid.figures.length).toBe(0);
+  });
+
+  it('walks up a one-cell step', () => {
+    const w = ground();
+    fillRect(w, 34, 38, 26, 1, M.Stone);
+    const f = addFigure(w, 30, 38, SPIRIT_PER_FIGURE)!;
+    f.dir = 1;
+    for (let k = 0; k < 400 && f.x < 40; k++) {
+      w.step();
+      if (!f.airborne && f.dir === 0) f.dir = 1;
+    }
+    expect(f.x).toBeGreaterThan(34);
+    expect(f.y).toBe(37);
+  });
+
+  it('burns in lava, and flees a fire it can see', () => {
+    const w = ground();
+    fillRect(w, 0, 30, 60, 9, M.Lava);
+    addFigure(w, 30, 25, SPIRIT_PER_FIGURE);
+    for (let k = 0; k < 300 && w.figures.length > 0; k++) w.step();
+    expect(w.figures.length).toBe(0);
+
+    const camp = ground(80, 40, 2);
+    fillRect(camp, 36, 34, 3, 5, M.Fire);
+    const f = addFigure(camp, 42, 38, SPIRIT_PER_FIGURE)!;
+    f.airborne = false;
+    for (let k = 0; k < 60; k++) camp.step();
+    expect(f.x).toBeGreaterThan(44);
+  });
+
+  it('a blast throws it and hurts it', () => {
+    const w = ground();
+    const f = addFigure(w, 30, 38, SPIRIT_PER_FIGURE)!;
+    w.step();
+    w.set(25, 37, M.Nitro);
+    w.ignite(w.idx(25, 37));
+    for (let k = 0; k < 10; k++) w.step();
+    expect(f.health).toBeLessThan(100);
+  });
+
+  it('a pulse along a wire it stands on shocks it', () => {
+    const w = ground();
+    fillRect(w, 0, 38, 60, 1, M.Copper);
+    const f = addFigure(w, 30, 37, SPIRIT_PER_FIGURE)!;
+    w.step();
+    w.electrify(w.idx(30, 38));
+    w.step();
+    expect(f.health).toBeLessThan(100);
+  });
+});
+
+describe('figures: needs', () => {
+  it('walks to food it can see when hungry, and eats it', () => {
+    const w = ground();
+    const f = addFigure(w, 15, 38, SPIRIT_PER_FIGURE)!;
+    f.hunger = HUNGRY + 100;
+    w.set(40, 38, M.Fruit);
+    for (let k = 0; k < 800 && w.count(M.Fruit) > 0; k++) w.step();
+    expect(w.count(M.Fruit)).toBe(0);
+    expect(f.hunger).toBeLessThan(HUNGRY);
+  });
+
+  it('digs through a sand bank to reach food', () => {
+    const w = ground();
+    fillRect(w, 25, 30, 4, 9, M.Sand);
+    for (let x = 25; x < 29; x++) for (let y = 30; y < 39; y++) w.pinned[w.idx(x, y)] = 0;
+    const f = addFigure(w, 15, 38, SPIRIT_PER_FIGURE)!;
+    f.hunger = HUNGRY + 100;
+    w.set(40, 38, M.Fruit);
+    for (let k = 0; k < 3000 && w.count(M.Fruit) > 0; k++) {
+      w.step();
+      f.hunger = Math.max(f.hunger, HUNGRY + 100);
+    }
+    expect(w.count(M.Fruit)).toBe(0);
+  });
+
+  it('starves to death without food', () => {
+    const w = ground();
+    const f = addFigure(w, 30, 38, SPIRIT_PER_FIGURE)!;
+    f.hunger = STARVING;
+    for (let k = 0; k < 6000 && w.figures.length > 0; k++) w.step();
+    expect(w.figures.length).toBe(0);
+    expect(w.count(M.Spirit)).toBe(SPIRIT_PER_FIGURE);
+  });
+
+  it('plants a seed from a fruit in soil near water', () => {
+    const w = ground(80, 40, 9);
+    fillRect(w, 0, 36, 80, 3, M.Earth);
+    fillRect(w, 60, 33, 20, 3, M.Stone);
+    fillRect(w, 64, 30, 12, 3, M.Water);
+    const f = addFigure(w, 50, 35, SPIRIT_PER_FIGURE)!;
+    f.carrying = M.Seed;
+    for (let k = 0; k < 600 && f.carrying === M.Seed; k++) w.step();
+    expect(f.carrying).toBe(M.Empty);
+    expect(w.created[M.Seed]).toBeGreaterThan(0);
+  });
+});
+
+describe('figures: children and loosh', () => {
+  it('two grown, well-fed figures with spare spirit nearby have a child', () => {
+    const w = ground(80, 40, 11);
+    grown(w, 39, 38);
+    grown(w, 41, 38);
+    // Spare spirit, spread out so it doesn't gather into a figure of its own first.
+    for (let k = 0; k < SPIRIT_PER_FIGURE; k++) w.set(28 + k * 2, 22 + (k % 2) * 6, M.Spirit);
+    for (let k = 0; k < 120 && w.figures.length < 3; k++) w.step();
+    expect(w.figures.length).toBe(3);
+    expect(w.count(M.Spirit)).toBe(0);
+  });
+
+  it('without spare spirit, no child', () => {
+    const w = ground(80, 40, 12);
+    grown(w, 39, 38);
+    grown(w, 41, 38);
+    for (let k = 0; k < 2000; k++) w.step();
+    expect(w.figures.length).toBe(2);
+  });
+
+  it('gold loosh brings flowers up from grass; violet loosh withers it', () => {
+    const good = ground(40, 20, 13);
+    fillRect(good, 0, 15, 40, 4, M.Grass);
+    fillRect(good, 0, 13, 40, 2, M.Loosh);
+    for (let i = 0; i < good.size; i++) if (good.mat[i] === M.Loosh) good.shade[i] = 15;
+    for (let k = 0; k < 300; k++) good.step();
+    expect(good.count(M.Flower)).toBeGreaterThan(0);
+
+    const bad = ground(40, 20, 13);
+    fillRect(bad, 0, 15, 40, 4, M.Grass);
+    fillRect(bad, 0, 13, 40, 2, M.Loosh);
+    for (let i = 0; i < bad.size; i++) if (bad.mat[i] === M.Loosh) bad.shade[i] = 0;
+    for (let k = 0; k < 300; k++) bad.step();
+    expect(bad.count(M.Flower)).toBe(0);
+    expect(bad.count(M.Grass)).toBeLessThan(160);
+  });
+
+  it('pain gives off violet loosh', () => {
+    const w = ground();
+    const f = addFigure(w, 30, 38, SPIRIT_PER_FIGURE)!;
+    w.step();
+    w.set(30, 36, M.Fire);
+    let violet = 0;
+    for (let k = 0; k < 10; k++) {
+      w.step();
+      for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Loosh && w.shade[i] < 8) violet++;
+    }
+    expect(f.health).toBeLessThan(100);
+    expect(violet).toBeGreaterThan(0);
+  });
+});
+
+describe('figures: drawing and scenes', () => {
+  it('the eraser removes a figure', () => {
+    const w = ground();
+    addFigure(w, 30, 38, SPIRIT_PER_FIGURE);
+    w.paint(30, 36, 2, M.Empty);
+    expect(w.figures.length).toBe(0);
+  });
+
+  it('clearing the world removes figures', () => {
+    const w = ground();
+    addFigure(w, 30, 38, SPIRIT_PER_FIGURE);
+    w.clear();
+    expect(w.figures.length).toBe(0);
+  });
+
+  it('scenes keep their figures', () => {
+    const w = ground();
+    const f = grown(w, 20, 38);
+    f.hunger = 1234;
+    const bytes = encodeScene(captureScene(w));
+    expect(bytes[2]).toBe(3);
+    const back = new World(60, 40, 2);
+    applyScene(back, decodeScene(bytes));
+    expect(back.figures.length).toBe(1);
+    expect(back.figures[0].x).toBe(20);
+    expect(back.figures[0].y).toBe(38);
+    expect(back.figures[0].spirit).toBe(SPIRIT_PER_FIGURE);
+    expect(back.figures[0].age).toBe(GROWN_AT);
+    expect(back.figures[0].hunger).toBe(1234);
+    // A scene without figures is still written as an older version.
+    const plain = ground();
+    expect(encodeScene(captureScene(plain))[2]).toBe(1);
+  });
+});

@@ -3,8 +3,9 @@
  * the pointer has rested for a moment, and in heat view it gives the temperature too. Mouse and pen
  * only (a finger is always drawing), never while a button is held, and never over empty space.
  * It follows the grid as it changes: water boiling away under a still pointer relabels itself.
+ * Over a figure, it says how the figure is doing.
  */
-import { M, MATERIALS, type World } from '../sim';
+import { figureAt, GROWN_AT, HUNGRY, M, MATERIALS, STARVING, type Figure, type World } from '../sim';
 
 /** How long the pointer rests before the label appears, in ms. */
 const REST_MS = 350;
@@ -65,8 +66,11 @@ export class HoverLabel {
     const gx = Math.floor(((this.x - rect.left) / rect.width) * world.width);
     const gy = Math.floor(((this.y - rect.top) / rect.height) * world.height);
     const m = world.inBounds(gx, gy) ? world.mat[world.idx(gx, gy)] : M.Empty;
+    const figure = figureAt(world, gx, gy);
     let text = '';
-    if (m !== M.Empty) {
+    if (figure) {
+      text = describe(figure);
+    } else if (m !== M.Empty) {
       text = MATERIALS[m].name;
       if (heatView) text += ` · ${Math.round(world.temp[world.idx(gx, gy)])}°`;
     }
@@ -94,4 +98,11 @@ export class HoverLabel {
     this.text = '';
     this.el.hidden = true;
   }
+}
+
+/** A figure's label: what it is, and how it's doing. */
+function describe(f: Figure): string {
+  const what = f.age < GROWN_AT ? 'Figure (young)' : 'Figure';
+  const state = f.health < 40 ? 'hurt' : f.hunger > STARVING ? 'starving' : f.hunger > HUNGRY ? 'hungry' : f.airborne ? 'falling' : 'well';
+  return `${what} · ${state}`;
 }

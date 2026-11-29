@@ -88,6 +88,8 @@ import {
   updateYeast,
   updateCoral,
   accumulate,
+  driftSpirit,
+  updateLoosh,
   ringBell,
   pressurePlate,
   heatingElement,
@@ -122,7 +124,7 @@ import type { World } from './world';
 export type Kind = 'empty' | 'static' | 'powder' | 'liquid' | 'gas';
 
 /** Palette tab a material appears under. */
-export type Category = 'ground' | 'fluid' | 'fire' | 'life' | 'anomaly' | 'eldritch';
+export type Category = 'ground' | 'fluid' | 'fire' | 'life' | 'anomaly' | 'eldritch' | 'divine';
 export const CATEGORIES: readonly (readonly [Category, string])[] = [
   ['ground', 'Ground'],
   ['fluid', 'Liquids & gases'],
@@ -130,6 +132,7 @@ export const CATEGORIES: readonly (readonly [Category, string])[] = [
   ['life', 'Life'],
   ['anomaly', 'Anomalies'],
   ['eldritch', 'Eldritch'],
+  ['divine', 'Divine'],
 ];
 
 /**
@@ -3553,6 +3556,41 @@ const defs: Record<MaterialId, Def> = {
     update: updateEel,
     description: 'Hunts fish in fresh or salt water, stunning them with a discharge that also pulses any wire it touches. Starves without fish.',
   },
+  [M.Spirit]: {
+    ...base,
+    name: 'Spirit',
+    key: '',
+    category: 'divine',
+    kind: 'gas',
+    density: 1,
+    colour: [196, 220, 255],
+    colourEnd: [236, 244, 255],
+    colourJitter: 0.08,
+    fadeFrames: 0,
+    glow: true,
+    indestructible: true,
+    acidProof: true,
+    update: driftSpirit,
+    description: 'Divine: a faint glow that drifts and gathers and never fades. Where enough of it gathers, a figure emerges; when the figure dies, the spirit comes back out of it.',
+  },
+  [M.Loosh]: {
+    ...base,
+    name: 'Loosh',
+    key: '',
+    category: 'divine',
+    kind: 'gas',
+    // As heavy as air, so it hangs about where it was felt rather than rising away.
+    density: 1,
+    colour: [112, 72, 150],
+    colourEnd: [255, 206, 96],
+    colourJitter: 0.04,
+    lifetime: [300, 600],
+    fadeFrames: 120,
+    dispersion: 1,
+    glow: true,
+    update: updateLoosh,
+    description: 'Divine: what a figure gives off when it feels something strongly. Gold for good (a meal, a new figure), violet for bad (pain, hunger, a death). Gold loosh brings flowers up from grass; violet withers plants.',
+  },
   [M.TollingGlass]: {
     ...base,
     name: 'Tolling glass',
@@ -3732,6 +3770,8 @@ export const PALETTE: readonly MaterialDef[] = [
   M.ColdSun, M.LiftField, M.GravityKnot, M.StasisPocket, M.ArcNode, M.PhaseFault, M.LinkedGate, M.Transmuter,
   // eldritch
   M.UmbralOoze, M.Hush, M.CreepingBloom, M.MimicDust, M.WrongWater, M.WatchingStone, M.TollingGlass, M.Worldtree,
+  // divine
+  M.Spirit, M.Loosh,
 ].map((id) => MATERIALS[id]);
 
 /** Room temperature. Cells drift back towards it when nothing heats or cools them. */
