@@ -426,11 +426,17 @@ function feel(w: World, f: Figure, h: number): void {
       continue;
     }
     const d = Math.sqrt(d2) || 1;
-    harm(w, f, d <= r ? 70 : 20);
-    const speed = 1 + (outer - d) * 0.15;
+    // Behind a wall, it's sheltered: hurt and thrown less, or not at all (it still hears it).
+    const reach = w.blastReaching(w.blastX[b], w.blastY[b], f.x, f.y - 2, r);
+    if (reach < 0.3) {
+      runFrom(w, f, w.blastX[b], BLAST_FLEE);
+      continue;
+    }
+    harm(w, f, (d <= r ? 70 : 20) * reach);
+    const speed = (1 + (outer - d) * 0.15) * reach;
     f.airborne = true;
     f.vx += (dx / d) * speed;
-    f.vy += (dy / d) * speed - 1;
+    f.vy += (dy / d) * speed - reach;
   }
   // Holding its breath under water.
   if (liquid(w, f.x, f.y - h + 1)) {

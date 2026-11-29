@@ -407,3 +407,25 @@ describe('figures: explosions', () => {
     expect(f.x).toBeLessThan(40);
   });
 });
+
+describe('figures: shelter', () => {
+  it('a wall between it and a blast shelters it', () => {
+    const hurt = (wall: boolean): number => {
+      const w = ground(80, 40, 41);
+      if (wall) fillRect(w, 33, 26, 3, 13, M.Stone);
+      const f = grown(w, 40, 38);
+      for (let k = 0; k < 5; k++) w.step();
+      f.flee = 0;
+      w.set(30, 38, M.Dynamite);
+      w.ignite(w.idx(30, 38));
+      for (let k = 0; k < 200 && w.blastCount === 0; k++) {
+        w.step();
+        f.x = 40;
+        f.flee = 0;
+      }
+      return 100 - f.health;
+    };
+    expect(hurt(false)).toBeGreaterThan(30);
+    expect(hurt(true)).toBeLessThan(10);
+  });
+});

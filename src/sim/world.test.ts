@@ -3194,3 +3194,41 @@ describe('electroplating and mudslides', () => {
     expect(flat.count(M.Mud)).toBeLessThanOrEqual(40);
   });
 });
+
+describe('burning glass', () => {
+  /** A convex glass lens 13 wide (three rows thick in the middle) with its focus 13 below its widest row. */
+  const lens = (w: World): void => {
+    fillRect(w, 18, 10, 5, 1, M.Glass);
+    fillRect(w, 14, 11, 13, 1, M.Glass);
+    fillRect(w, 18, 12, 5, 1, M.Glass);
+  };
+
+  it('a convex lens of glass focuses the sun hot enough to set paper alight', () => {
+    const w = new World(40, 30, 101);
+    lens(w);
+    fillRect(w, 0, 25, 40, 1, M.Stone);
+    fillRect(w, 18, 24, 5, 1, M.Paper);
+    w.sun = 1;
+    let burning = false;
+    for (let f = 0; f < 1500 && !burning; f++) {
+      w.step();
+      for (let x = 18; x < 23; x++) if (w.burn[w.idx(x, 24)] > 0 || w.get(x, 24) !== M.Paper) burning = true;
+    }
+    expect(burning).toBe(true);
+  });
+
+  it('a flat pane of glass, like a greenhouse roof, does not focus', () => {
+    const w = new World(40, 30, 102);
+    fillRect(w, 14, 11, 13, 1, M.Glass);
+    fillRect(w, 0, 25, 40, 1, M.Stone);
+    fillRect(w, 18, 24, 5, 1, M.Paper);
+    w.sun = 1;
+    let peak = 0;
+    for (let f = 0; f < 1500; f++) {
+      w.step();
+      peak = Math.max(peak, w.temp[w.idx(20, 24)]);
+    }
+    expect(peak).toBeLessThan(60);
+    expect(w.count(M.Paper)).toBe(5);
+  });
+});

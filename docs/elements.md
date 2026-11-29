@@ -256,7 +256,7 @@ cloud itself coming down, so weather can't make water from nothing.
 | ✅ | Mountains pierce clouds | Blown into anything solid, a cloud rains out on the windward side | `cloudDrift` | F |
 | ✅ | Solar cell | Sends electric pulses while sunlit; silicon from lightning through quartz touching graphite (an arc furnace) | `update` checks `inSunlight` | F |
 | ✅ | Heat lamp | A placeable lamp that heats in a straight line (dissipates a cloud locally, warms a greenhouse) | `update` with a ray | F |
-| | Burning glass | Sunlight through a glass lens focuses to a hot spot that lights tinder | sunlight pass bends at glass | S |
+| ✅ | Burning glass | Sunlight through a glass lens focuses to a hot spot that lights tinder | sunlight pass bends at glass | S |
 | ✅ | Sunny plants | Grass and trees grow faster in sunlight, seeds struggle in deep shade | growth reads a "lit" flag | F |
 | ✅ | Rainbow | Sun plus falling rain draws a faint arc (render-only easter egg) | renderer | F |
 | ✅ | Gusty wind | A Wind option that varies in strength and sometimes turns | main loop varies `world.wind` | F |
@@ -416,13 +416,25 @@ so a fresh round from systems meeting each other: night, weather, impacts, caves
 | ✅ | Owls and bats | night + creatures + caves | Night-time counterparts to the crows: bats roosting under cave ceilings fly out at dusk, owls hunt worms in the dark | Worms out at night; a cave by dusk | F |
 | ✅ | Mudslides | rain + slopes + collapse | Soaked earth on a steep slope slumps downhill as a slide of mud (mud flows already: this is soaked earth giving way all at once) | (behaviour) | F |
 | ✅ | Snow load | weather + weight on top | Built instead as snow packing into ice: snow under 8 or more cells of snow now and then turns to ice, so a deep drift grows a glacier at its base. (Snow is too light, 4 a cell, for a roof's load limit to matter.) | (behaviour) | T |
-| | Burning glass, again | sunlight + glass + fire | Still open from the weather round: sunlight through a lens of glass focusing to a hot point | (behaviour) | S |
+| ✅ | Burning glass, again | sunlight + glass + fire | Still open from the weather round: sunlight through a lens of glass focusing to a hot point | (behaviour) | S |
 
 **Mudslides** (built 29 Nov): mud soaks earth or loam below it into more mud when that earth has open
 air at its side or diagonally below (a slope's face), so mud on a hillside runs down it as a growing
 slide. Each soaking moves both cells a generation on, and after 6 the slide is spent, so a wet hill
 slumps without all of it going; flat ground, the inside of a hill and earth sunk in a mud pool never
 slide.
+
+**Burning glass, built 29 Nov**: the sun's light reaching glass that's part of a convex lens (a run
+of glass at least 5 wide, two or more cells thick in the middle and one at its ends, so a flat pane or
+a slab isn't one) bends towards a focus one lens-width below the lens's widest row, and on past it.
+Where it lands, it's concentrated by the lens's width over the beam's width there (up to the lens's
+width), driving the cell up to ambient + 28° × that, three times as fast as plain sun: a 13-wide lens
+sets paper alight at its focus. A greenhouse's flat roof doesn't focus.
+
+**Anvil, tried 29 Nov and left out**: storm-cloud tops high in the sky spreading cirrus sideways.
+Spread fast enough to see, it drained the storm (much less rain, and it filled the open sky where red
+sprites flash); slow enough to leave the weather alone, it made little more cirrus than storms already
+do. It needs the clouds' own rise and spread to change, not a rule bolted on.
 
 **Also built 28 Nov:** a Night setting in the Sun menu (a clear night that lasts), so the night-time glow, dew, owls and bats can be seen without waiting for nightfall.
 
@@ -627,7 +639,7 @@ asked for them to come out of the world rather than be drawn in: a new tab, Divi
 | | Thing | What it does | How it forms |
 |---|---|---|---|
 | ✅ | Spirit | A faint, slowly drifting glow that never fades. Where enough of it gathers, a figure emerges, and the spirit is gone; when the figure dies, the same spirit comes back out of it | Ball lightning dying out inside hush |
-| ✅ | Figure | A tiny humanoid, our own design: it walks, climbs steps, falls, swims and can drown; it eats fruit, honey, mushrooms and sweets, and starves without them; it flees fire, lava and acid, and lit fuses on explosives within 24 cells (arms up, running), and jumps and runs from a blast it hears out of reach (within five times its radius), though never off a drop of 9 or more; it is hurt by hard falls, burns, shocks, blasts and bitter cold, and stung by bees when it's near honey (the bee dies of it); it digs through soft ground, piles what it dug into steps to climb, and plants seeds near water when fed; two well-fed figures together, with spare spirit nearby, make a third. It dies of old age after a few minutes | Spirit gathering (not drawn) |
+| ✅ | Figure | A tiny humanoid, our own design: it walks, climbs steps, falls, swims and can drown; it eats fruit, honey, mushrooms and sweets, and starves without them; it flees fire, lava and acid, and lit fuses on explosives within 24 cells (arms up, running), and jumps and runs from a blast it hears out of reach (within five times its radius), though never off a drop of 9 or more; a wall between it and a blast shelters it, as it does cells; it is hurt by hard falls, burns, shocks, blasts and bitter cold, and stung by bees when it's near honey (the bee dies of it); it digs through soft ground, piles what it dug into steps to climb, and plants seeds near water when fed; two well-fed figures together, with spare spirit nearby, make a third. It dies of old age after a few minutes | Spirit gathering (not drawn) |
 | ✅ | Loosh | The feeling a figure gives off when something good or bad happens to it: a warm gold glow (eating, a new figure) or a dim violet one (pain, a bee sting, hunger, a death nearby). It drifts up and fades; gold loosh settling on grass brings flowers up, violet loosh withers plants | Given off by figures |
 
 **Size**: first built 3×5 pixels; at the player's suggestion (29 Nov) made 5×8 with hair, face, a shirt and hands, three cells wide for collision so it doesn't overlap walls (children 3×5, one cell wide). Small creatures and sparks don't block it.

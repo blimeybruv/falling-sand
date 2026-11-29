@@ -201,6 +201,13 @@ const ABSORB = Float32Array.from(MATERIALS, (d) =>
           ? 0.3 + 0.4 * (d.toughness ?? 0.5)
           : 0.1 + 0.4 * (d.toughness ?? 0),
 );
+/** Burning glass: the narrowest lens that focuses, how far either side a lens can reach, and how
+ * many rows down from where the light meets the glass to look for its widest row. */
+const LENS_MIN = 5;
+const LENS_MAX = 24;
+const LENS_ROWS = 6;
+/** Focused light heats this many times faster than plain sunshine (as well as hotter). */
+const LENS_HEAT = 3;
 /** A cell inside the radius reached with less strength than this is only shaken, not destroyed. */
 const SHELTERED = 0.3;
 /** Blasts at least this big leave a mushroom of smoke and a flash. */
@@ -973,8 +980,18 @@ export class World {
     const end = w * h;
     for (let x = this.frame & 3; x < w; x += 4) {
       let i = x;
-      while (i < end && TRANSPARENT[mat[i]]) i += w;
-      if (i >= end) continue;
+      let focus = 1;
+      while (i < end && TRANSPARENT[mat[i]]) {
+        // A convex lens of glass bends the day's light towards its focus (a burning glass).
+        if (!night && mat[i] === M.Glass && this.lens(x, (i - x) / w)) {
+          const hit = this.focused(x, (i - x) / w);
+          i = hit;
+          focus = this.lensFocus;
+          break;
+        }
+        i += w;
+      }
+      if (i < 0 || i >= end) continue;
       const m = mat[i];
       if (night) {
         if (t[i] > target) t[i] = Math.max(target, t[i] - heat);
@@ -984,7 +1001,11 @@ export class World {
           this.noise.cracks++;
           continue;
         }
-      } else if (t[i] < target) t[i] = Math.min(target, t[i] + heat);
+      } else {
+        // Focused, the light can drive what it lands on far hotter than plain sunshine.
+        const goal = focus > 1 ? AMBIENT + (target - AMBIENT) * focus : target;
+        if (t[i] < goal) t[i] = Math.min(goal, t[i] + heat * (focus > 1 ? LENS_HEAT : 1));
+      }
       if (chances[m] > 0 && this.rng.chance(chances[m] * strength)) {
         const change = night ? MATS[m].night! : MATS[m].sunlit!;
         // What it sometimes leaves (salt from salt water) is left only where it's shallow (a tray,
@@ -994,6 +1015,94 @@ export class World {
         this.transform(i, other && this.rng.chance(other.chance) ? other.into : change.into);
       }
     }
+  }
+
+  /** The lens found by lens(): its focus, its width, and how concentrated the last focused ray was. */
+  private lensX = 0;
+  private lensY = 0;
+  private lensWidth = 0;
+  private lensFocus = 1;
+
+  /**
+   * Whether the glass the sunlight reaches at (x, y) is part of a convex lens: in the widest row of
+   * glass below it (within a few rows), a run at least LENS_MIN wide whose middle is two or more
+   * cells thick and whose ends are one. A flat pane or a slab isn't a lens. Sets lensX/lensY (the
+   * focus, a lens-width below the lens) and lensWidth.
+   */
+  private lens(x: number, y: number): boolean {
+    const { width: w, height: h, mat } = this;
+    let bestL = 0;
+    let lx = 0;
+    let rx = 0;
+    let row = y;
+    for (let ry = y; ry < Math.min(h, y + LENS_ROWS) && mat[ry * w + x] === M.Glass; ry++) {
+      let a = x;
+      let b = x;
+      while (a > 0 && x - a < LENS_MAX && mat[ry * w + a - 1] === M.Glass) a--;
+      while (b < w - 1 && b - x < LENS_MAX && mat[ry * w + b + 1] === M.Glass) b++;
+      if (b - a + 1 > bestL) {
+        bestL = b - a + 1;
+        lx = a;
+        rx = b;
+        row = ry;
+      }
+    }
+    if (bestL < LENS_MIN) return false;
+    const cx = (lx + rx) >> 1;
+    if (this.glassThickness(cx, row) < 2 || this.glassThickness(lx, row) !== 1 || this.glassThickness(rx, row) !== 1) return false;
+    this.lensX = cx;
+    this.lensY = row + bestL;
+    this.lensWidth = bestL;
+    return true;
+  }
+
+  /** How many cells of glass stand in an unbroken column through (x, row). */
+  private glassThickness(x: number, row: number): number {
+    const { width: w, height: h, mat } = this;
+    let n = 1;
+    for (let ry = row - 1; ry >= 0 && mat[ry * w + x] === M.Glass; ry--) n++;
+    for (let ry = row + 1; ry < h && mat[ry * w + x] === M.Glass; ry++) n++;
+    return n;
+  }
+
+  /**
+   * Follow a ray of sunlight bent by the lens from (x, y) towards the lens's focus (and on past it),
+   * through anything transparent, to the first cell that isn't. Returns that cell (or -1 off the
+   * grid), and sets lensFocus: how concentrated the light is there (the lens's width over the beam's
+   * width at that row, at least 1).
+   */
+  private focused(x: number, y: number): number {
+    const { width: w, height: h, mat } = this;
+    const fx = this.lensX;
+    const fy = this.lensY;
+    const span = fy - y;
+    for (let r = y + 1; r < h; r++) {
+      const px = Math.round(x + ((fx - x) * (r - y)) / span);
+      if (px < 0 || px >= w) return -1;
+      const i = r * w + px;
+      if (TRANSPARENT[mat[i]]) continue;
+      const beam = (this.lensWidth * Math.abs(fy - r)) / span;
+      this.lensFocus = Math.max(1, Math.min(this.lensWidth, this.lensWidth / Math.max(1, beam)));
+      return i;
+    }
+    return -1;
+  }
+
+  /**
+   * How much of a blast's strength is left after crossing the cells between (x0, y0) and (x1, y1),
+   * as a blast of radius r: 1 in the open, less behind cover (see ABSORB), never below 0.
+   */
+  blastReaching(x0: number, y0: number, x1: number, y1: number, r: number): number {
+    const soak = MAX_BLAST_RADIUS / Math.max(r, MAX_BLAST_RADIUS);
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    let energy = 1;
+    for (let s = 1; s < steps && energy > 0; s++) {
+      const x = Math.round(x0 + ((x1 - x0) * s) / steps);
+      const y = Math.round(y0 + ((y1 - y0) * s) / steps);
+      if (!this.inBounds(x, y)) break;
+      energy -= ABSORB[this.mat[y * this.width + x]] * soak;
+    }
+    return Math.max(0, energy);
   }
 
   /** Whether at least DEEP_LIQUID more cells of material m lie straight below cell i. */
