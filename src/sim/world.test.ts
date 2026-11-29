@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFigure, GROWN_AT, SPIRIT_PER_FIGURE, AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
+import { addFigure, GROWN_AT, SPIRIT_PER_FIGURE, AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_CHARGE_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
 import { FALLING_ICE, GIANT_TIP, PINE_SEED } from './behaviours';
 
 function run(world: World, frames: number): void {
@@ -188,13 +188,13 @@ describe('fire', () => {
 });
 
 describe('explosions', () => {
-  it('clears exactly the capped radius, and stone survives', () => {
+  it('clears exactly its radius, and stone survives a blast one cell can make', () => {
     const size = 80;
     const c = 40;
     const w = new World(size, size, 10);
     fillRect(w, 0, 0, size, size, M.Sand);
     w.set(c + 3, c, M.Stone);
-    expect(w.explode(c, c, 1000)).toBe(true);
+    expect(w.explode(c, c, MAX_BLAST_RADIUS)).toBe(true);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const d2 = (x - c) ** 2 + (y - c) ** 2;
@@ -202,6 +202,27 @@ describe('explosions', () => {
         if (x === c + 3 && y === c) expect(m).toBe(M.Stone);
         else if (d2 <= MAX_BLAST_RADIUS ** 2) expect([M.Empty, M.Fire]).toContain(m);
         else expect(m).toBe(M.Sand);
+      }
+    }
+  });
+
+  it('caps a blast at the charge radius, and a blast that big cracks stone near its centre', () => {
+    const size = 100;
+    const c = 50;
+    const w = new World(size, size, 10);
+    fillRect(w, 0, 0, size, size, M.Sand);
+    w.set(c + 3, c, M.Stone);
+    w.set(c + 35, c, M.Stone);
+    expect(w.explode(c, c, 1000)).toBe(true);
+    expect(w.get(c + 3, c)).toBe(M.Gravel);
+    expect(w.get(c + 35, c)).toBe(M.Stone);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const d2 = (x - c) ** 2 + (y - c) ** 2;
+        const m = w.get(x, y);
+        if (m === M.Stone || m === M.Gravel) continue;
+        if (d2 <= MAX_CHARGE_RADIUS ** 2) expect([M.Empty, M.Fire, M.Smoke]).toContain(m);
+        else if (d2 > (MAX_CHARGE_RADIUS + 1) ** 2) expect(m).not.toBe(M.Empty);
       }
     }
   });
@@ -3009,5 +3030,93 @@ describe('electricity, part two: machines and volcanic lightning', () => {
     fillRect(still, 0, 20, 60, 10, M.Ash);
     for (let f = 0; f < 600; f++) still.step();
     expect(still.created[M.Lightning]).toBe(0);
+  });
+});
+
+describe('bigger explosions: charges, falloff, aftermath', () => {
+  /** Light cell (x, y) and step until it blows; returns the radius of the first blast. */
+  const blowUp = (w: World, x: number, y: number): number => {
+    w.ignite(w.idx(x, y));
+    for (let f = 0; f < 200; f++) {
+      w.step();
+      if (w.blastCount > 0) return w.blastR[0];
+    }
+    return 0;
+  };
+
+  it('a block of dynamite goes off as one blast, far bigger than one stick', () => {
+    const crater = (side: number): number => {
+      const w = new World(120, 120, 81);
+      fillRect(w, 0, 0, 120, 120, M.Sand);
+      fillRect(w, 60 - (side >> 1), 60 - (side >> 1), side, side, M.Dynamite);
+      const before = w.count(M.Sand);
+      blowUp(w, 60, 60);
+      return before - w.count(M.Sand);
+    };
+    const one = crater(1);
+    const block = crater(5);
+    expect(block).toBeGreaterThan(one * 5);
+  });
+
+  it('a mixed charge adds up its parts (energy is radius squared)', () => {
+    const w = new World(100, 100, 82);
+    w.set(50, 50, M.Dynamite);
+    w.set(51, 50, M.Dynamite);
+    w.set(50, 51, M.Nitro);
+    w.set(51, 51, M.Nitro);
+    // A stone box holds the charge together.
+    fillRect(w, 49, 52, 4, 1, M.Stone);
+    fillRect(w, 49, 49, 1, 3, M.Stone);
+    fillRect(w, 52, 49, 1, 3, M.Stone);
+    expect(blowUp(w, 50, 50)).toBe(Math.round(Math.sqrt(2 * 11 * 11 + 2 * 8 * 8)));
+  });
+
+  it('a combined charge counts once against the frame budget, and is capped', () => {
+    const w = new World(160, 120, 83);
+    fillRect(w, 70, 50, 20, 20, M.Dynamite);
+    expect(blowUp(w, 70, 50)).toBe(MAX_CHARGE_RADIUS);
+    expect(w.blastCount).toBe(1);
+    expect(w.count(M.Dynamite)).toBe(0);
+  });
+
+  it('a gunpowder fuse still burns along a cell at a time, with small pops', () => {
+    const w = new World(80, 20, 84);
+    fillRect(w, 0, 15, 80, 1, M.Stone);
+    fillRect(w, 5, 14, 60, 1, M.Gunpowder);
+    w.ignite(w.idx(5, 14));
+    let biggest = 0;
+    for (let f = 0; f < 600; f++) {
+      w.step();
+      for (let b = 0; b < w.blastCount; b++) biggest = Math.max(biggest, w.blastR[b]);
+      expect(w.flash).toBe(0);
+    }
+    expect(biggest).toBeLessThanOrEqual(3);
+  });
+
+  it('tough materials shrug off the rim of a blast: iron near the edge holds, sand there goes', () => {
+    const w = new World(60, 60, 85);
+    w.set(38, 30, M.Iron);
+    w.set(30, 38, M.Sand);
+    w.set(31, 30, M.Iron);
+    w.explode(30, 30, 11);
+    expect(w.get(38, 30)).toBe(M.Iron);
+    expect(w.get(30, 38)).not.toBe(M.Sand);
+    expect(w.get(31, 30)).not.toBe(M.Iron);
+  });
+
+  it('a big blast leaves a flash and a mushroom of smoke; a small one does not', () => {
+    const big = new World(160, 140, 86);
+    big.explode(80, 110, 30);
+    expect(big.flash).toBeGreaterThan(0);
+    let high = 0;
+    for (let y = 0; y < 80; y++) for (let x = 60; x < 100; x++) if (big.get(x, y) === M.Smoke) high++;
+    expect(high).toBeGreaterThan(20);
+    big.step();
+    expect(big.flash).toBeGreaterThan(0);
+
+    const small = new World(60, 60, 87);
+    small.explode(30, 30, 8);
+    expect(small.flash).toBe(0);
+    expect(small.count(M.Smoke)).toBe(0);
   });
 });

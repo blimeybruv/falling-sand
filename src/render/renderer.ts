@@ -292,10 +292,29 @@ export class Renderer {
     if (options.heatView) this.renderHeat(world);
     else this.renderMaterials(world);
     if (world.figures.length > 0) this.drawFigures(world);
+    if (world.flash > 0) this.drawFlash(world.flash);
     if (options.highContrast) this.contrast();
     if (options.preview) this.drawPreview(options.preview);
     else if (options.cursor) this.drawCursor(world, options.cursor);
     this.ctx.putImageData(this.image, 0, 0);
+  }
+
+  /** A big blast's flash: every pixel pushed towards white, fading over its frames. */
+  private drawFlash(flash: number): void {
+    const { pixels } = this;
+    const k = Math.min(1, flash / 24) * 0.75;
+    const shift = LITTLE_ENDIAN ? 0 : 8;
+    const alpha = LITTLE_ENDIAN ? 0xff000000 : 0xff;
+    for (let i = 0; i < pixels.length; i++) {
+      const p = pixels[i];
+      const r = (p >>> shift) & 0xff;
+      const g = (p >>> (shift + 8)) & 0xff;
+      const b = (p >>> (shift + 16)) & 0xff;
+      const r2 = (r + (255 - r) * k) | 0;
+      const g2 = (g + (250 - g) * k) | 0;
+      const b2 = (b + (235 - b) * k) | 0;
+      pixels[i] = ((((b2 << 16) | (g2 << 8) | r2) << shift) | alpha) >>> 0;
+    }
   }
 
   /** Figures over the grid: a few dozen pixels each (see FIGURE_GROWN). */

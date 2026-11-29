@@ -569,17 +569,19 @@ export class Sound {
   private boom(t: number, radius: number): void {
     const ctx = this.ctx!;
     const k = Math.min(1, radius / 12);
+    // A combined charge (radius past 12, up to 40) booms deeper and rolls on longer.
+    const big = Math.max(0, Math.min(1, (radius - 12) / 28));
     const osc = ctx.createOscillator();
-    osc.frequency.setValueAtTime(75 + Math.random() * 25, t);
-    osc.frequency.exponentialRampToValueAtTime(30, t + 0.4 + 0.5 * k);
+    osc.frequency.setValueAtTime(75 - 25 * big + Math.random() * 25, t);
+    osc.frequency.exponentialRampToValueAtTime(30 - 12 * big, t + 0.4 + 0.5 * k + 0.8 * big);
     const thump = ctx.createGain();
     thump.gain.setValueAtTime(0, t);
-    thump.gain.linearRampToValueAtTime(0.28 + 0.3 * k, t + 0.006);
-    thump.gain.exponentialRampToValueAtTime(0.0005, t + 0.5 + 0.8 * k);
+    thump.gain.linearRampToValueAtTime(0.28 + 0.3 * k + 0.1 * big, t + 0.006);
+    thump.gain.exponentialRampToValueAtTime(0.0005, t + 0.5 + 0.8 * k + 1.2 * big);
     osc.connect(thump).connect(this.out!);
     osc.start(t);
-    osc.stop(t + 1.4);
-    this.rumble(t, 0.25 + 0.3 * k, 0.6 + 1.6 * k, 1400);
+    osc.stop(t + 1.4 + 1.3 * big);
+    this.rumble(t, 0.25 + 0.3 * k + 0.1 * big, 0.6 + 1.6 * k + 2.5 * big, 1400 - 700 * big);
     this.burst(this.crackleBus!, t, 0.2 + 0.2 * k, 0.04, 0.6);
   }
 

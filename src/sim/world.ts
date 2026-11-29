@@ -25,6 +25,8 @@ import {
   SUN_WARMTH,
   MATERIALS,
   MAX_BLAST_RADIUS,
+  MAX_CHARGE_CELLS,
+  MAX_CHARGE_RADIUS,
   MAX_EXPLOSIONS_PER_FRAME,
   MAX_VENT_CELLS_PER_FRAME,
   type MaterialDef,
@@ -170,6 +172,17 @@ const NIGHT_COLD_TEMP = Float32Array.from(MATERIALS, (d) => d.night?.cold?.temp 
 const EMPTY: number = M.Empty;
 const AMBIENT = AMBIENT_TEMP;
 const MATS = MATERIALS;
+
+/** High explosives whose connected cells go off together as one charge. */
+const COMBINES = Uint8Array.from(MATERIALS, (d) => (d.explosive?.combines ? 1 : 0));
+/** Each explosive cell's energy: its own blast radius squared. */
+const BLAST_ENERGY = Float32Array.from(MATERIALS, (d) => (d.explosive ? d.explosive.radius * d.explosive.radius : 0));
+/** How hard a blast must be to break each material (0: anything inside the radius does). */
+const TOUGHNESS = Float32Array.from(MATERIALS, (d) => d.toughness ?? 0);
+/** What each tough material cracks into short of breaking (-1: nothing, it just holds). */
+const CRACKS = Int16Array.from(MATERIALS, (d) => d.cracksInto ?? d.shattersInto ?? -1);
+/** Blasts at least this big leave a mushroom of smoke and a flash. */
+const BIG_BLAST = 16;
 
 /** Frames a fish stays stunned after a blast (counted down in its `vel`). */
 const FISH_STUN = 150;
@@ -327,6 +340,12 @@ export class World {
   readonly blastY = new Int32Array(MAX_EXPLOSIONS_PER_FRAME);
   readonly blastR = new Int32Array(MAX_EXPLOSIONS_PER_FRAME);
   blastCount = 0;
+  /** Frames left of a big blast's flash (the renderer whitens the picture while it lasts). */
+  flash = 0;
+  /** Scratch for gathering a combined charge: its cells, and a mark per cell (by generation). */
+  private readonly chargeQueue = new Int32Array(MAX_CHARGE_CELLS);
+  private readonly chargeMark: Uint32Array;
+  private chargeGen = 0;
   /** The figures living in the world (see figures.ts): not cells, drawn over the grid. */
   readonly figures: Figure[] = [];
   /** Numbers each new figure (for its colours), and counts figures that have died. */
@@ -361,6 +380,7 @@ export class World {
     this.tempBack = new Float32Array(this.size).fill(AMBIENT_TEMP);
     this.stamp = new Uint32Array(this.size);
     this.levelMark = new Uint32Array(this.size);
+    this.chargeMark = new Uint32Array(this.size);
     this.levelQueue = new Int32Array(this.size);
     this.rng = new Rng(seed);
   }
@@ -493,6 +513,7 @@ export class World {
     this.stasisCount = this.stasisNextCount = 0;
     this.gatesFound = this.gatesNextCount = 0;
     this.figures.length = 0;
+    this.flash = 0;
     this.temp.fill(AMBIENT_TEMP);
     this.tempBack.fill(AMBIENT_TEMP);
     this.stamp.fill(0);
@@ -689,11 +710,13 @@ export class World {
     if (this.explosionsThisFrame >= MAX_EXPLOSIONS_PER_FRAME) return false;
     this.blastX[this.explosionsThisFrame] = cx;
     this.blastY[this.explosionsThisFrame] = cy;
-    this.blastR[this.explosionsThisFrame] = Math.max(1, Math.min(Math.round(radius), MAX_BLAST_RADIUS));
+    this.blastR[this.explosionsThisFrame] = Math.max(1, Math.min(Math.round(radius), MAX_CHARGE_RADIUS));
     this.explosionsThisFrame++;
     this.blastCount = this.explosionsThisFrame;
 
-    const r = Math.max(1, Math.min(Math.round(radius), MAX_BLAST_RADIUS));
+    const r = Math.max(1, Math.min(Math.round(radius), MAX_CHARGE_RADIUS));
+    // Bigger blasts hit harder at the same fraction of their radius.
+    const power = 0.6 + 0.4 * Math.min(2, r / MAX_BLAST_RADIUS);
     this.noise.blasts++;
     this.totals.blasts++;
     if (r > this.noise.blastRadius) this.noise.blastRadius = r;
@@ -711,12 +734,26 @@ export class World {
         const i = y * this.width + x;
         const def = MATS[this.mat[i]];
         if (d2 <= r2) {
-          if (GLASSY[def.id]) this.noise.shatters++;
           // A diamond crushed in a blast, now and then, collapses into a gravity knot.
           if (def.id === M.Diamond && this.rng.chance(0.25)) {
             this.setCell(i, M.GravityKnot);
             continue;
           }
+          // Tough materials take a strong enough blast to break: short of that they crack, or hold.
+          const tough = TOUGHNESS[def.id];
+          if (tough > 0) {
+            const s = (1 - Math.sqrt(d2) / (r + 0.5)) * power;
+            const crack = CRACKS[def.id];
+            if (def.indestructible) {
+              if (r > MAX_BLAST_RADIUS && s >= tough && crack >= 0) this.setCell(i, crack as MaterialId);
+              continue;
+            }
+            if (s < tough) {
+              if (crack >= 0 && s >= tough * 0.5) this.setCell(i, crack as MaterialId);
+              continue;
+            }
+          }
+          if (GLASSY[def.id]) this.noise.shatters++;
           if (def.shattersInto !== undefined) this.setCell(i, def.shattersInto);
           else if (!def.indestructible) this.setCell(i, this.rng.chance(0.25) ? M.Fire : M.Empty);
           continue;
@@ -740,7 +777,32 @@ export class World {
         }
       }
     }
+    if (r >= BIG_BLAST) this.mushroom(cx, cy, r);
     return true;
+  }
+
+  /**
+   * A big blast's aftermath: a flash, and a column of smoke and dust rising from it with a broad cap
+   * (smoke has a lifetime, so it clears). Bounded by the radius.
+   */
+  private mushroom(cx: number, cy: number, r: number): void {
+    this.flash = Math.max(this.flash, Math.min(24, r));
+    const top = Math.max(1, cy - r * 2);
+    for (let y = cy; y >= top; y--) {
+      for (let k = 0; k < 3; k++) {
+        const x = cx + this.rng.int(-2, 2);
+        if (this.inBounds(x, y) && this.mat[y * this.width + x] === M.Empty) this.setCell(y * this.width + x, M.Smoke);
+      }
+    }
+    const capR = Math.max(4, r >> 1);
+    for (let dy = -capR >> 1; dy <= capR >> 1; dy++) {
+      for (let dx = -capR; dx <= capR; dx++) {
+        if ((dx * dx) / (capR * capR) + (4 * dy * dy) / (capR * capR) > 1 || !this.rng.chance(0.6)) continue;
+        const x = cx + dx;
+        const y = top + dy;
+        if (this.inBounds(x, y) && this.mat[y * this.width + x] === M.Empty) this.setCell(y * this.width + x, M.Smoke);
+      }
+    }
   }
 
   // ---------------------------------------------------------------- update loop
@@ -750,6 +812,7 @@ export class World {
     this.frame++;
     this.explosionsThisFrame = 0;
     this.blastCount = 0;
+    if (this.flash > 0) this.flash--;
     this.ventBudget = MAX_VENT_CELLS_PER_FRAME;
     this.stepping = true;
     this.updateTemperature();
@@ -1291,10 +1354,56 @@ export class World {
     return false;
   }
 
+  /**
+   * Set off the explosive at cell i. Gunpowder, fireworks and the like go off a cell at a time. High
+   * explosives (`combines`) go off as one charge with every connected cell of high explosive around
+   * them (a flood fill, at most MAX_CHARGE_CELLS): the cells' energies (radius squared) add up, so the
+   * blast's radius is the square root of the total, centred on the charge, up to MAX_CHARGE_RADIUS.
+   * A combined charge counts once against the frame's explosion budget.
+   */
   private detonate(x: number, y: number, i: number, def: MaterialDef): void {
     if (!def.explosive) return;
     // Over this frame's budget: keep the fuse lit and try again next frame.
-    if (!this.explode(x, y, def.explosive.radius)) this.burn[i] = 1;
+    if (this.explosionsThisFrame >= MAX_EXPLOSIONS_PER_FRAME) {
+      this.burn[i] = 1;
+      return;
+    }
+    if (!COMBINES[def.id]) {
+      this.explode(x, y, def.explosive.radius);
+      return;
+    }
+    const { width: w, height: h, mat } = this;
+    const queue = this.chargeQueue;
+    const mark = this.chargeMark;
+    const gen = ++this.chargeGen;
+    let n = 1;
+    let head = 0;
+    let energy = 0;
+    let sx = 0;
+    let sy = 0;
+    queue[0] = i;
+    mark[i] = gen;
+    while (head < n) {
+      const j = queue[head++];
+      const jx = j % w;
+      const jy = (j - jx) / w;
+      energy += BLAST_ENERGY[mat[j]];
+      sx += jx;
+      sy += jy;
+      for (let k = 0; k < 4 && n < MAX_CHARGE_CELLS; k++) {
+        const nx = k === 0 ? jx - 1 : k === 1 ? jx + 1 : jx;
+        const ny = k === 2 ? jy - 1 : k === 3 ? jy + 1 : jy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const m = ny * w + nx;
+        if (COMBINES[mat[m]] && mark[m] !== gen) {
+          mark[m] = gen;
+          queue[n++] = m;
+        }
+      }
+    }
+    // The whole charge is spent in the one blast.
+    for (let k = 0; k < n; k++) this.setCell(queue[k], M.Empty);
+    this.explode(Math.round(sx / n), Math.round(sy / n), Math.sqrt(energy));
   }
 
   /**

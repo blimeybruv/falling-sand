@@ -223,7 +223,20 @@ export interface MaterialDef {
    * `impactSpeed`: frames of falling before a hard landing sets it off (omit: not impact-sensitive).
    * `chance`: probability of exploding when it burns out (omit: always); otherwise it becomes `burnsInto`.
    */
-  explosive?: { radius: number; impactSpeed?: number; chance?: number };
+  /**
+   * Explodes when its fuse burns down. `radius` is a single cell's blast; its square is the cell's
+   * energy. With `combines`, a connected block of such explosives goes off as one charge whose
+   * energies add up (see World.detonate).
+   */
+  explosive?: { radius: number; impactSpeed?: number; chance?: number; combines?: boolean };
+  /**
+   * How hard a blast must be to break it, 0..1 (0 or unset: any blast inside its radius does).
+   * Blast strength is 1 at the centre falling to 0 at the edge, more for bigger blasts. Short of its
+   * toughness but above half of it, it cracks into `cracksInto` (or `shattersInto`). Indestructible
+   * materials with a toughness only crack, and only in blasts bigger than one cell can make.
+   */
+  toughness?: number;
+  cracksInto?: MaterialId;
   /**
    * Breaks into `into` when a falling powder lands on it hard enough: the impact's force is the
    * faller's density times its fall speed (frames spent falling, up to IMPACT_TERMINAL), and
@@ -416,6 +429,8 @@ const defs: Record<MaterialId, Def> = {
   [M.Stone]: {
     ...base,
     name: 'Stone',
+    toughness: 0.5,
+    cracksInto: M.Gravel,
     conductivity: 0.12,
     key: '3',
     kind: 'static',
@@ -552,7 +567,7 @@ const defs: Record<MaterialId, Def> = {
     colourJitter: 0.06,
     dispersion: 2,
     flammability: 0.6,
-    explosive: { radius: 8, impactSpeed: 10 },
+    explosive: { radius: 8, impactSpeed: 10, combines: true },
     // Soaked into clay it becomes stable dynamite (as Nobel found).
     reactions: [{ with: M.Clay, chance: 0.02, into: M.Dynamite, otherInto: M.Dynamite }],
     description: 'Liquid; explodes on fire, or when it falls hard onto something.',
@@ -839,6 +854,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Brick]: {
     ...base,
     name: 'Brick',
+    toughness: 0.3,
     key: 'b',
     kind: 'static',
     density: 100,
@@ -877,6 +893,8 @@ const defs: Record<MaterialId, Def> = {
   [M.Obsidian]: {
     ...base,
     name: 'Obsidian',
+    toughness: 0.7,
+    cracksInto: M.Gravel,
     key: 'n',
     kind: 'static',
     density: 100,
@@ -1092,6 +1110,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Iron]: {
     ...base,
     name: 'Iron',
+    toughness: 0.6,
     key: '',
     kind: 'static',
     density: 100,
@@ -1329,7 +1348,7 @@ const defs: Record<MaterialId, Def> = {
     ignitesAt: 250,
     burnTime: [20, 45],
     flames: 0.1,
-    explosive: { radius: 11 },
+    explosive: { radius: 11, combines: true },
     description: 'Nitroglycerin made safe in clay: ignores knocks, but a flame sets it off with a big blast.',
   },
   [M.CarbonDioxide]: {
@@ -2145,6 +2164,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Copper]: {
     ...base,
     name: 'Copper',
+    toughness: 0.5,
     key: '',
     kind: 'static',
     density: 100,
@@ -2332,6 +2352,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Gold]: {
     ...base,
     name: 'Gold',
+    toughness: 0.45,
     key: '',
     conductivity: 0.45,
     kind: 'powder',
@@ -2501,6 +2522,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Steel]: {
     ...base,
     name: 'Steel',
+    toughness: 0.75,
     key: '',
     kind: 'static',
     density: 100,
@@ -2539,6 +2561,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Basalt]: {
     ...base,
     name: 'Basalt',
+    toughness: 0.45,
     key: '',
     kind: 'static',
     density: 100,
@@ -2593,6 +2616,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Tin]: {
     ...base,
     name: 'Tin',
+    toughness: 0.4,
     key: '',
     kind: 'static',
     density: 100,
@@ -2611,6 +2635,7 @@ const defs: Record<MaterialId, Def> = {
   [M.Bronze]: {
     ...base,
     name: 'Bronze',
+    toughness: 0.6,
     key: '',
     kind: 'static',
     density: 100,
@@ -2710,6 +2735,8 @@ const defs: Record<MaterialId, Def> = {
   [M.Concrete]: {
     ...base,
     name: 'Concrete',
+    toughness: 0.6,
+    cracksInto: M.Gravel,
     key: '',
     conductivity: 0.07,
     kind: 'static',
@@ -3863,6 +3890,10 @@ export const NIGHT_HEAT = 2;
 
 /** Explosions never exceed this radius, so a chain of nitroglycerin can't freeze the page. */
 export const MAX_BLAST_RADIUS = 12;
+/** A combined charge (a block of high explosive going off together) never exceeds this radius. */
+export const MAX_CHARGE_RADIUS = 40;
+/** A connected charge counts at most this many cells (the flood fill stops there). */
+export const MAX_CHARGE_CELLS = 400;
 /** At most this many explosions are processed per frame; the rest wait for the next frame. */
 export const MAX_EXPLOSIONS_PER_FRAME = 16;
 /** All the vents together release at most this many cells a frame. */

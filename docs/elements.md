@@ -481,12 +481,26 @@ radius-11 blasts over several frames, which looks much the same as ten.
 
 | | Idea | What it does | How | Effort |
 |---|---|---|---|---|
-| | Charges that add up | A block of explosive going off together makes one big blast: a cell alone gives its own radius; a hundred give a far bigger one | When a cell detonates, gather the connected cells of explosive around it (flood fill, capped, say 400 cells) and set them all off as one blast. The energy adds up, so radius grows with the square root of the cells (area is energy): 10 cells 2-3x a single cell's radius, 100 cells about 10x, up to a new, higher cap (say 40). A blast that size touches about 15,000 cells once, which is fine | F |
-| | Yield per material | Nitroglycerin stronger than dynamite, dynamite than gunpowder, so a mixed charge sums its parts | An `energy` per cell in `explosive`, replacing the fixed radius | T |
-| | Falloff and resistance | Big blasts crush soft things far out but only crack stone near the centre; metal and obsidian shrug off the rim | Blast strength falls with distance; each material has a toughness it must beat to be destroyed, else it's thrown, cracked (stone to gravel) or just shaken | F |
+| ✅ | Charges that add up | A block of explosive going off together makes one big blast: a cell alone gives its own radius; a hundred give a far bigger one | When a cell detonates, gather the connected cells of explosive around it (flood fill, capped, say 400 cells) and set them all off as one blast. The energy adds up, so radius grows with the square root of the cells (area is energy): 10 cells 2-3x a single cell's radius, 100 cells about 10x, up to a new, higher cap (say 40). A blast that size touches about 15,000 cells once, which is fine | F |
+| ✅ | Yield per material | Nitroglycerin stronger than dynamite, dynamite than gunpowder, so a mixed charge sums its parts | An `energy` per cell in `explosive`, replacing the fixed radius | T |
+| ✅ | Falloff and resistance | Big blasts crush soft things far out but only crack stone near the centre; metal and obsidian shrug off the rim | Blast strength falls with distance; each material has a toughness it must beat to be destroyed, else it's thrown, cracked (stone to gravel) or just shaken | F |
 | | Shielding | A thick wall really protects what's behind it: a bunker works | Rays out from the centre, weakened by each solid cell they cross (a ray per edge cell of the blast, so cost grows with radius, not area) | S |
-| | Shockwave | Loose material, liquids and gases pushed outward in a ring, faster near the centre; a pond blown out of its bed; a mushroom of smoke and dust rising after a big one | The launch speeds already scale with distance; scale them with the blast's energy, and leave a column of hot smoke and dust that rises | F |
-| | Sound and sight | A big blast booms deeper and longer, with a flash and screen-wide shake | `noise.blastRadius` already exists; scale the boom's pitch and length with it; a brief white flash in the renderer, and a CSS shake of the canvas for the biggest | T |
+| ✅ | Shockwave | Loose material, liquids and gases pushed outward in a ring, faster near the centre; a pond blown out of its bed; a mushroom of smoke and dust rising after a big one | The launch speeds already scale with distance; scale them with the blast's energy, and leave a column of hot smoke and dust that rises | F |
+| ✅ | Sound and sight | A big blast booms deeper and longer, with a flash and screen-wide shake | `noise.blastRadius` already exists; scale the boom's pitch and length with it; a brief white flash in the renderer, and a CSS shake of the canvas for the biggest | T |
+
+**Built 29 Nov (all but shielding).** Differences from the plan:
+- **Charges** combine only for high explosives (nitroglycerin and dynamite, `combines`). Gunpowder,
+  fireworks and hydrogen still go off a cell at a time, or a gunpowder fuse would blow all at once.
+  The whole charge is spent, and the blast is centred on it. Up to 400 cells, radius up to 40.
+- **Yield** is each cell's blast radius squared (dynamite 121, nitroglycerin 64), so no new field.
+- **Falloff**: strength is 1 − distance/radius, times 0.6 to 1.4 by blast size. Toughness: brick 0.3,
+  tin 0.4, basalt and gold 0.45, copper 0.5, iron and bronze 0.6, steel 0.75. Short of it but above half,
+  it cracks (into gravel or its `shattersInto`). Stone (0.5), concrete (0.6) and obsidian (0.7) stay
+  indestructible to a single cell's blast, as before, and crack into gravel only in combined charges.
+- **Shockwave**: debris speeds already grow with the radius; a blast of 16 or more adds a column of
+  smoke twice its radius tall with a broad cap.
+- **Sound and sight**: past radius 12 the boom drops in pitch and rolls on longer; blasts of 16 or more
+  flash the screen white, fading over up to 24 frames. (No screen shake.)
 
 Bounds stay as CLAUDE.md asks: no recursion (the flood fill uses a fixed queue), a cap on the cells
 in one charge and on the radius, and the per-frame explosion budget counts a combined blast as one.

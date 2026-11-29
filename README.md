@@ -345,9 +345,16 @@ lifetime, burn timer, fall speed, temperature and flight velocity. Each frame, t
 first. Then the grid updates bottom-up, alternating left-to-right and right-to-left, and no particle
 moves more than once a frame. The grid is sized to the window when the page loads, to roughly 80,000
 cells at most, and the simulation runs at a fixed 60 steps a second whatever the display's refresh
-rate. Explosions are capped at a fixed radius (`MAX_BLAST_RADIUS`) and a fixed number per frame, so a
-chain of nitroglycerin spreads over several frames instead of freezing the page. Debris thrown by a
-blast flies in an arc under gravity, then lands and behaves normally.
+rate. A connected block of nitroglycerin or dynamite goes off as one charge: each cell's energy is
+its own blast radius squared, the energies add up, and the blast's radius is the square root of the
+total (a stick of dynamite 11, a block of four 22, a big block up to `MAX_CHARGE_RADIUS`, 40).
+Gunpowder and fireworks still go off a cell at a time, so a gunpowder fuse burns along. Blasts fade
+with distance and tough materials resist them: stone, obsidian and concrete only crack into gravel,
+and only in combined charges; metals, brick and basalt hold at the rim. A big blast flashes white,
+booms deeper and leaves a mushroom of smoke. Explosions are bounded (a charge counts at most
+`MAX_CHARGE_CELLS`, and a fixed number of blasts go off per frame), so a chain spreads over several
+frames instead of freezing the page. Debris thrown by a blast flies in an arc under gravity, then
+lands and behaves normally.
 
 ## Next steps
 
@@ -358,7 +365,7 @@ estimates.
 
 - [ ] **A wind pass over every material** (later, no hurry): go through the table and give each material wind values that match how it really behaves (`wind` for things in the air, `drifts` and `lofts` for powders on the ground), measured in the sim, so seeds, leaves, feathers, flour-like powders, smoke and spray all respond in proportion. Sand stays as it is until then: when it was made to loft like sawdust, a wind reshaped the example scenes too drastically, so it only rolls along the surface. A player's suggestion.
 - [x] **Brainstorm: electricity and magnetism** (a player's request): a round of ideas from what the circuits, batteries, solar cells, dynamos, magnets, electromagnets, lightning and conducting liquids could do together, written up in [`docs/elements.md`](docs/elements.md) like the other rounds, then built.
-- [ ] **Bigger explosions** (a player's suggestion): a block of explosive going off together as one blast that grows with its size, a yield per material, falloff and toughness, shielding behind thick walls, a shockwave and a deeper boom. See "Explosions, bigger and better" in [`docs/elements.md`](docs/elements.md).
+- [x] **Bigger explosions** (a player's suggestion): a block of explosive going off together as one blast that grows with its size, a yield per material, falloff and toughness, a mushroom cloud, a flash and a deeper boom. Still open: shielding behind thick walls. See "Explosions, bigger and better" in [`docs/elements.md`](docs/elements.md).
 - [ ] **More pressure**: liquids already find their level through a U-bend; real pressure would add fountains from a high tank and dams bursting, and gas pressure a sealed pot bursting. See "Physics depth" in [`docs/elements.md`](docs/elements.md).
 - [ ] **More materials**: pick one from [`docs/elements.md`](docs/elements.md). Each is a table entry, usually a `Reaction`, and a line in `RECIPES`; the tests check every one can be discovered.
 - [ ] **Run the simulation in a Web Worker**: move `World.step()` off the main thread and pass the arrays across, so bigger grids stay smooth.

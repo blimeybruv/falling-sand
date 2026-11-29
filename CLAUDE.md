@@ -142,8 +142,10 @@ does not melt sand into glass").
   draw cells with `fillRect`.
 - No allocation in per-cell hot paths: no new arrays or objects, no closures created per cell,
   no `Math.random` in the renderer loop.
-- Explosions are bounded: `MAX_BLAST_RADIUS` and `MAX_EXPLOSIONS_PER_FRAME` in `materials.ts`. Chains
-  must go through fuses (the `burn` timer), never recursion.
+- Explosions are bounded: `MAX_BLAST_RADIUS` (one cell), `MAX_CHARGE_RADIUS` and `MAX_CHARGE_CELLS`
+  (a combined charge of high explosive: one flood fill with a fixed queue, see `World.detonate`) and
+  `MAX_EXPLOSIONS_PER_FRAME` in `materials.ts`. Chains must go through fuses (the `burn` timer), never
+  recursion.
 - Vents are bounded too: each holds a finite reservoir (counted down in `life`) and releases only into
   open air, and all of them together at most `MAX_VENT_CELLS_PER_FRAME` cells a frame.
 - The main loop runs at most `MAX_STEPS_PER_FRAME` sim steps per animation frame.
