@@ -261,7 +261,7 @@ cloud itself coming down, so weather can't make water from nothing.
 | ✅ | Rainbow | Sun plus falling rain draws a faint arc (render-only easter egg) | renderer | F |
 | ✅ | Gusty wind | A Wind option that varies in strength and sometimes turns | main loop varies `world.wind` | F |
 | ✅ | Day and night | The sun rises and sets, the sky colour shifts (dusk, stars), clear nights cool things (frost) | `world.sun` below 0 is night; `sunAt`, renderer `skyColour` | S |
-| | Seasons | Ambient temperature changes: winter freezes ponds, rain becomes snow | ambient is a constant today | S |
+| | Seasons | Ambient temperature changes: winter freezes ponds, rain becomes snow. **Make winters cold enough that a puddle on bare stone freezes at night** (the player's request, 29 Nov), so frost wedging wears potholes in ordinary play; today stone keeps a puddle above freezing | ambient is a constant today | S |
 
 ## Clouds, redesigned (21-22 Nov)
 
