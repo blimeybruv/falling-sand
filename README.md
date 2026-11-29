@@ -286,7 +286,7 @@ debris start fresh when a scene loads.
 | | Worldtree | The seed of a giant redwood that never stops. Wherever it lands it drives thick, forking roots through earth and rock to the bottom of the map, and raises a colossal red-brown trunk (scaled to the map: twenty-odd cells thick on a laptop), flared at the foot and tapering gently, straight to the top. Bare for most of its height, then a crown of long, upswept branches whose clumps of dark foliage overlap into a dense head up to the top. It needs no water, its wood doesn't burn, and the cones its foliage drops grow pines round its foot | A pine cone opening on fertiliser (now and then) |
 | **Divine** | | | |
 | | Spirit | A faint glow that drifts, gathers and never fades. Where twelve cells of it gather, a figure emerges and the spirit is gone; when the figure dies, the spirit comes back out of it | Ball lightning dying out inside hush |
-| | Loosh | What a figure gives off when it feels something strongly: gold for good (a meal, a new figure), violet for bad (pain, hunger, a death nearby). It hangs about and fades; gold loosh brings flowers up from grass, violet loosh withers plants | Given off by figures |
+| | Loosh | What a figure gives off when it feels something strongly: gold for good (a meal, a new figure), violet for bad (pain, a bee sting, hunger, a death nearby). It hangs about and fades; gold loosh brings flowers up from grass, violet loosh withers plants | Given off by figures |
 
 The Discovery column gives the answers away, so skip it if you'd rather find them yourself.
 
@@ -302,7 +302,8 @@ and then throw red sprites, eerie jellyfish of red light, into the clear sky abo
 **Figures** are tiny people (three pixels by five) that can't be drawn: they emerge where enough
 spirit gathers. Each walks, climbs steps, falls, swims and can drown; it eats fruit, honey,
 mushrooms and sweets, and starves without them; it runs from fire, lava and acid, and is hurt by
-hard falls, burns, shocks, blasts and bitter cold. To reach food it digs through soft ground and
+hard falls, burns, shocks, blasts and bitter cold. Bees guard their honey: near it, a bee touching
+a figure now and then stings it, which smarts and gives off a wisp of violet loosh. To reach food it digs through soft ground and
 piles what it dug into steps; it plants seeds from the fruit it eats in soil near water. Two
 well-fed grown figures together, with spare spirit nearby, have a child. Each lives a few minutes,
 and when it dies its spirit comes back out, ready to gather again, so the spirit on the map decides

@@ -269,6 +269,30 @@ describe('figures: children and loosh', () => {
     expect(bad.count(M.Grass)).toBeLessThan(160);
   });
 
+  it('bees sting a figure near honey, giving off violet loosh; away from honey they leave it be', () => {
+    const stung = (honey: boolean): { stings: number; violet: number; health: number } => {
+      const w = ground(40, 30, 21);
+      const f = grown(w, 20, 28);
+      if (honey) fillRect(w, 24, 27, 3, 2, M.Honey);
+      let violet = 0;
+      for (let k = 0; k < 120; k++) {
+        // Keep a bee buzzing about its head.
+        if (w.get(21, 25) === M.Empty) w.set(21, 25, M.Bee);
+        f.x = 20;
+        w.step();
+        for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Loosh && w.shade[i] < 8) violet++;
+      }
+      return { stings: w.figureStings, violet, health: f.health };
+    };
+    const near = stung(true);
+    expect(near.stings).toBeGreaterThan(0);
+    expect(near.violet).toBeGreaterThan(0);
+    expect(near.health).toBeLessThan(100);
+    const far = stung(false);
+    expect(far.stings).toBe(0);
+    expect(far.health).toBe(100);
+  });
+
   it('pain gives off violet loosh', () => {
     const w = ground();
     const f = addFigure(w, 30, 38, SPIRIT_PER_FIGURE)!;

@@ -332,6 +332,8 @@ export class World {
   /** Numbers each new figure (for its colours), and counts figures that have died. */
   figureSerial = 0;
   figureDeaths = 0;
+  /** Bee stings figures have taken (see figures.ts). */
+  figureStings = 0;
   /** How many more cells vents may release this frame (refilled by step(); see MAX_VENT_CELLS_PER_FRAME). */
   ventBudget = 0;
   /**

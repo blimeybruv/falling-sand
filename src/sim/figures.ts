@@ -9,6 +9,8 @@
  * well-fed figures together, with spare spirit nearby, make a third. So the spirit on the map bounds
  * how many can exist, and MAX_FIGURES caps them anyway.
  *
+ * Bees guard their honey: a bee touching a figure near honey now and then stings it.
+ *
  * What a figure does, roughly in order of urgency: flees fire, lava and acid; comes up for air;
  * eats when hungry (fruit, honey, mushrooms, sweets), walking to food it can see and digging through
  * soft ground or piling what it dug into steps to reach it; plants a seed it kept from a fruit,
@@ -305,6 +307,22 @@ function live(w: World, f: Figure): void {
   if (f.dir !== 0 && w.frame % every === 0) walk(w, f, h);
 }
 
+/** Chance a frame that a bee touching a figure near honey stings it. */
+const STING_CHANCE = 0.08;
+/** How near honey a figure has to be for the bees to take offence. */
+const HONEY_GUARDED = 8;
+/** What a sting takes from a figure's health. */
+const STING = 4;
+const HONEY = table([M.Honey]);
+
+/** A bee sting: it smarts (a little health) and gives off a wisp of violet loosh, every time. */
+function sting(w: World, f: Figure): void {
+  f.health -= STING;
+  f.hurt = 8;
+  emitLoosh(w, f, false, 1);
+  w.figureStings++;
+}
+
 /** Hurt the figure, and now and then feel it as bad loosh. */
 function harm(w: World, f: Figure, amount: number): void {
   f.health -= amount;
@@ -321,6 +339,7 @@ function feel(w: World, f: Figure, h: number): void {
   const { width } = w;
   let burnt = false;
   let shocked = false;
+  let bee = false;
   for (let k = -1; k <= h; k++) {
     const y = f.y - k;
     if (y < 0 || y >= w.height) continue;
@@ -332,10 +351,13 @@ function feel(w: World, f: Figure, h: number): void {
       if (dx === 0 && k >= 0 && k < h && (HURTS[m] || w.burn[i] > 0)) burnt = true;
       else if (dx !== 0 && k >= 0 && k < h && m === M.Lava) burnt = true;
       if (w.pulseAt(i)) shocked = true;
+      if (m === M.Bee) bee = true;
     }
   }
   if (burnt) harm(w, f, 3);
   if (shocked) harm(w, f, 12);
+  // Bees guard their honey: one touching a figure near honey now and then stings it.
+  if (bee && w.rng.chance(STING_CHANCE) && nearest(w, f, HONEY_GUARDED, h + 4, 4, HONEY, false) >= 0) sting(w, f);
   const t = temp[Math.max(0, f.y - (h >> 1)) * width + f.x];
   if (t > 70) harm(w, f, (t - 70) * 0.02);
   else if (t < -15) harm(w, f, 0.05);
