@@ -3399,3 +3399,58 @@ describe('seasons', () => {
     expect(w.created[M.Gravel]).toBeGreaterThan(0);
   });
 });
+
+describe('autumn', () => {
+  /** A broadleaf tree's crown on a trunk, in a world with seasons at a given point in the year. */
+  const grove = (phase: number, seed: number): World => {
+    const w = new World(60, 50, seed);
+    fillRect(w, 0, 45, 60, 5, M.Earth);
+    fillRect(w, 29, 25, 2, 20, M.Wood);
+    for (let y = 14; y < 26; y++) for (let x = 22; x < 38; x++) if ((x - 30) ** 2 + (y - 20) ** 2 <= 36 && w.get(x, y) === M.Empty) w.set(x, y, M.Leaf);
+    fillRect(w, 45, 30, 1, 15, M.Wood);
+    for (let y = 22; y < 32; y++) for (let x = 42; x < 49; x++) if (w.get(x, y) === M.Empty) w.set(x, y, M.Needles);
+    w.yearLength = 8000;
+    w.yearClock = Math.round(phase * 8000);
+    return w;
+  };
+
+  it('leaves turn in autumn and fall by winter, leaving bare twigs; needles stay', () => {
+    const w = grove(0.5, 141);
+    const leaves = w.count(M.Leaf);
+    const needles = w.count(M.Needles);
+    for (let f = 0; f < 1000; f++) w.step();
+    expect(w.count(M.AutumnLeaf)).toBeGreaterThan(leaves / 2);
+    for (let f = 0; f < 2000; f++) w.step();
+    // Midwinter: hardly a leaf left on the tree, buds on the twigs, leaves on the ground.
+    expect(w.count(M.Leaf) + w.count(M.AutumnLeaf)).toBeLessThan(leaves / 10);
+    expect(w.count(M.Bud)).toBeGreaterThan(leaves / 10);
+    expect(w.created[M.FallenLeaf]).toBeGreaterThan(leaves / 2);
+    expect(w.count(M.Needles)).toBe(needles);
+  });
+
+  it('in spring the buds burst back into leaf', () => {
+    const w = grove(0.75, 142);
+    for (let f = 0; f < 1700; f++) w.step();
+    const buds = w.count(M.Bud);
+    expect(buds).toBeGreaterThan(5);
+    for (let f = 0; f < 1600; f++) w.step();
+    expect(w.count(M.Bud)).toBeLessThan(buds / 3);
+    expect(w.count(M.Leaf)).toBeGreaterThan(buds);
+  });
+
+  it('without the seasons, leaves never turn', () => {
+    const w = grove(0.5, 143);
+    w.yearLength = 0;
+    for (let f = 0; f < 2000; f++) w.step();
+    expect(w.created[M.AutumnLeaf]).toBe(0);
+  });
+
+  it('fallen leaves rot into compost', () => {
+    const w = new World(30, 20, 144);
+    fillRect(w, 0, 19, 30, 1, M.Stone);
+    fillRect(w, 5, 15, 20, 4, M.FallenLeaf);
+    for (let f = 0; f < 13000; f++) w.step();
+    expect(w.count(M.FallenLeaf)).toBe(0);
+    expect(w.count(M.Compost)).toBeGreaterThan(0);
+  });
+});

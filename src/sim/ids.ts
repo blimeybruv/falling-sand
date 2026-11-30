@@ -211,6 +211,9 @@ export const M = {
   Conveyor: 203,
   Pump: 204,
   InductionCoil: 205,
+  AutumnLeaf: 206,
+  FallenLeaf: 207,
+  Bud: 208,
 } as const;
 
 export type MaterialId = (typeof M)[keyof typeof M];

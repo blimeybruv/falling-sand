@@ -3849,3 +3849,72 @@ export function mudSlide(w: World, x: number, y: number, i: number): boolean {
 function openAir(w: World, x: number, y: number): boolean {
   return w.inBounds(x, y) && w.mat[w.idx(x, y)] === M.Empty;
 }
+
+// ---------------------------------------------------------------- autumn
+
+/** Where the year is (0..1 from the start of spring), or -1 with the seasons off. */
+function seasonPhase(w: World): number {
+  return w.yearLength > 0 ? (w.yearClock % w.yearLength) / w.yearLength : -1;
+}
+
+/**
+ * The chance a frame that something happens once in a stretch of the year, so it's spread over
+ * that stretch whatever the year's length: about `times` per cell over `fraction` of the year.
+ */
+function seasonRate(w: World, fraction: number, times: number): number {
+  return Math.min(0.05, times / (w.yearLength * fraction));
+}
+
+/** When leaves turn (from early autumn), and when turned leaves fall (from late autumn). */
+const TURN_FROM = 0.5;
+const FALL_FROM = 0.62;
+/** Of the leaves that fall, this many leave a bud behind, to leaf out again in spring. */
+const BUD_CHANCE = 0.3;
+/** Without the seasons, a turned leaf or a bud (from a year that has stopped) changes this slowly. */
+const OFF_SEASON = 0.0005;
+
+/**
+ * Leaf: with the seasons on, it turns yellow or red through autumn, and any still green in winter
+ * turn quickly. (On sand, slowly into oil.)
+ */
+export function leafSeason(w: World, x: number, y: number, i: number): boolean {
+  const phase = seasonPhase(w);
+  const turning = phase >= 0.75 ? seasonRate(w, 0.05, 3) : phase >= TURN_FROM ? seasonRate(w, 0.75 - TURN_FROM, 4) : 0;
+  if (turning > 0 && w.rng.chance(turning)) {
+    w.transform(i, M.AutumnLeaf);
+    return true;
+  }
+  return fossilise(w, x, y, i);
+}
+
+/**
+ * Autumn leaf: from late autumn through winter it falls, as a fallen leaf drifting down, now and
+ * then leaving a bud on the twig where it was.
+ */
+export function autumnLeaf(w: World, x: number, y: number, i: number): boolean {
+  const phase = seasonPhase(w);
+  const falling = phase < 0 ? OFF_SEASON : phase >= FALL_FROM || phase < 0.05 ? seasonRate(w, 0.1, 3) : 0;
+  if (falling === 0 || !w.rng.chance(falling)) return true;
+  if (w.rng.chance(BUD_CHANCE)) {
+    w.transform(i, M.Bud);
+    // The leaf drops from beside the bud, if there's room.
+    if (w.get(x, y + 1) === M.Empty) w.set(x, y + 1, M.FallenLeaf);
+  } else {
+    w.transform(i, M.FallenLeaf);
+  }
+  return true;
+}
+
+/** Bud: in spring it bursts into leaf, and puts out a few more leaves around it. */
+export function budBurst(w: World, x: number, y: number, i: number): boolean {
+  const phase = seasonPhase(w);
+  const chance = phase < 0 ? OFF_SEASON : phase < 0.2 ? seasonRate(w, 0.15, 2) : 0;
+  if (chance === 0 || !w.rng.chance(chance)) return true;
+  w.transform(i, M.Leaf);
+  for (let k = 0; k < 8; k++) {
+    const nx = x + DX8[k];
+    const ny = y + DY8[k];
+    if (w.get(nx, ny) === M.Empty && w.rng.chance(0.45)) w.set(nx, ny, M.Leaf);
+  }
+  return true;
+}

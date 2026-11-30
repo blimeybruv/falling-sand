@@ -365,7 +365,7 @@ drop cones. Roots (a new internal material, grown into the soil as a tree sprout
 | ✅ | Willow | trees + water | Leans over water, its crown hanging down in curtains | From a seed beside water | F |
 | ✅ | Palm | trees + salt water + sand | A tall bare trunk with a tuft of fronds on top, on sandy shores by the sea; drops coconuts | From a seed on sand near salt water | F |
 | ✅ | Giant tree | trees | Rarely (one seed in a few hundred, on rich ground), a tree that grows far bigger and thicker than the rest and lives for ages | Rare variant of a pine or broadleaf | F |
-| | Autumn | trees + seasons | Leaves turn yellow and red and fall, then grow back (needs seasons) | | S |
+| ✅ | Autumn | trees + seasons | Leaves turn yellow and red and fall, then grow back (needs seasons) | | S |
 | ✅ | Worldtree (eldritch) | see the eldritch table | A tree that grows to the size of the map | | S |
 
 ## Fire ecology (built 23 Nov, at the player's suggestion)
@@ -433,7 +433,14 @@ Sun menu's Seasons option runs a six-day year (eighteen minutes) starting in mid
 season shows beside the frame rate. As the player asked, winter nights freeze a puddle even on bare
 stone (stone settles to the winter air, below freezing), and winter's freeze-thaw wears a hollow in
 stone into a pothole. Settling to a changing ambient costs about 0.3 ms a step on an idle grid.
-**Still to do: autumn** (leaves turning and falling, bare trees in winter, regrowth in spring).
+**Autumn, built 30 Nov**: with the seasons on, leaves turn into autumn leaves (yellow to red) through
+autumn, any still green turning fast in winter; from late autumn (0.62 of the year) autumn leaves
+fall as fallen leaves (light powder that blows about, burns readily and rots into compost after
+6,000–12,000 frames), three in ten leaving a bud on the twig. Buds burst back into leaf in spring,
+putting out a few more leaves around them, so the crown grows back. Rates are spread over the
+stretch of the year they belong to, whatever the year's length. Pine needles (and the worldtree's)
+stay green. With the seasons off nothing turns; any autumn leaves or buds left from a stopped year
+change slowly (0.05% a frame).
 
 **Burning glass, built 29 Nov**: the sun's light reaching glass that's part of a convex lens (a run
 of glass at least 5 wide, two or more cells thick in the middle and one at its ends, so a flat pane or
