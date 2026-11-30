@@ -3742,3 +3742,24 @@ describe('interplay round 12: winter life', () => {
     expect(frost(20)).toBe(0);
   });
 });
+
+describe('salt in a hard frost', () => {
+  it('salt melts ice in mild cold, but not below about -10°', () => {
+    const melted = (cold: number): number => {
+      const w = new World(30, 20, 191);
+      fillRect(w, 0, 19, 30, 1, M.Stone);
+      fillRect(w, 5, 15, 20, 4, M.Ice);
+      fillRect(w, 5, 14, 20, 1, M.Salt);
+      w.ambient = cold;
+      for (let f = 0; f < 400; f++) {
+        // Hold the whole scene at the frost's temperature.
+        const t = w.temp;
+        for (let y = 10; y < 19; y++) for (let x = 0; x < 30; x++) t[w.idx(x, y)] = cold;
+        w.step();
+      }
+      return w.created[M.Water];
+    };
+    expect(melted(-4)).toBeGreaterThan(0);
+    expect(melted(-15)).toBe(0);
+  });
+});

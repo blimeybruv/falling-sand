@@ -552,7 +552,7 @@ and grows.
 | | Idea | Mechanics that meet | What it does | Discovered by | Effort |
 |---|---|---|---|---|---|
 | ✅ | Warm compost heaps | rot + temperature + seasons | The inside of a compost heap warms as it rots, steams in the cold and melts snow lying on it | (behaviour) | T |
-| ✅ | Salt on snow | salt + snow + seasons | Salt melts snow as it melts ice: gritting | (reaction) | T |
+| ✅ | Salt on snow | salt + snow + seasons | Salt melts snow as it melts ice: gritting. Not below −10° (rock salt's practical limit, at the player's correction): the salt's own temperature, which follows the air, decides | (reaction) | T |
 | ✅ | Fireflies in winter | seasons + creatures | Fireflies die off in the winter cold | (behaviour) | T |
 | ✅ | Figures fish | figures + fish + water | A hungry figure goes after fish it can see, swimming out to catch them | (behaviour) | T |
 | ✅ | Planting season | figures + seasons + growth | Figures keep their seeds through autumn and winter and plant them in spring and summer | (behaviour) | T |

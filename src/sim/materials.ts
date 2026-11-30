@@ -362,6 +362,9 @@ export interface MaterialDef {
 type Def = Omit<MaterialDef, 'id'>;
 
 /** Defaults shared by every entry; each entry overrides what it needs. */
+/** Below this temperature, salt no longer melts ice or snow (rock salt's practical limit). */
+export const SALT_WORKS_TO = -10;
+
 const base: Omit<Def, 'name' | 'key' | 'kind' | 'density' | 'colour' | 'description'> = {
   colourJitter: 0.1,
   flammability: 0,
@@ -1017,9 +1020,10 @@ const defs: Record<MaterialId, Def> = {
     colourJitter: 0.1,
     reactions: [
       { with: M.Water, chance: 0.05, into: M.Empty, otherInto: M.SaltWater },
-      { with: M.Ice, chance: 0.05, otherInto: M.Water },
-      // Gritting: it melts snow, too.
-      { with: M.Snow, chance: 0.05, otherInto: M.Water },
+      // Gritting: it melts ice and snow, but not in a hard frost: below about -10° rock salt is too
+      // slow to be any use.
+      { with: M.Ice, chance: 0.05, otherInto: M.Water, minTemp: SALT_WORKS_TO },
+      { with: M.Snow, chance: 0.05, otherInto: M.Water, minTemp: SALT_WORKS_TO },
     ],
     description: 'Dissolves in water, making salt water, and melts ice.',
   },
