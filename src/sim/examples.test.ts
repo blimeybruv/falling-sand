@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXAMPLES, M, MATERIALS, World, type Example } from './index';
+import { tree } from './examples';
 
 function load(id: string, width = 373, height = 214): World {
   const w = new World(width, height, 1);
@@ -98,5 +99,28 @@ describe('example scenes', () => {
     const w = load('pond');
     expect(w.count(M.Fish)).toBeGreaterThan(3);
     expect(w.count(M.Earthworm)).toBeGreaterThan(3);
+  });
+});
+
+describe('example trees', () => {
+  it('a big tree has a trunk three cells thick under a crown wider than it is tall', () => {
+    const w = new World(80, 60, 211);
+    tree(w, 40, 55, 34);
+    for (let x = 39; x <= 41; x++) expect(w.get(x, 54)).toBe(M.Wood);
+    expect(w.get(38, 54)).toBe(M.Empty);
+    expect(w.get(42, 54)).toBe(M.Empty);
+    let minX = 99, maxX = 0, minY = 99, maxY = 0;
+    for (let y = 0; y < 60; y++) for (let x = 0; x < 80; x++) if (w.get(x, y) === M.Leaf) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    expect(maxX - minX).toBeGreaterThan(maxY - minY);
+  });
+
+  it('small trees keep a one-cell trunk', () => {
+    const w = new World(40, 30, 212);
+    tree(w, 20, 28, 10);
+    expect(w.get(20, 27)).toBe(M.Wood);
+    expect(w.get(19, 27)).toBe(M.Empty);
+    expect(w.get(21, 27)).toBe(M.Empty);
   });
 });

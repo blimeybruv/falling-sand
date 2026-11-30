@@ -368,6 +368,13 @@ drop cones. Roots (a new internal material, grown into the soil as a tree sprout
 | ✅ | Autumn | trees + seasons | Leaves turn yellow and red and fall, then grow back (needs seasons) | | S |
 | ✅ | Worldtree (eldritch) | see the eldritch table | A tree that grows to the size of the map | | S |
 
+**Example-scene trees redrawn (30 Nov, at the player's request)**: the Forest and wilderness scenes'
+trees now follow the shape the player liked in the autumn picture: a straight trunk rising into a
+wide, rounded crown (wider than tall) with branches reaching up and out inside it, glimpsed through
+the leaves, and a ragged edge. The trunk is 1 cell thick under 12 tall, 2 under 24, 3 above (after
+comparing 1, 2 and 3 on the same tree: the thicker trunks read better at these sizes). Trees grown
+from seed still grow their own way (thin branches, a trunk two cells thick low down on tall trees).
+
 ## Fire ecology (built 23 Nov, at the player's suggestion)
 
 | | Idea | Mechanics | What it does | Recipe | Effort |
