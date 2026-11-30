@@ -100,6 +100,9 @@ export interface Figure {
   /** For the renderer: a stable number per figure (its colours) and walking steps taken. */
   serial: number;
   steps: number;
+  /** Cells left to slide on ice, and which way. */
+  slide: number;
+  slideDir: number;
 }
 
 const kindOf = MATERIALS.map((d) => d.kind);
@@ -125,6 +128,16 @@ const FUSE_FLEE = 120;
 /** A blast heard within this many times its radius (plus a little) startles a figure into running. */
 const BLAST_HEARD = 5;
 const BLAST_FLEE = 90;
+
+/** Air colder than this, and a figure feels the cold: it looks for warmth. */
+export const FEELS_COLD = 4;
+/** Warm enough to huddle by, how far it looks for it, and how near it gets (it keeps clear of fire). */
+const WARM = 35;
+const WARMTH_SEEN = 30;
+const HUDDLE = 3;
+/** Ice it slides on, and how far it slides. */
+const SLIPPERY = table([M.Ice, M.ThinIce, M.Icicle]);
+const SKID = 3;
 
 /** What it eats. */
 const FOOD = table([M.Fruit, M.Honey, M.Mushroom, M.Sugar, M.Caramel, M.Toffee, M.Popcorn, M.CandyFloss, M.Honeydew]);
@@ -192,6 +205,8 @@ export function addFigure(w: World, x: number, y: number, spirit: number): Figur
     purpose: false,
     serial: w.figureSerial++,
     steps: 0,
+    slide: 0,
+    slideDir: 0,
   };
   w.figures.push(f);
   return f;
@@ -354,6 +369,7 @@ function live(w: World, f: Figure): void {
   if (w.frame % THINK_EVERY === (f.serial % THINK_EVERY)) think(w, f, h);
   const every = f.flee > 0 ? FLEE_EVERY : waistWet ? WALK_EVERY * 2 : WALK_EVERY;
   if (f.dir !== 0 && w.frame % every === 0) walk(w, f, h, hw);
+  else if (f.slide > 0 && w.frame % 2 === 0) skid(w, f, h, hw);
 }
 
 /** Chance a frame that a bee touching a figure near honey stings it. */
@@ -374,6 +390,17 @@ function sting(w: World, f: Figure, bee: number): void {
   f.hurt = 8;
   emitLoosh(w, f, false, 1);
   w.figureStings++;
+}
+
+/** Sliding on ice: a cell on in the way it was going, while there's ice under it and room ahead. */
+function skid(w: World, f: Figure, h: number, hw: number): void {
+  const under = f.y + 1 < w.height ? w.mat[(f.y + 1) * w.width + f.x] : 0;
+  if (!SLIPPERY[under] || !bodyFree(w, f.x + f.slideDir, f.y, h, hw)) {
+    f.slide = 0;
+    return;
+  }
+  f.x += f.slideDir;
+  f.slide--;
 }
 
 /** Hurt the figure, and now and then feel it as bad loosh. */
@@ -537,7 +564,9 @@ function think(w: World, f: Figure, h: number): void {
     runFrom(w, f, fuse % w.width, FUSE_FLEE);
     return;
   }
-  const danger = nearest(w, f, 7, h + 2, 2, HURTS, true);
+  // Cold, it'll go nearer a fire (to warm itself) than it otherwise would.
+  const cold = w.temp[Math.max(0, f.y - (h >> 1)) * w.width + f.x] < FEELS_COLD;
+  const danger = nearest(w, f, cold ? HUDDLE : 7, h + 2, 2, HURTS, true);
   if (danger >= 0) {
     const dx = (danger % w.width) - f.x;
     f.dir = dx > 0 ? -1 : dx < 0 ? 1 : f.dir || 1;
@@ -545,6 +574,7 @@ function think(w: World, f: Figure, h: number): void {
     return;
   }
   if (f.flee > 0) return;
+  if (cold && seekWarmth(w, f)) return;
   if (f.hunger > HUNGRY) {
     if (eatBeside(w, f, h)) return;
     const food = nearest(w, f, 24, 12, 6, FOOD, false);
@@ -580,6 +610,42 @@ function think(w: World, f: Figure, h: number): void {
   if (r < 0.1) f.dir = -(f.dir || 1);
   else if (r < 0.2) f.dir = 0;
   else if (f.dir === 0) f.dir = w.rng.chance(0.5) ? 1 : -1;
+}
+
+/**
+ * In the cold: head for the nearest warm spot it can see (a fire, lava's glow, a heater: anything at
+ * WARM or more), and huddle a few cells off it, glad of it now and then. With nowhere warm it
+ * shivers (a wisp of violet loosh now and then) and carries on. Returns true if it's seeing to it.
+ */
+function seekWarmth(w: World, f: Figure): boolean {
+  const { width } = w;
+  const t = w.temp;
+  let best = -1;
+  let bestD = Infinity;
+  for (let y = Math.max(0, f.y - 12); y <= Math.min(w.height - 1, f.y + 4); y++) {
+    for (let x = Math.max(0, f.x - WARMTH_SEEN); x <= Math.min(width - 1, f.x + WARMTH_SEEN); x++) {
+      const i = y * width + x;
+      if (t[i] < WARM) continue;
+      const d = Math.abs(x - f.x);
+      if (d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    }
+  }
+  if (best < 0) {
+    if (w.rng.chance(0.05)) emitLoosh(w, f, false, 1);
+    return false;
+  }
+  const dx = (best % width) - f.x;
+  if (Math.abs(dx) <= HUDDLE) {
+    f.dir = 0;
+    if (w.rng.chance(0.05)) emitLoosh(w, f, true, 1);
+  } else {
+    f.dir = dx > 0 ? 1 : -1;
+    f.purpose = true;
+  }
+  return true;
 }
 
 /** The nearest explosive cell with a lit fuse within FUSE_SEEN of the figure, or -1. */
@@ -721,6 +787,11 @@ function walk(w: World, f: Figure, h: number, hw: number): void {
     }
     f.x = nx;
     f.steps++;
+    // On ice it skids on after the step.
+    if (f.y + 1 < w.height && SLIPPERY[w.mat[(f.y + 1) * w.width + f.x]]) {
+      f.slide = SKID;
+      f.slideDir = f.dir;
+    }
     return;
   }
   if (bodyFree(w, nx, f.y - 1, h, hw) && !row(w, f.x, f.y - h, hw)) {

@@ -428,7 +428,7 @@ const defs: Record<MaterialId, Def> = {
     colour: [45, 110, 220],
     colourJitter: 0.06,
     dispersion: 5,
-    description: 'Falls and spreads; puts out fire, turning it to steam.',
+    description: 'Falls and spreads; puts out fire, turning it to steam. Standing in cracks in rock, it slowly lays down crystal.',
   },
   [M.Stone]: {
     ...base,

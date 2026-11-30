@@ -518,13 +518,13 @@ with what was already there.
 | ✅ | Leaf mould | autumn + damp + shade + fungi | Fallen leaves lying damp in the shade now and then sprout mushrooms | (behaviour) | T |
 | ✅ | Autumn seeds | autumn + trees + growth | Now and then a falling leaf is a seed instead, so trees spread in autumn | (behaviour) | T |
 | ✅ | Thin ice gives way | figures + frost + water | A grown figure standing on thin ice now and then breaks through into the cold water | (behaviour) | T |
-| | Hibernation | seasons + creatures + caves | Bats and bees go quiet in winter (bees live on their honey; with none, they die) | | F |
-| | Warmth seeking | figures + seasons + fire | In bitter cold, figures huddle by fire or lava's glow, or build a fire from wood | | F |
+| ✅ | Hibernation | seasons + creatures + caves | Bats and bees go quiet in winter (bees live on their honey; with none, they die) | | F |
+| ✅ | Warmth seeking | figures + seasons + fire | In bitter cold, figures huddle by fire or lava's glow, or build a fire from wood | | F |
 | | Bonfire season | figures + autumn + fire | Figures rake fallen leaves into heaps; lightning or a heat lamp sets them off | | F |
-| | Geodes | fissures + water + time | Water standing in a fissure slowly lines it with quartz crystals | (behaviour) | T |
-| | Cave drips | fissures + water + caves | Water seeping down a fissure into a cave grows stalactites where it drips out | (behaviour) | T |
-| | Ice skating | figures + ice | Figures slide on ice, overshooting where they meant to stop | | F |
-| | Nesting season | seasons + birds | Birds only breed in spring | | T |
+| ✅ | Geodes | fissures + water + time | Water standing in a fissure slowly lines it with quartz crystals | (behaviour) | T |
+| ✅ | Cave drips | fissures + water + caves | Water seeping down a fissure into a cave grows stalactites where it drips out | (behaviour) | T |
+| ✅ | Ice skating | figures + ice | Figures slide on ice, overshooting where they meant to stop | | F |
+| ✅ | Nesting season | seasons + birds | Birds only breed in spring | | T |
 
 **Built 30 Nov (the first six)**: avalanches (a blast of radius 4 or more throws snow with open air
 beside it or diagonally below, out to four times its outer radius, up to 90 cells, a little downhill);
@@ -533,6 +533,16 @@ draws them until spring); summer thunderstorms (strikes scale with the air: ambi
 and 1.5, so unchanged at room temperature); leaf mould (fallen leaves with water within 3 cells, out of
 the sun, sprout mushrooms at 0.05% a frame: in a heap, the leaves on top shade those under them);
 autumn seeds (3% of falling leaves fall as seeds); thin ice under a grown figure gives way at 3% a frame.
+
+**Built 30 Nov (afternoon, six more)**: hibernation (in winter bats keep to a roost and aren't drawn
+by fireflies; bees stay put, and with no honey within 6 cells now and then die into compost); warmth
+seeking (a figure in air below 4° heads for the nearest spot at 35° or more within 30 cells and
+huddles 3 cells off it, going nearer fire than it otherwise would; it doesn't yet build a fire);
+geodes and cave drips (a sweep a strip of rows at a time, each cell's turn every 256 frames, so water
+costs nothing extra: water with rock or crystal on three or four sides turns to quartz, filling a crack
+from the bottom up; water with rock either side and air below turns to a stalactite); ice skating
+(after a step on ice a figure skids up to 3 cells on, a cell every other frame); nesting season (with
+the seasons on, birds and bats raise young only in spring). Bonfire season is still open.
 
 ## Explosions, bigger and better (design note, 28 Nov)
 

@@ -210,6 +210,11 @@ const FRACTURE_RADIUS = 8;
 const FRACTURE_AT = Uint8Array.from(MATERIALS, (d) => (d.id === M.Concrete || d.id === M.Obsidian ? MAX_BLAST_RADIUS + 1 : FRACTURE_RADIUS));
 /** Unbreakable-to-ordinary-blasts rock (stone, concrete, obsidian): it fractures instead. */
 const ROCK = Uint8Array.from(MATERIALS, (d) => (d.indestructible && (d.toughness ?? 0) > 0 ? 1 : 0));
+/** The mineral sweep runs every MINERAL_EVERY frames over one of MINERAL_STRIPS strips of rows. */
+const MINERAL_EVERY = 16;
+const MINERAL_STRIPS = 16;
+/** Rock that crystals grow on (or out of), crystals already grown included. */
+const CRYSTAL_BED = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Basalt, M.Quartz, M.Stalactite] as MaterialId[]).includes(d.id) ? 1 : 0);
 /** Rock that frost can split, and the chance water freezing against it does. */
 const WEDGES = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Concrete, M.Brick, M.Basalt] as MaterialId[]).includes(d.id) ? 1 : 0);
 const WEDGE_CHANCE = 0.25;
@@ -1030,6 +1035,7 @@ export class World {
       this.updateLoad();
     }
     if (this.frame % LEVEL_EVERY === 0) this.levelLiquids();
+    if (this.frame % MINERAL_EVERY === 0) this.minerals();
     // The stasis pockets that registered last frame slow time around them this frame.
     this.stasisX.set(this.stasisNextX);
     this.stasisY.set(this.stasisNextY);
@@ -1230,6 +1236,34 @@ export class World {
       energy -= ABSORB[this.mat[y * this.width + x]] * soak;
     }
     return Math.max(0, energy);
+  }
+
+  /**
+   * Minerals from water, a strip of rows at a time (each cell's turn comes round every
+   * MINERAL_EVERY × MINERAL_STRIPS frames, so it costs next to nothing). Water hemmed in by rock on
+   * three or four sides (the bottom of a crack) lays down quartz, so a fissure slowly fills with
+   * crystal from the bottom up: a geode. Water dripping out of a narrow crack (rock either side, air
+   * below) leaves a stalactite at the crack's mouth.
+   */
+  private minerals(): void {
+    const { width: w, height: h, mat } = this;
+    const strip = (this.frame / MINERAL_EVERY) % MINERAL_STRIPS;
+    for (let y = strip; y < h; y += MINERAL_STRIPS) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (mat[i] !== M.Water) continue;
+        let rock = 0;
+        if (x > 0 && CRYSTAL_BED[mat[i - 1]]) rock++;
+        if (x < w - 1 && CRYSTAL_BED[mat[i + 1]]) rock++;
+        if (y > 0 && CRYSTAL_BED[mat[i - w]]) rock++;
+        if (y < h - 1 && CRYSTAL_BED[mat[i + w]]) rock++;
+        if (rock >= 3) {
+          if (this.rng.chance(0.3)) this.transform(i, M.Quartz);
+        } else if (y < h - 1 && mat[i + w] === EMPTY && x > 0 && x < w - 1 && CRYSTAL_BED[mat[i - 1]] && CRYSTAL_BED[mat[i + 1]] && this.rng.chance(0.3)) {
+          this.transform(i, M.Stalactite);
+        }
+      }
+    }
   }
 
   /**

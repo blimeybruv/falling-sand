@@ -5,7 +5,7 @@
  * It follows the grid as it changes: water boiling away under a still pointer relabels itself.
  * Over a figure, it says how the figure is doing.
  */
-import { figureAt, GROWN_AT, HUNGRY, M, MATERIALS, STARVING, type Figure, type World } from '../sim';
+import { FEELS_COLD, figureAt, GROWN_AT, HUNGRY, M, MATERIALS, STARVING, type Figure, type World } from '../sim';
 
 /** How long the pointer rests before the label appears, in ms. */
 const REST_MS = 350;
@@ -69,7 +69,7 @@ export class HoverLabel {
     const figure = figureAt(world, gx, gy);
     let text = '';
     if (figure) {
-      text = describe(figure);
+      text = describe(figure, world.temp[Math.max(0, figure.y - 3) * world.width + figure.x] < FEELS_COLD);
     } else if (m !== M.Empty) {
       text = MATERIALS[m].name;
       if (heatView) text += ` · ${Math.round(world.temp[world.idx(gx, gy)])}°`;
@@ -101,8 +101,8 @@ export class HoverLabel {
 }
 
 /** A figure's label: what it is, and how it's doing. */
-function describe(f: Figure): string {
+function describe(f: Figure, cold: boolean): string {
   const what = f.age < GROWN_AT ? 'Figure (young)' : 'Figure';
-  const state = f.health < 40 ? 'hurt' : f.flee > 0 ? 'running' : f.hunger > STARVING ? 'starving' : f.hunger > HUNGRY ? 'hungry' : f.airborne ? 'falling' : 'well';
+  const state = f.health < 40 ? 'hurt' : f.flee > 0 ? 'running' : f.hunger > STARVING ? 'starving' : f.hunger > HUNGRY ? 'hungry' : f.airborne ? 'falling' : cold ? 'cold' : 'well';
   return `${what} · ${state}`;
 }

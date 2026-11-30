@@ -2151,6 +2151,11 @@ export function updateFirefly(w: World, x: number, y: number, i: number): boolea
 
 /** Bee: buzzes about in open air, turning any honeydew it touches into honey. */
 export function updateBee(w: World, x: number, y: number, i: number): boolean {
+  // Winter: the bee stays put, living on its honey; with none near, now and then one dies.
+  if (seasonPhase(w) >= 0.75) {
+    if (w.rng.chance(0.002) && !w.near(x, y, 6, M.Honey)) w.transform(i, M.Compost);
+    return true;
+  }
   const dew = neighbourOf(w, x, y, M.Honeydew, M.Honeydew);
   if (dew >= 0 && w.rng.chance(0.05)) w.setCell(dew, M.Honey);
   if (w.rng.chance(0.5)) crawl(w, x, y, i, M.Empty, M.Empty);
@@ -2634,8 +2639,9 @@ const BIRD_SIGHT = 8;
  * there's room up there and no other bird of its kind nearby.
  */
 function drawBird(w: World, x: number, y: number, kind: MaterialId): void {
-  // Gulls and crows are away for the winter: nothing draws them until spring.
+  // Gulls and crows are away for the winter: nothing draws them until spring. Bats hibernate.
   if ((kind === M.Seagull || kind === M.Crow) && migrating(w)) return;
+  if (kind === M.Bat && seasonPhase(w) >= 0.75) return;
   if (w.near(x, y, BIRD_SPACING, kind)) return;
   let top = y - 1;
   while (top > 0 && y - top < 14 && w.get(x, top - 1) === M.Empty) top--;
@@ -2690,6 +2696,9 @@ function spotPrey(w: World, x: number, y: number, prey: MaterialId, inOpen: bool
 
 /** A fed bird now and then raises another (in open air beside it). */
 function birdBreeds(w: World, x: number, y: number, kind: MaterialId): void {
+  // With the seasons on, birds (and bats) raise young only in spring.
+  const phase = seasonPhase(w);
+  if (phase >= 0.25) return;
   if (!w.rng.chance(0.15)) return;
   const k = w.rng.int(0, 3);
   if (w.get(dirX(k, x), dirY(k, y)) === M.Empty) w.set(dirX(k, x), dirY(k, y), kind);
@@ -2811,7 +2820,8 @@ function hunter(w: World, x: number, y: number, i: number, kind: MaterialId): bo
  */
 export function updateBat(w: World, x: number, y: number, i: number): boolean {
   const roosting = w.isSolid(x, y - 1) && !w.inSunlight(x, y);
-  if (w.sun >= 0) {
+  // In winter bats hibernate: they keep to (or find) a roost, day and night, and don't go hungry.
+  if (w.sun >= 0 || seasonPhase(w) >= 0.75) {
     if (roosting) return true;
     // Day: flit upwards, looking for a ceiling to hang from.
     if (w.rng.chance(0.5)) flyTowards(w, x, y, i, x + w.rng.int(-1, 1), y - 1, false);

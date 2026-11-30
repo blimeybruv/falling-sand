@@ -3542,3 +3542,121 @@ describe('interplay round 11', () => {
     expect(w.count(M.ThinIce)).toBeLessThan(40);
   });
 });
+
+describe('interplay round 11, part two', () => {
+  it('water standing in a crack in stone slowly fills it with quartz; a pond in a stone basin does not', () => {
+    const geode = new World(30, 40, 171);
+    fillRect(geode, 0, 10, 30, 30, M.Stone);
+    for (let y = 10; y < 30; y++) geode.set(15, y, M.Empty);
+    for (let y = 12; y < 30; y++) geode.set(15, y, M.Water);
+    for (let f = 0; f < 8000; f++) geode.step();
+    expect(geode.count(M.Quartz)).toBeGreaterThan(3);
+
+    const pond = new World(30, 40, 172);
+    fillRect(pond, 0, 30, 30, 10, M.Stone);
+    fillRect(pond, 0, 20, 2, 10, M.Stone);
+    fillRect(pond, 28, 20, 2, 10, M.Stone);
+    fillRect(pond, 2, 22, 26, 8, M.Water);
+    for (let f = 0; f < 8000; f++) pond.step();
+    expect(pond.count(M.Quartz)).toBe(0);
+  });
+
+  it('water dripping from a crack in a cave roof leaves a stalactite at its mouth', () => {
+    const w = new World(40, 50, 173);
+    fillRect(w, 0, 10, 40, 10, M.Stone);
+    fillRect(w, 0, 40, 40, 10, M.Stone);
+    for (let y = 10; y < 20; y++) w.set(20, y, M.Empty);
+    fillRect(w, 10, 5, 20, 5, M.Water);
+    for (let f = 0; f < 6000; f++) {
+      w.step();
+      // A steady seep: the pool above is kept topped up.
+      if (f % 20 === 0) for (let x = 10; x < 30; x++) if (w.get(x, 5) === M.Empty) w.set(x, 5, M.Water);
+    }
+    expect(w.created[M.Stalactite]).toBeGreaterThan(0);
+  });
+
+  it('bats hibernate in winter, roosting instead of hunting', () => {
+    const w = new World(60, 40, 174);
+    fillRect(w, 0, 0, 60, 2, M.Stone);
+    for (let x = 5; x < 60; x += 6) w.set(x, 20, M.Firefly);
+    w.set(30, 2, M.Bat);
+    w.sun = -1;
+    w.yearLength = 10000;
+    w.yearClock = 8500;
+    const flies = w.count(M.Firefly);
+    for (let f = 0; f < 1500; f++) w.step();
+    expect(w.count(M.Firefly)).toBeGreaterThanOrEqual(flies - 1);
+    expect(w.count(M.Bat)).toBe(1);
+  });
+
+  it('in winter bees stay put on their honey; with no honey near, they die', () => {
+    const fed = new World(40, 30, 175);
+    fillRect(fed, 0, 29, 40, 1, M.Stone);
+    fillRect(fed, 18, 27, 4, 2, M.Honey);
+    fed.set(20, 26, M.Bee);
+    const hungry = new World(40, 30, 176);
+    fillRect(hungry, 0, 29, 40, 1, M.Stone);
+    hungry.set(20, 26, M.Bee);
+    for (const w of [fed, hungry]) {
+      w.yearLength = 10000;
+      w.yearClock = 8000;
+      for (let f = 0; f < 2500; f++) w.step();
+    }
+    expect(fed.count(M.Bee)).toBe(1);
+    expect(hungry.count(M.Bee)).toBe(0);
+  });
+
+  it('with the seasons on, birds raise young only in spring', () => {
+    const bats = (phase: number): number => {
+      const w = new World(80, 40, 177);
+      fillRect(w, 0, 0, 80, 2, M.Stone);
+      for (let x = 4; x < 80; x += 4) for (let y = 10; y < 30; y += 6) w.set(x, y, M.Firefly);
+      w.set(40, 2, M.Bat);
+      w.sun = -1;
+      w.yearLength = 1e9;
+      w.yearClock = Math.round(phase * 1e9);
+      for (let f = 0; f < 3000; f++) w.step();
+      return w.created[M.Bat];
+    };
+    // (Fireflies draw bats in any season but winter; only spring adds young to them.)
+    expect(bats(0.1)).toBeGreaterThan(bats(0.4));
+  });
+
+  it('a figure feeling the cold huddles near a fire, keeping clear of the flames', () => {
+    const w = new World(80, 30, 178);
+    fillRect(w, 0, 29, 80, 1, M.Stone);
+    w.ambient = -4;
+    fillRect(w, 15, 27, 3, 2, M.Lava);
+    fillRect(w, 14, 28, 1, 1, M.Stone);
+    fillRect(w, 18, 28, 1, 1, M.Stone);
+    const f = addFigure(w, 50, 28, SPIRIT_PER_FIGURE)!;
+    f.age = GROWN_AT;
+    for (let k = 0; k < 2000; k++) {
+      w.step();
+      const t = w.temp;
+      // Keep the air cold away from the fire (winter), as the lava keeps its own warmth.
+      for (let y = 0; y < 26; y++) for (let x = 30; x < 80; x++) t[w.idx(x, y)] = Math.min(t[w.idx(x, y)], -4);
+    }
+    expect(f.x).toBeLessThan(30);
+    expect(f.x).toBeGreaterThan(18);
+    expect(w.figureDeaths).toBe(0);
+  });
+
+  it('a figure walking on ice skids along, covering more ground than on stone', () => {
+    const covered = (floor: MaterialId): number => {
+      const w = new World(120, 30, 179);
+      fillRect(w, 0, 29, 120, 1, floor);
+      const f = addFigure(w, 20, 28, SPIRIT_PER_FIGURE)!;
+      f.age = GROWN_AT;
+      for (let k = 0; k < 10; k++) w.step();
+      const start = f.x;
+      for (let k = 0; k < 120; k++) {
+        f.dir = 1;
+        w.step();
+      }
+      return f.x - start;
+    };
+    expect(covered(M.Ice)).toBeGreaterThan(covered(M.Stone) + 5);
+  });
+
+});
