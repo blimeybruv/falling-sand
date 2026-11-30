@@ -3454,3 +3454,91 @@ describe('autumn', () => {
     expect(w.count(M.Compost)).toBeGreaterThan(0);
   });
 });
+
+describe('interplay round 11', () => {
+  it('a blast sets off an avalanche on a snowy slope far beyond its own reach', () => {
+    const slide = (blast: boolean): number => {
+      const w = new World(160, 80, 161);
+      fillRect(w, 0, 79, 160, 1, M.Stone);
+      // A stepped stone slope with snow lying on each step.
+      for (let k = 0; k < 30; k++) {
+        fillRect(w, 70 + k * 2, 78 - k, 160 - 70 - k * 2, 1, M.Stone);
+        fillRect(w, 70 + k * 2, 77 - k, 2, 1, M.Snow);
+      }
+      for (let f = 0; f < 5; f++) w.step();
+      if (blast) {
+        w.set(20, 78, M.Dynamite);
+        w.ignite(w.idx(20, 78));
+      }
+      let thrown = 0;
+      for (let f = 0; f < 80; f++) {
+        w.step();
+        for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Snow && (w.vx[i] !== 0 || w.vy[i] !== 0)) thrown++;
+      }
+      return thrown;
+    };
+    expect(slide(true)).toBeGreaterThan(10);
+    expect(slide(false)).toBe(0);
+  });
+
+  it('gulls fly off as winter comes on, and the sea draws none back until spring', () => {
+    const w = new World(60, 60, 162);
+    fillRect(w, 0, 40, 60, 20, M.Water);
+    for (let x = 5; x < 60; x += 8) w.set(x, 41, M.Fish);
+    w.set(30, 10, M.Seagull);
+    w.yearLength = 10000;
+    w.yearClock = 7500;
+    for (let f = 0; f < 600; f++) w.step();
+    expect(w.count(M.Seagull)).toBe(0);
+    expect(w.created[M.Seagull]).toBe(0);
+  });
+
+  it('storms strike more often in summer warmth than in winter cold', () => {
+    // A modest storm, so how often it strikes is down to the chance, not the gap between strikes.
+    const strikes = (ambient: number): number => {
+      const w = new World(80, 100, 163);
+      for (let y = 10; y < 45; y++) for (let x = 20; x < 60; x++) w.set(x, y, M.Cloud);
+      w.ambient = ambient;
+      for (let f = 0; f < 3000; f++) w.step();
+      return w.totals.strikes;
+    };
+    expect(strikes(28)).toBeGreaterThan(strikes(-4));
+  });
+
+  it('fallen leaves lying damp in the shade sprout mushrooms; a single layer in the sun does not', () => {
+    const mould = (roof: boolean): number => {
+      const w = new World(40, 30, 164);
+      fillRect(w, 0, 25, 40, 5, M.Stone);
+      fillRect(w, 15, 24, 10, 1, M.Water);
+      // A single layer of leaves (in a heap, the leaves on top shade those under them).
+      fillRect(w, 5, 23, 30, 1, M.FallenLeaf);
+      if (roof) fillRect(w, 0, 10, 40, 1, M.Stone);
+      w.sun = 1;
+      for (let f = 0; f < 4000; f++) w.step();
+      return w.created[M.Mushroom];
+    };
+    expect(mould(true)).toBeGreaterThan(0);
+    expect(mould(false)).toBe(0);
+  });
+
+  it('now and then a falling autumn leaf is a seed', () => {
+    const w = new World(60, 50, 165);
+    fillRect(w, 0, 45, 60, 5, M.Earth);
+    for (let y = 10; y < 30; y++) for (let x = 15; x < 45; x++) w.set(x, y, M.AutumnLeaf);
+    w.yearLength = 8000;
+    w.yearClock = 6000;
+    for (let f = 0; f < 1500; f++) w.step();
+    expect(w.created[M.Seed]).toBeGreaterThan(0);
+  });
+
+  it('thin ice gives way under a grown figure', () => {
+    const w = new World(40, 30, 166);
+    fillRect(w, 0, 29, 40, 1, M.Stone);
+    fillRect(w, 0, 20, 40, 9, M.Water);
+    fillRect(w, 0, 19, 40, 1, M.ThinIce);
+    const f = addFigure(w, 20, 18, SPIRIT_PER_FIGURE)!;
+    f.age = GROWN_AT;
+    for (let k = 0; k < 300 && w.count(M.ThinIce) === 40; k++) w.step();
+    expect(w.count(M.ThinIce)).toBeLessThan(40);
+  });
+});

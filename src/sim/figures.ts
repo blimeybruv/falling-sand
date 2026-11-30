@@ -117,6 +117,8 @@ const PASSABLE = table([
 const HURTS = table([M.Fire, M.Lava, M.Acid, M.Plasma, M.Lightning, M.BallLightning, M.MoltenIron, M.MoltenGlass, M.MoltenCopper, M.Napalm]);
 /** Things that blow up: a lit one sends figures running from further off than ordinary fire. */
 const EXPLOSIVE = Uint8Array.from(MATERIALS, (d) => (d.explosive ? 1 : 0));
+/** The chance a frame that thin ice under a grown figure gives way. */
+const THIN_ICE_GIVES = 0.03;
 /** How far a figure spots a lit fuse (either side, and up or down), and how long it runs. */
 const FUSE_SEEN = 24;
 const FUSE_FLEE = 120;
@@ -332,6 +334,15 @@ function live(w: World, f: Figure): void {
     return;
   }
   if (f.flee > 0) f.flee--;
+  // A grown figure standing on thin ice now and then breaks through it.
+  if (hw > 0 && f.y + 1 < w.height && w.rng.chance(THIN_ICE_GIVES)) {
+    const under = (f.y + 1) * w.width + f.x;
+    if (w.mat[under] === M.ThinIce) {
+      w.transform(under, M.Water);
+      w.noise.cracks++;
+      emitLoosh(w, f, false, 1);
+    }
+  }
   // Standing on a running conveyor, it's carried along.
   if (f.y + 1 < w.height && w.frame % 3 === 0) {
     const under = (f.y + 1) * w.width + f.x;

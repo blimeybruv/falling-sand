@@ -213,6 +213,10 @@ const ROCK = Uint8Array.from(MATERIALS, (d) => (d.indestructible && (d.toughness
 /** Rock that frost can split, and the chance water freezing against it does. */
 const WEDGES = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Concrete, M.Brick, M.Basalt] as MaterialId[]).includes(d.id) ? 1 : 0);
 const WEDGE_CHANCE = 0.25;
+/** Blasts at least this big set off avalanches, out to this many times their outer radius (at most AVALANCHE_MAX cells). */
+const AVALANCHE_FROM = 4;
+const AVALANCHE_REACH = 4;
+const AVALANCHE_MAX = 90;
 /** One fissure for each this much blast radius, up to MAX_FISSURES. */
 const FISSURE_EVERY = 4;
 const MAX_FISSURES = 10;
@@ -833,6 +837,7 @@ export class World {
       }
     }
     if (r >= FRACTURE_RADIUS) this.fissures(cx, cy, r);
+    if (r >= AVALANCHE_FROM) this.avalanche(cx, cy, outer);
     if (r >= BIG_BLAST) this.mushroom(cx, cy, r);
     return true;
   }
@@ -895,6 +900,29 @@ export class World {
       const dist = Math.sqrt(d2);
       const speed = (1.5 + (outer - dist) * 0.6 + this.rng.next() * 1.5) * energy;
       this.launch(i, (dx / dist) * speed, (dy / dist) * speed - 1.5 * energy);
+    }
+  }
+
+  /**
+   * A blast shakes loose snow lying on slopes around it, out to AVALANCHE_REACH times its outer
+   * radius: any snow with open air beside it or diagonally below is thrown a little downhill (away
+   * from the blast's side), and the snow above it follows, so a snowfield slides.
+   */
+  private avalanche(cx: number, cy: number, outer: number): void {
+    const reach = Math.min(AVALANCHE_MAX, outer * AVALANCHE_REACH);
+    const { width: w, height: h, mat } = this;
+    for (let y = Math.max(0, cy - reach); y < Math.min(h - 1, cy + reach); y++) {
+      for (let x = Math.max(1, cx - reach); x < Math.min(w - 1, cx + reach); x++) {
+        const i = y * w + x;
+        if (mat[i] !== M.Snow) continue;
+        const left = mat[i + w - 1] === EMPTY || mat[i - 1] === EMPTY;
+        const right = mat[i + w + 1] === EMPTY || mat[i + 1] === EMPTY;
+        if (!left && !right) continue;
+        if (!this.rng.chance(0.6)) continue;
+        // Downhill: to the open side (away from the blast if both are open).
+        const d = left && right ? (x < cx ? -1 : 1) : left ? -1 : 1;
+        this.launch(i, d * (0.6 + this.rng.next() * 1.2), 0.3);
+      }
     }
   }
 

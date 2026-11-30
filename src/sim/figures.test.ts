@@ -276,8 +276,19 @@ describe('figures: children and loosh', () => {
       if (honey) fillRect(w, 25, 27, 3, 2, M.Honey);
       let violet = 0;
       let placed = 0;
-      for (let k = 0; k < 120; k++) {
-        // Whenever there's no bee about, one buzzes up to its head.
+      let shooed = 0;
+      for (let k = 0; k < 360; k++) {
+        // A bee that wanders away from the figure is shooed off; whenever there's no bee about,
+        // one buzzes up to its head.
+        for (let i = 0; i < w.size; i++) {
+          if (w.mat[i] !== M.Bee) continue;
+          const bx = i % w.width;
+          const by = (i - bx) / w.width;
+          if (Math.abs(bx - 20) > 2 || by < 19 || by > 28) {
+            w.setCell(i, M.Empty);
+            shooed++;
+          }
+        }
         if (w.count(M.Bee) === 0) {
           w.set(21, 23, M.Bee);
           placed++;
@@ -286,12 +297,12 @@ describe('figures: children and loosh', () => {
         w.step();
         for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Loosh && w.shade[i] < 8) violet++;
       }
-      return { stings: w.figureStings, violet, health: f.health, placed, bees: w.count(M.Bee) };
+      return { stings: w.figureStings, violet, health: f.health, placed, shooed, bees: w.count(M.Bee) };
     };
     const near = stung(true);
     expect(near.stings).toBeGreaterThan(1);
     // Each sting cost a bee.
-    expect(near.placed).toBe(near.stings + near.bees);
+    expect(near.placed).toBe(near.stings + near.bees + near.shooed);
     expect(near.violet).toBeGreaterThan(0);
     expect(near.health).toBeLessThan(100);
     const far = stung(false);

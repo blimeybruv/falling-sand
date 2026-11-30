@@ -505,6 +505,27 @@ birds and bats, into a pinch of ash; fish are only stunned. An eel is insulated 
 game's threshold is set where dry ice can take copper: a wire packed in dry ice carries a pulse
 end to end in one frame.
 
+## Interplay ideas, round 11: the seasons, figures and rock (brainstormed 30 Nov)
+
+Seasons, autumn, figures, fissures and frost are new; this round is what they could do together and
+with what was already there.
+
+| | Idea | Mechanics that meet | What it does | Discovered by | Effort |
+|---|---|---|---|---|---|
+| ✅ | Avalanches | blasts + snow + slopes | A blast shakes loose the snow on slopes around it, far beyond its own reach: a snowfield slides | (behaviour) | F |
+| ✅ | Migrating birds | seasons + creatures | Seagulls and crows leave as winter comes on (fly off and are gone), and nothing draws them back until spring | (behaviour) | T |
+| ✅ | Summer thunderstorms | seasons + clouds + lightning | Storms strike more often in warm air and seldom in the cold | (behaviour) | T |
+| ✅ | Leaf mould | autumn + damp + shade + fungi | Fallen leaves lying damp in the shade now and then sprout mushrooms | (behaviour) | T |
+| ✅ | Autumn seeds | autumn + trees + growth | Now and then a falling leaf is a seed instead, so trees spread in autumn | (behaviour) | T |
+| ✅ | Thin ice gives way | figures + frost + water | A grown figure standing on thin ice now and then breaks through into the cold water | (behaviour) | T |
+| | Hibernation | seasons + creatures + caves | Bats and bees go quiet in winter (bees live on their honey; with none, they die) | | F |
+| | Warmth seeking | figures + seasons + fire | In bitter cold, figures huddle by fire or lava's glow, or build a fire from wood | | F |
+| | Bonfire season | figures + autumn + fire | Figures rake fallen leaves into heaps; lightning or a heat lamp sets them off | | F |
+| | Geodes | fissures + water + time | Water standing in a fissure slowly lines it with quartz crystals | (behaviour) | T |
+| | Cave drips | fissures + water + caves | Water seeping down a fissure into a cave grows stalactites where it drips out | (behaviour) | T |
+| | Ice skating | figures + ice | Figures slide on ice, overshooting where they meant to stop | | F |
+| | Nesting season | seasons + birds | Birds only breed in spring | | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way

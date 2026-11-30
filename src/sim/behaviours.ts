@@ -1363,7 +1363,7 @@ export function stormCloud(w: World, x: number, y: number, i: number): boolean {
     else if (w.rng.chance(0.3)) stElmo(w, x, y);
   } else if (
     (w.frame >= nextStrikeFrame || w !== strikeWorld) &&
-    w.rng.chance(0.00004) &&
+    w.rng.chance(0.00004 * stormWarmth(w.ambient)) &&
     countAround(w, x, y, M.Cloud, M.StormCloud) >= 6
   ) {
     // However big the storm, strikes come one at a time, a second or two apart: a huge storm
@@ -1384,6 +1384,14 @@ export function stormCloud(w: World, x: number, y: number, i: number): boolean {
     }
   }
   return moveCloud(w, x, y, i);
+}
+
+/**
+ * How much more (or less) often storms strike in air of this temperature than at room temperature:
+ * thunderstorms are a warm-weather thing, rare in the cold.
+ */
+function stormWarmth(ambient: number): number {
+  return Math.max(0.15, Math.min(1.5, ambient / 20));
 }
 
 /** Below this air temperature, clouds snow instead of raining. */
@@ -2626,6 +2634,8 @@ const BIRD_SIGHT = 8;
  * there's room up there and no other bird of its kind nearby.
  */
 function drawBird(w: World, x: number, y: number, kind: MaterialId): void {
+  // Gulls and crows are away for the winter: nothing draws them until spring.
+  if ((kind === M.Seagull || kind === M.Crow) && migrating(w)) return;
   if (w.near(x, y, BIRD_SPACING, kind)) return;
   let top = y - 1;
   while (top > 0 && y - top < 14 && w.get(x, top - 1) === M.Empty) top--;
@@ -2691,6 +2701,7 @@ function birdBreeds(w: World, x: number, y: number, kind: MaterialId): void {
  * raises another now and then; without fish it starves within a minute or so, falling as compost.
  */
 export function updateSeagull(w: World, x: number, y: number, i: number): boolean {
+  if (flyAway(w, x, y, i)) return true;
   if (birdHunger(w, i)) return true;
   const above = w.get(x, y - 1);
   // Under water after a dive: swim back up.
@@ -2732,7 +2743,29 @@ export function updateSeagull(w: World, x: number, y: number, i: number): boolea
  * so, falling as compost.
  */
 export function updateCrow(w: World, x: number, y: number, i: number): boolean {
+  if (flyAway(w, x, y, i)) return true;
   return hunter(w, x, y, i, M.Crow);
+}
+
+/** With the seasons on, from late autumn through winter: when gulls and crows are away. */
+function migrating(w: World): boolean {
+  const phase = seasonPhase(w);
+  return phase >= MIGRATE_FROM;
+}
+const MIGRATE_FROM = 0.68;
+
+/** Migrating: the bird climbs away up the sky and is gone off the top. Returns true if it's leaving. */
+function flyAway(w: World, x: number, y: number, i: number): boolean {
+  if (!migrating(w)) return false;
+  if (!w.rng.chance(0.5)) return true;
+  if (y === 0) {
+    w.setCell(i, M.Empty);
+    return true;
+  }
+  const nx = x + w.rng.int(-1, 1);
+  if (w.get(nx, y - 1) === M.Empty) w.swap(i, w.idx(nx, y - 1));
+  else if (w.get(x, y - 1) !== M.Empty) w.setCell(i, M.Empty); // can't get out: it's gone all the same
+  return true;
 }
 
 /**
@@ -3870,6 +3903,8 @@ const TURN_FROM = 0.5;
 const FALL_FROM = 0.62;
 /** Of the leaves that fall, this many leave a bud behind, to leaf out again in spring. */
 const BUD_CHANCE = 0.3;
+/** Of falling leaves, this many fall as a seed. */
+const AUTUMN_SEED = 0.03;
 /** Without the seasons, a turned leaf or a bud (from a year that has stopped) changes this slowly. */
 const OFF_SEASON = 0.0005;
 
@@ -3895,6 +3930,11 @@ export function autumnLeaf(w: World, x: number, y: number, i: number): boolean {
   const phase = seasonPhase(w);
   const falling = phase < 0 ? OFF_SEASON : phase >= FALL_FROM || phase < 0.05 ? seasonRate(w, 0.1, 3) : 0;
   if (falling === 0 || !w.rng.chance(falling)) return true;
+  // Now and then what falls is a seed: trees spread in autumn.
+  if (w.rng.chance(AUTUMN_SEED)) {
+    w.transform(i, M.Seed);
+    return true;
+  }
   if (w.rng.chance(BUD_CHANCE)) {
     w.transform(i, M.Bud);
     // The leaf drops from beside the bud, if there's room.
@@ -3917,4 +3957,16 @@ export function budBurst(w: World, x: number, y: number, i: number): boolean {
     if (w.get(nx, ny) === M.Empty && w.rng.chance(0.45)) w.set(nx, ny, M.Leaf);
   }
   return true;
+}
+
+/**
+ * Fallen leaf: lying damp (water within a few cells) out of the sun, now and then it sprouts a
+ * mushroom: leaf mould.
+ */
+export function leafLitter(w: World, x: number, y: number, i: number): boolean {
+  if (w.rng.chance(0.0005) && w.near(x, y, 3, M.Water) && !w.inSunlight(x, y)) {
+    w.transform(i, M.Mushroom);
+    return true;
+  }
+  return false;
 }

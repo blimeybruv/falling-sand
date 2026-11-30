@@ -89,6 +89,7 @@ import {
   updateCoral,
   accumulate,
   driftSpirit,
+  leafLitter,
   leafSeason,
   autumnLeaf,
   budBurst,
@@ -776,6 +777,7 @@ const defs: Record<MaterialId, Def> = {
     // Over a season or so, leaf litter rots down into compost.
     lifetime: [6000, 12000],
     decay: { into: M.Compost, chance: 1 },
+    update: leafLitter,
     description: 'Fallen autumn leaves: light, so the wind blows them about; they burn readily, and rot into compost.',
   },
   [M.Bud]: {
