@@ -325,6 +325,7 @@ function wood(w: World, x: number, y: number): void {
  */
 function growTree(w: World, x: number, y: number, i: number, tip: number, kind: 'broadleaf' | 'willow'): boolean {
   if (!thrives(w, x, y, 0.2)) return true; // grows slowly, and stays put while it does
+  if (kind === 'broadleaf') return growOak(w, x, y, i, tip);
   const willow = kind === 'willow';
   // (For a willow, `tip` is already the height left; otherwise it may carry the loam marker.)
   const species = willow ? WILLOW_TIP : tip >= LOAM_TREE ? LOAM_TREE : 0;
@@ -343,6 +344,81 @@ function growTree(w: World, x: number, y: number, i: number, tip: number, kind: 
     crown(w, x, y - 1, w.rng.int(5, 7), loam, willow);
   }
   return true;
+}
+
+/** A grown broadleaf's whole height is its trunk's over this (the crown rises above the trunk). */
+const TRUNK_SHARE = 0.64;
+
+/** How thick a broadleaf's trunk is (cells) for its whole height: thicker the bigger it is, up to three. */
+export function treeGirth(height: number): number {
+  return height < 12 ? 1 : height < 24 ? 2 : 3;
+}
+
+/**
+ * A broadleaf tree (on loam, a flowering one): its trunk climbs a row at a time, as thick as the
+ * tree's size calls for and leaning a touch now and then, and on reaching its height (or anything
+ * in the way) it spreads into a wide, rounded crown with branches inside it (see oakCrown).
+ */
+function growOak(w: World, x: number, y: number, i: number, tip: number): boolean {
+  const species = tip >= LOAM_TREE ? LOAM_TREE : 0;
+  const height = tip - species;
+  const start = w.vel[i];
+  const whole = Math.round(start / TRUNK_SHARE);
+  const girth = treeGirth(whole);
+  const left = x - ((girth - 1) >> 1);
+  w.setCell(i, M.Wood);
+  for (let k = 0; k < girth; k++) if (left + k !== x) wood(w, left + k, y);
+  const nx = girth === 1 && w.rng.chance(0.15) ? x + w.rng.sign() : x;
+  const above = w.get(nx, y - 1);
+  if (height > 1 && (above === M.Empty || above === M.Leaf)) {
+    climb(w, nx, y - 1, species, height - 1, start);
+  } else {
+    oakCrown(w, x, y, whole, girth, species === LOAM_TREE);
+  }
+  return true;
+}
+
+/**
+ * The crown of a broadleaf `height` cells tall overall, on a trunk `girth` cells thick whose top is
+ * at (x, top): a wide, rounded mass of leaves (wider than tall) with a ragged edge, and branches
+ * reaching up and out inside it (a cell thinner than the trunk, two pairs on a big tree), mostly
+ * hidden by the leaves. With `flowers`, the odd flower among the leaves. Shared by trees grown from
+ * seed and the example scenes' trees, so they look alike. Leaves go only into open air (and over
+ * branches), never over anything else.
+ */
+export function oakCrown(w: World, x: number, top: number, height: number, girth: number, flowers: boolean): void {
+  const rx = height * 0.36;
+  const ry = height * 0.28;
+  const cy = top - ry * 0.3;
+  const left = x - ((girth - 1) >> 1);
+  const limb = Math.max(1, girth - 1);
+  const pairs = height >= 20 ? 2 : 1;
+  for (let p = 0; p < pairs; p++) {
+    for (let d = -1; d <= 1; d += 2) {
+      const from = Math.round(cy + ry * (p === 0 ? 0.6 : 0.1) + w.rng.int(-1, 1));
+      const length = Math.round(rx * (p === 0 ? 0.6 : 0.4) * (0.75 + w.rng.next() * 0.5));
+      const rise = 0.45 + w.rng.next() * 0.45;
+      const sx = d < 0 ? left : left + girth - 1;
+      for (let k = 1; k <= length; k++) {
+        const bx = sx + d * k;
+        const by = from - Math.round(k * rise) + (w.rng.chance(0.15) ? w.rng.sign() : 0);
+        for (let t = 0; t < limb; t++) if (w.get(bx, by + t) === M.Empty || w.get(bx, by + t) === M.Leaf) w.set(bx, by + t, M.Wood);
+      }
+    }
+  }
+  for (let dy = Math.floor(-ry); dy <= Math.ceil(ry); dy++) {
+    for (let dx = Math.floor(-rx); dx <= Math.ceil(rx); dx++) {
+      const d = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
+      if (d > 1 || (d > 0.75 && w.rng.chance(0.35))) continue;
+      const lx = x + dx;
+      const ly = Math.round(cy) + dy;
+      if (!w.inBounds(lx, ly)) continue;
+      const t = w.mat[w.idx(lx, ly)];
+      // Leaves hide most of each branch, so only glimpses of it show through (never the trunk).
+      const trunk = lx >= left && lx < left + girth && ly >= top;
+      if (t === M.Empty || (t === M.Wood && !trunk && w.rng.chance(0.6))) w.set(lx, ly, flowers && w.rng.chance(0.08) ? M.Flower : M.Leaf);
+    }
+  }
 }
 
 /** A branch reaching out and up from (x, y), forking now and then, with leaves at its tips. */

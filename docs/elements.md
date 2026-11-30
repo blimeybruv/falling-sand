@@ -373,7 +373,14 @@ trees now follow the shape the player liked in the autumn picture: a straight tr
 wide, rounded crown (wider than tall) with branches reaching up and out inside it, glimpsed through
 the leaves, and a ragged edge. The trunk is 1 cell thick under 12 tall, 2 under 24, 3 above (after
 comparing 1, 2 and 3 on the same tree: the thicker trunks read better at these sizes). Trees grown
-from seed still grow their own way (thin branches, a trunk two cells thick low down on tall trees).
+from seed now grow the same way (below).
+
+**Grown broadleaf trees reshaped (30 Nov, at the player's request)**: a broadleaf (and the flowering
+tree on loam) grows its trunk a row at a time as thick as its whole size calls for (`treeGirth`:
+1, 2 or 3 cells; the whole height is the trunk's over 0.64, since the crown rises above it), with no
+branches along the trunk, and on reaching its height finishes with `oakCrown`, the same crown the
+example scenes' trees have (flowers sprinkled in on loam). Willows, pines, palms and the rare giant
+keep their own shapes.
 
 ## Fire ecology (built 23 Nov, at the player's suggestion)
 

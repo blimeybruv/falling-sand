@@ -5,7 +5,7 @@
  */
 import { M, type MaterialId } from './ids';
 import type { World } from './world';
-import { PINE_SEED } from './behaviours';
+import { oakCrown, PINE_SEED, treeGirth } from './behaviours';
 
 export interface Example {
   id: string;
@@ -43,55 +43,17 @@ function mound(w: World, fx: number, half: number, peak: number, base: number, m
   }
 }
 
-/** How thick a tree's trunk is (cells) for its height: thicker the bigger it is, up to three. */
-export function treeGirth(height: number): number {
-  return height < 12 ? 1 : height < 24 ? 2 : 3;
-}
-
 /**
  * A broadleaf tree `height` cells tall from the ground at (x, ground): a straight trunk `girth`
- * cells thick rising into a wide, rounded crown of leaves (wider than tall), with branches reaching
- * up and out inside it (a cell thinner than the trunk, two pairs on a big tree, glimpsed through
- * the leaves), and a ragged edge so the crown doesn't look stamped out.
+ * cells thick (by the tree's size, unless given) rising into the same rounded crown trees grown
+ * from seed finish with (oakCrown).
  */
 export function tree(w: World, x: number, ground: number, height: number, girth = treeGirth(height)): void {
-  const rx = height * 0.36;
   const ry = height * 0.28;
-  const cy = ground - height + ry;
+  const top = Math.round(ground - height + ry + ry * 0.3);
   const left = x - ((girth - 1) >> 1);
-  // The trunk, up into the lower part of the crown.
-  for (let y = Math.round(cy + ry * 0.3); y < ground; y++) for (let k = 0; k < girth; k++) cell(w, left + k, y, M.Wood);
-  // Branches: up and out either side, from low in the crown (and a shorter, higher pair on a big
-  // tree), each at its own angle and length, wavering a little.
-  const limb = Math.max(1, girth - 1);
-  const pairs = height >= 20 ? 2 : 1;
-  for (let p = 0; p < pairs; p++) {
-    for (let d = -1; d <= 1; d += 2) {
-      const from = Math.round(cy + ry * (p === 0 ? 0.6 : 0.1) + w.rng.int(-1, 1));
-      const length = Math.round(rx * (p === 0 ? 0.6 : 0.4) * (0.75 + w.rng.next() * 0.5));
-      const rise = 0.45 + w.rng.next() * 0.45;
-      const sx = d < 0 ? left : left + girth - 1;
-      for (let k = 1; k <= length; k++) {
-        const bx = sx + d * k;
-        const by = from - Math.round(k * rise) + (w.rng.chance(0.15) ? w.rng.sign() : 0);
-        for (let t = 0; t < limb; t++) cell(w, bx, by + t, M.Wood);
-      }
-    }
-  }
-  // The crown: an ellipse of leaves around the branches, ragged at its edge.
-  for (let dy = Math.floor(-ry); dy <= Math.ceil(ry); dy++) {
-    for (let dx = Math.floor(-rx); dx <= Math.ceil(rx); dx++) {
-      const d = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
-      if (d > 1 || (d > 0.75 && w.rng.chance(0.35))) continue;
-      const lx = x + dx;
-      const ly = Math.round(cy) + dy;
-      if (!w.inBounds(lx, ly)) continue;
-      const t = w.mat[w.idx(lx, ly)];
-      // Leaves hide most of each branch, so only glimpses of it show through (never the trunk).
-      const trunk = lx >= left && lx < left + girth;
-      if (t === M.Empty || (t === M.Wood && !trunk && w.rng.chance(0.6))) cell(w, lx, ly, M.Leaf);
-    }
-  }
+  for (let y = top; y < ground; y++) for (let k = 0; k < girth; k++) cell(w, left + k, y, M.Wood);
+  oakCrown(w, x, top, height, girth, false);
 }
 
 /** Fill an ellipse centred at (cx, cy) with radii (rx, ry), in grid cells, where `only` (if given) is. */
