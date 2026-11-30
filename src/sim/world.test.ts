@@ -1746,14 +1746,13 @@ describe('tree species', () => {
     const w = grow(M.Earth, null, PINE_SEED);
     expect(w.count(M.Needles)).toBeGreaterThan(60);
     expect(w.count(M.Leaf)).toBe(0);
-    // Bare trunk just above the ground: a trunk two or three cells thick, no needles beside it.
+    // Bare trunk just above the ground: one column of wood, no needles beside it.
     let trunk = 0;
     for (let x = 30; x <= 40; x++) {
       if (w.get(x, 68) === M.Wood) trunk++;
       expect(w.get(x, 68)).not.toBe(M.Needles);
     }
-    expect(trunk).toBeGreaterThanOrEqual(2);
-    expect(trunk).toBeLessThanOrEqual(3);
+    expect(trunk).toBe(1);
   });
 
   it('pine cones open into pine seeds', () => {
@@ -3781,5 +3780,37 @@ describe('tree footing', () => {
     expect(w.get(35, 69)).toBe(M.Wood);
     expect(w.get(36, 69)).toBe(M.Wood);
     expect(w.get(36, 70)).toBe(M.Wood);
+  });
+});
+
+describe('cacti', () => {
+  /** A cactus grown from a cactus tip of the given height on desert sand. */
+  const cactus = (height: number, seed: number): World => {
+    const w = new World(60, 50, seed);
+    for (let y = 45; y < 50; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Sand);
+    w.set(30, 44, M.Seed);
+    const i = w.idx(30, 44);
+    w.life[i] = 2000 + height;
+    w.vel[i] = height;
+    for (let f = 0; f < 4000; f++) w.step();
+    return w;
+  };
+
+  it('a big cactus stands two cells thick, tall, with long arms', () => {
+    const w = cactus(24, 231);
+    let tall = 0;
+    for (let y = 0; y < 45; y++) if (w.get(30, y) === M.Cactus) tall++;
+    expect(tall).toBeGreaterThan(18);
+    expect(w.get(31, 40)).toBe(M.Cactus);
+    // Arms: cactus well away from the trunk's two columns.
+    let arms = 0;
+    for (let y = 0; y < 45; y++) for (let x = 0; x < 60; x++) if (w.get(x, y) === M.Cactus && (x < 29 || x > 32)) arms++;
+    expect(arms).toBeGreaterThan(4);
+  });
+
+  it('a small cactus stays one cell thick', () => {
+    const w = cactus(10, 232);
+    expect(w.get(30, 42)).toBe(M.Cactus);
+    expect(w.get(31, 42)).not.toBe(M.Cactus);
   });
 });

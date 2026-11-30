@@ -385,7 +385,12 @@ tiers reaching out from the trunk's sides and a taller spire; willows 18–28 (f
 thick, with longer branches, bigger crowns and curtains as long as one to two crown-widths; palms
 22–34 (from 16–26), two cells thick when tall, with longer fronds. Every trunk's foot now reaches
 down to firm ground, wood filling open air or water under any column (a tree by a pond showed a gap
-under one side, as the worldtree once did). The rare giant keeps its own shape.
+under one side, as the worldtree once did). The rare giant keeps its own shape. Then, on the player's
+second thoughts: pines went back to their original size (one-cell trunk, 22–38 tall); palms come in
+both sizes (two in three the original slender 16–24, the rest tall 26–34 and two cells thick), and
+don't sprout hard against another trunk; and cacti gained a big kind, three in ten in the desert: a
+saguaro 16–26 tall, two cells thick, with an upturned arm on each side (at about 0.45 and 0.6 of its
+height) and now and then another.
 
 ## Fire ecology (built 23 Nov, at the player's suggestion)
 

@@ -148,6 +148,8 @@ const PINE_TIP = 4000;
 const PALM_TIP = 5000;
 const WILLOW_TIP = 6000;
 export const GIANT_TIP = 7000;
+/** A cactus this tall or more is a big one (a saguaro), two cells thick with long arms. */
+const BIG_CACTUS = 16;
 /** A dormant seed's `life` when it came out of a pine cone: it grows into a pine. */
 export const PINE_SEED = -1;
 /** On rich ground (loam or fertiliser), the chance a broadleaf seed grows into a giant instead. */
@@ -182,12 +184,14 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
   // A seed from a pine cone grows a pine: pines take to poor, dry ground too, but not crowded in
   // right beside another trunk.
   if (height === PINE_SEED) {
-    if (isTreeGround(below) && !nearWood(w, x, y, 3)) sprout(w, i, PINE_TIP, w.rng.int(28, 46));
+    if (isTreeGround(below) && !nearWood(w, x, y, 3)) sprout(w, i, PINE_TIP, w.rng.int(22, 38));
     return true;
   }
-  // On a sandy shore by the sea, a palm.
+  // On a sandy shore by the sea, a palm (not crowded in right beside another trunk).
   if (below === M.Sand && w.near(x, y, 10, M.SaltWater)) {
-    sprout(w, i, PALM_TIP, w.rng.int(22, 34));
+    if (nearWood(w, x, y, 2)) return true;
+    // Most palms are slender and modest; now and then a tall one, two cells thick.
+    sprout(w, i, PALM_TIP, w.rng.chance(0.35) ? w.rng.int(26, 34) : w.rng.int(16, 24));
     return true;
   }
   if (below === M.Loam) {
@@ -210,7 +214,10 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
   }
   // In the desert (sand with no water anywhere near), now and then a seed grows into a cactus.
   if (below === M.Sand && w.rng.chance(0.05) && !w.near(x, y, DRY_RANGE, M.Water)) {
-    w.life[i] = CACTUS_TIP + w.rng.int(6, 14);
+    // Now and then a big one.
+    const height = w.rng.chance(0.3) ? w.rng.int(BIG_CACTUS, 26) : w.rng.int(6, 14);
+    w.life[i] = CACTUS_TIP + height;
+    w.vel[i] = height;
     return true;
   }
   return false;
@@ -229,14 +236,43 @@ function growBamboo(w: World, x: number, y: number, i: number, height: number): 
   return true;
 }
 
-/** A cactus climbs a cell at a time, now and then putting out an arm that turns upward. */
+/**
+ * A cactus climbs a cell at a time, now and then putting out an arm that turns upward. A big one
+ * (a saguaro, now and then in the desert) stands two cells thick and puts out long arms that turn up
+ * and climb most of the way to its top.
+ */
 function growCactus(w: World, x: number, y: number, i: number, height: number): boolean {
   if (!thrives(w, x, y, 0.15)) return true;
+  const start = w.vel[i];
+  const big = start >= BIG_CACTUS;
   w.setCell(i, M.Cactus);
+  if (big && w.get(x + 1, y) === M.Empty) w.set(x + 1, y, M.Cactus);
   if (height > 1 && w.get(x, y - 1) === M.Empty) {
     w.set(x, y - 1, M.Seed);
-    if (w.inBounds(x, y - 1)) w.life[w.idx(x, y - 1)] = CACTUS_TIP + height - 1;
-    if (height > 3 && height < 10 && w.rng.chance(0.25)) {
+    if (w.inBounds(x, y - 1)) {
+      w.life[w.idx(x, y - 1)] = CACTUS_TIP + height - 1;
+      w.vel[w.idx(x, y - 1)] = start;
+    }
+    if (big) {
+      // Long arms from the middle of the trunk, out a few cells and then up.
+      // (Always one each side, at about the middle and a little higher; now and then another.)
+      const first = height === Math.round(start * 0.6);
+      const second = height === Math.round(start * 0.45);
+      if (first || second || (height > start * 0.35 && height < start * 0.75 && w.rng.chance(0.08))) {
+        const side = start % 2 === 0 ? 1 : -1;
+        const dir = first ? side : second ? -side : w.rng.sign();
+        let ax = dir < 0 ? x - 1 : x + 2;
+        let ay = y;
+        const out = w.rng.int(2, 3);
+        const up = w.rng.int(Math.round(start * 0.25), Math.round(start * 0.45));
+        for (let k = 0; k < out + up; k++) {
+          if (w.get(ax, ay) !== M.Empty) break;
+          w.set(ax, ay, M.Cactus);
+          if (k < out - 1) ax += dir;
+          else ay--;
+        }
+      }
+    } else if (height > 3 && height < 10 && w.rng.chance(0.25)) {
       const dir = w.rng.sign();
       const cells: [number, number][] = [
         [x + dir, y],
@@ -496,34 +532,27 @@ function crown(w: World, cx: number, cy: number, r: number, loam: boolean, willo
 function growPine(w: World, x: number, y: number, i: number, height: number): boolean {
   if (!thrives(w, x, y, 0.2)) return true;
   const start = w.vel[i];
-  const girth = treeGirth(start);
-  const left = x - ((girth - 1) >> 1);
   const above = w.get(x, y - 1);
   w.setCell(i, M.Wood);
-  for (let k = 0; k < girth; k++) if (left + k !== x) wood(w, left + k, y);
-  if (height === start) footing(w, left, girth, y);
-  // Tiers of needles every other cell above the bare foot, each wider the lower down it is,
-  // reaching out from either side of the trunk.
+  if (height === start) footing(w, x, 1, y);
+  // Tiers of needles every other cell above the bare foot, each wider the lower down it is.
   if (height < start * 0.75 && height % 2 === 0) {
-    const half = 1 + Math.round(height * 0.42);
+    const half = 1 + Math.round(height * 0.35);
     for (let dx = 1; dx <= half; dx++) {
       for (let d = -1; d <= 1; d += 2) {
-        const edge = d < 0 ? left : left + girth - 1;
         // The tier's outer ends droop a cell.
         const ny = dx > half * 0.6 ? y + 1 : y;
-        if (w.get(edge + d * dx, ny) === M.Empty) w.set(edge + d * dx, ny, M.Needles);
-        if (dx <= half * 0.7 && w.get(edge + d * dx, y - 1) === M.Empty) w.set(edge + d * dx, y - 1, M.Needles);
+        if (w.get(x + d * dx, ny) === M.Empty) w.set(x + d * dx, ny, M.Needles);
+        if (dx <= half * 0.7 && w.get(x + d * dx, y - 1) === M.Empty) w.set(x + d * dx, y - 1, M.Needles);
       }
     }
   }
   if (height > 1 && (above === M.Empty || above === M.Needles)) {
     climb(w, x, y - 1, PINE_TIP, height - 1, start);
   } else {
-    // The spire, taller on a thicker tree.
-    for (let k = 1; k <= 2 + girth; k++) if (w.get(x, y - k) === M.Empty) w.set(x, y - k, M.Needles);
-    for (let k = 0; k < girth; k++) if (w.get(left + k, y - 1) === M.Empty) w.set(left + k, y - 1, M.Needles);
-    if (w.get(left - 1, y - 1) === M.Empty) w.set(left - 1, y - 1, M.Needles);
-    if (w.get(left + girth, y - 1) === M.Empty) w.set(left + girth, y - 1, M.Needles);
+    // The spire.
+    for (let k = 1; k <= 3; k++) if (w.get(x, y - k) === M.Empty) w.set(x, y - k, M.Needles);
+    for (let d = -1; d <= 1; d += 2) if (w.get(x + d, y - 1) === M.Empty) w.set(x + d, y - 1, M.Needles);
   }
   return true;
 }
@@ -554,9 +583,11 @@ function growPalm(w: World, x: number, y: number, i: number, height: number): bo
   // Fronds: three a side, rising, level and falling, each arching over and drooping at the tip.
   for (let d = -1; d <= 1; d += 2) {
     for (const rise of FROND_RISE) {
-      const length = w.rng.int(7, 12);
+      // A tall palm's fronds are longer and arch more gently.
+      const length = girth > 1 ? w.rng.int(7, 12) : w.rng.int(5, 8);
+      const droop = girth > 1 ? 0.07 : 0.11;
       for (let k = 1; k <= length; k++) {
-        const fy = y - 1 - Math.round(rise * k) + Math.round(0.07 * k * k);
+        const fy = y - 1 - Math.round(rise * k) + Math.round(droop * k * k);
         if (w.get(x + d * k, fy) === M.Empty) w.set(x + d * k, fy, M.Leaf);
       }
     }
