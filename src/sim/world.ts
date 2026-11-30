@@ -227,6 +227,8 @@ const FISSURE_EVERY = 4;
 const MAX_FISSURES = 10;
 /** Rock a fissure can run through. */
 const SPLITS = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Obsidian, M.Concrete, M.Basalt, M.Brick] as MaterialId[]).includes(d.id) ? 1 : 0);
+/** On a freezing night, the chance a visit of the cold leaves frost under a pane of glass. */
+const FROST_ON_GLASS = 0.05;
 /** Burning glass: the narrowest lens that focuses, how far either side a lens can reach, and how
  * many rows down from where the light meets the glass to look for its widest row. */
 const LENS_MIN = 5;
@@ -1114,6 +1116,10 @@ export class World {
       let i = x;
       let focus = 1;
       while (i < end && TRANSPARENT[mat[i]]) {
+        // A freezing night frosts the underside of glass panes (melting off by day).
+        if (night && amb < 0 && mat[i] === M.Glass && i + w < end && mat[i + w] === EMPTY && this.rng.chance(FROST_ON_GLASS * strength)) {
+          this.setCell(i + w, M.Frost);
+        }
         // A convex lens of glass bends the day's light towards its focus (a burning glass).
         if (!night && mat[i] === M.Glass && this.lens(x, (i - x) / w)) {
           const hit = this.focused(x, (i - x) / w);

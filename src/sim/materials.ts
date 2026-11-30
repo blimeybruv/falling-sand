@@ -89,6 +89,7 @@ import {
   updateCoral,
   accumulate,
   driftSpirit,
+  compostHeat,
   leafLitter,
   leafSeason,
   autumnLeaf,
@@ -1017,6 +1018,8 @@ const defs: Record<MaterialId, Def> = {
     reactions: [
       { with: M.Water, chance: 0.05, into: M.Empty, otherInto: M.SaltWater },
       { with: M.Ice, chance: 0.05, otherInto: M.Water },
+      // Gritting: it melts snow, too.
+      { with: M.Snow, chance: 0.05, otherInto: M.Water },
     ],
     description: 'Dissolves in water, making salt water, and melts ice.',
   },
@@ -1777,7 +1780,8 @@ const defs: Record<MaterialId, Def> = {
     colourJitter: 0.1,
     lifetime: [1500, 3000],
     decay: { into: M.Loam, chance: 1 },
-    description: 'Grass and leaves rotted down by mushroom. Dark and crumbly; slowly turns into loam.',
+    update: compostHeat,
+    description: 'Grass and leaves rotted down by mushroom. Dark and crumbly; slowly turns into loam. The middle of a heap warms as it rots.',
   },
   [M.RedPaint]: {
     ...base,

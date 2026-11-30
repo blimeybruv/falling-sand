@@ -140,7 +140,7 @@ const SLIPPERY = table([M.Ice, M.ThinIce, M.Icicle]);
 const SKID = 3;
 
 /** What it eats. */
-const FOOD = table([M.Fruit, M.Honey, M.Mushroom, M.Sugar, M.Caramel, M.Toffee, M.Popcorn, M.CandyFloss, M.Honeydew]);
+const FOOD = table([M.Fruit, M.Honey, M.Mushroom, M.Sugar, M.Caramel, M.Toffee, M.Popcorn, M.CandyFloss, M.Honeydew, M.Fish]);
 /** Ground it plants seeds in. */
 const SOIL = table([M.Earth, M.Loam, M.Grass, M.Compost, M.Fertiliser, M.Mud]);
 /** Soft ground it can dig: loose powders that are neither hot, harmful nor explosive. */
@@ -714,6 +714,8 @@ function eatBeside(w: World, f: Figure, h: number): boolean {
       f.hunger = Math.max(0, f.hunger - MEAL);
       f.health = Math.min(100, f.health + 10);
       emitLoosh(w, f, true, 1);
+      // A fish caught leaves the water it swam in.
+      if (m === M.Fish) w.setCell(i, M.Water);
       // It keeps a seed from a fruit, to plant later.
       if (m === M.Fruit && f.carrying === M.Empty && w.rng.chance(0.5)) f.carrying = M.Seed;
       return true;
@@ -722,8 +724,9 @@ function eatBeside(w: World, f: Figure, h: number): boolean {
   return false;
 }
 
-/** Plant the seed it carries in soil beside it, if there's water within reach. */
+/** Plant the seed it carries in soil beside it, if there's water within reach (and, with the seasons on, it's spring or summer). */
 function plant(w: World, f: Figure): boolean {
+  if (w.yearLength > 0 && (w.yearClock % w.yearLength) / w.yearLength >= 0.5) return false;
   const x = f.x + (f.dir || 1) * (half(f) + 1);
   if (!w.inBounds(x, f.y) || w.mat[f.y * w.width + x] !== M.Empty || !w.inBounds(x, f.y + 1)) return false;
   if (!SOIL[w.mat[(f.y + 1) * w.width + x]]) return false;

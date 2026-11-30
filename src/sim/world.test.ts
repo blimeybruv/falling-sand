@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFigure, seasonAt, seasonName, daylightAt, GROWN_AT, SPIRIT_PER_FIGURE, AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_CHARGE_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
+import { addFigure, HUNGRY, seasonAt, seasonName, daylightAt, GROWN_AT, SPIRIT_PER_FIGURE, AMBIENT_TEMP, CHARGE_ACTIVE, M, MATERIALS, MAX_BLAST_RADIUS, MAX_CHARGE_RADIUS, MAX_EXPLOSIONS_PER_FRAME, PALETTE, World, gustAt, sunAt, type MaterialId } from './index';
 import { FALLING_ICE, GIANT_TIP, PINE_SEED } from './behaviours';
 
 function run(world: World, frames: number): void {
@@ -3583,9 +3583,9 @@ describe('interplay round 11, part two', () => {
     w.sun = -1;
     w.yearLength = 10000;
     w.yearClock = 8500;
-    const flies = w.count(M.Firefly);
     for (let f = 0; f < 1500; f++) w.step();
-    expect(w.count(M.Firefly)).toBeGreaterThanOrEqual(flies - 1);
+    // (Fireflies die off in winter anyway, so: the bat stays hanging where it roosts.)
+    expect(w.get(30, 2)).toBe(M.Bat);
     expect(w.count(M.Bat)).toBe(1);
   });
 
@@ -3659,4 +3659,86 @@ describe('interplay round 11, part two', () => {
     expect(covered(M.Ice)).toBeGreaterThan(covered(M.Stone) + 5);
   });
 
+});
+
+describe('interplay round 12: winter life', () => {
+  it('the middle of a compost heap warms as it rots; a single grain does not', () => {
+    const w = new World(40, 30, 181);
+    fillRect(w, 0, 29, 40, 1, M.Stone);
+    fillRect(w, 10, 19, 12, 10, M.Compost);
+    w.set(35, 28, M.Compost);
+    let peak = 0;
+    for (let f = 0; f < 600; f++) {
+      w.step();
+      peak = Math.max(peak, w.temp[w.idx(16, 25)]);
+    }
+    expect(peak).toBeGreaterThan(35);
+    expect(w.temp[w.idx(35, 28)]).toBeLessThan(25);
+  });
+
+  it('salt melts snow', () => {
+    const w = new World(20, 20, 182);
+    fillRect(w, 0, 19, 20, 1, M.Stone);
+    fillRect(w, 5, 15, 10, 4, M.Snow);
+    fillRect(w, 5, 14, 10, 1, M.Salt);
+    w.ambient = -4;
+    for (let f = 0; f < 300; f++) w.step();
+    expect(w.created[M.Water]).toBeGreaterThan(0);
+  });
+
+  it('fireflies die off in winter', () => {
+    const w = new World(60, 40, 183);
+    fillRect(w, 0, 39, 60, 1, M.Grass);
+    for (let x = 5; x < 60; x += 6) w.set(x, 20, M.Firefly);
+    w.yearLength = 10000;
+    w.yearClock = 8000;
+    for (let f = 0; f < 2000; f++) w.step();
+    expect(w.count(M.Firefly)).toBe(0);
+  });
+
+  it('a hungry figure goes after fish it can see, and eats them', () => {
+    const w = new World(80, 40, 184);
+    fillRect(w, 0, 35, 80, 5, M.Stone);
+    fillRect(w, 40, 30, 40, 5, M.Water);
+    for (let x = 44; x < 60; x += 4) w.set(x, 33, M.Fish);
+    const f = addFigure(w, 20, 34, SPIRIT_PER_FIGURE)!;
+    f.age = GROWN_AT;
+    const fish = w.count(M.Fish);
+    for (let k = 0; k < 3000; k++) {
+      f.hunger = Math.max(f.hunger, HUNGRY + 100);
+      w.step();
+    }
+    expect(w.count(M.Fish)).toBeLessThan(fish);
+  });
+
+  it('with the seasons on, a figure plants only in spring and summer', () => {
+    const planted = (phase: number): boolean => {
+      const w = new World(80, 40, 185);
+      fillRect(w, 0, 36, 80, 3, M.Earth);
+      fillRect(w, 60, 33, 20, 3, M.Stone);
+      fillRect(w, 64, 30, 12, 3, M.Water);
+      w.yearLength = 1e9;
+      w.yearClock = Math.round(phase * 1e9);
+      const f = addFigure(w, 50, 35, SPIRIT_PER_FIGURE)!;
+      f.carrying = M.Seed;
+      for (let k = 0; k < 600 && f.carrying === M.Seed; k++) w.step();
+      return f.carrying !== M.Seed;
+    };
+    expect(planted(0.3)).toBe(true);
+    expect(planted(0.8)).toBe(false);
+  });
+
+  it('a freezing night frosts the underside of a glass pane; a mild one does not', () => {
+    const frost = (ambient: number): number => {
+      const w = new World(40, 30, 186);
+      fillRect(w, 0, 29, 40, 1, M.Stone);
+      fillRect(w, 5, 10, 30, 1, M.Glass);
+      w.ambient = ambient;
+      w.sun = -1;
+      for (let f = 0; f < 600; f++) w.step();
+      return w.created[M.Frost];
+    };
+    expect(frost(-4)).toBeGreaterThan(0);
+    expect(frost(20)).toBe(0);
+  });
 });

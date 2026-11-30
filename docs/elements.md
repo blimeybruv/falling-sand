@@ -544,6 +544,24 @@ from the bottom up; water with rock either side and air below turns to a stalact
 (after a step on ice a figure skids up to 3 cells on, a cell every other frame); nesting season (with
 the seasons on, birds and bats raise young only in spring). Bonfire season is still open.
 
+## Interplay ideas, round 12: winter life (brainstormed 30 Nov, evening)
+
+The small ideas were nearly used up again, so a short round around the seasons meeting what lives
+and grows.
+
+| | Idea | Mechanics that meet | What it does | Discovered by | Effort |
+|---|---|---|---|---|---|
+| ✅ | Warm compost heaps | rot + temperature + seasons | The inside of a compost heap warms as it rots, steams in the cold and melts snow lying on it | (behaviour) | T |
+| ✅ | Salt on snow | salt + snow + seasons | Salt melts snow as it melts ice: gritting | (reaction) | T |
+| ✅ | Fireflies in winter | seasons + creatures | Fireflies die off in the winter cold | (behaviour) | T |
+| ✅ | Figures fish | figures + fish + water | A hungry figure goes after fish it can see, swimming out to catch them | (behaviour) | T |
+| ✅ | Planting season | figures + seasons + growth | Figures keep their seeds through autumn and winter and plant them in spring and summer | (behaviour) | T |
+| ✅ | Frost on the windows | night + glass + seasons | On freezing nights frost forms on the underside of glass panes, and melts by day | (behaviour) | T |
+| | Sheltering from the weather | figures + rain + snow | Figures caught in rain or snow head for the nearest roof | | F |
+| | Struck in the open | figures + storms + lightning | A figure standing high and exposed in a storm may draw the strike | | F |
+| | Volcanic winter | eruptions + ash + seasons | A great ash cloud dims the sun and chills the air for a while | | F |
+| | Mushroom rings | fungi + seasons | Mushrooms spread most in autumn's damp | | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way

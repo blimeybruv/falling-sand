@@ -2134,6 +2134,11 @@ export function updateEel(w: World, x: number, y: number, i: number): boolean {
 
 /** Firefly: drifts about in open air; water puts it out. (It glows and flickers via the renderer.) */
 export function updateFirefly(w: World, x: number, y: number, i: number): boolean {
+  // Fireflies are a summer thing: winter's cold kills them off.
+  if (seasonPhase(w) >= 0.75 && w.rng.chance(0.003)) {
+    w.transform(i, M.Compost);
+    return true;
+  }
   if (touches(w, x, y, M.Water) && w.rng.chance(0.05)) {
     w.setCell(i, M.Empty);
     return true;
@@ -3978,5 +3983,19 @@ export function leafLitter(w: World, x: number, y: number, i: number): boolean {
     w.transform(i, M.Mushroom);
     return true;
   }
+  return false;
+}
+
+/** The heart of a compost heap works up to this warmth. */
+const HEAP_WARMTH = 50;
+
+/**
+ * Compost: deep in a heap (compost all round it), rotting warms it towards HEAP_WARMTH, so a heap
+ * steams in the cold and melts snow lying on it.
+ */
+export function compostHeat(w: World, x: number, y: number, i: number): boolean {
+  if ((w.frame & 3) !== 0 || countAround(w, x, y, M.Compost, M.Compost) < 6) return false;
+  const t = w.temp;
+  if (t[i] < HEAP_WARMTH) t[i] += (HEAP_WARMTH - t[i]) * 0.08;
   return false;
 }
