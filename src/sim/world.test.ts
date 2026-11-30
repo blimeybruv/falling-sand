@@ -1746,9 +1746,14 @@ describe('tree species', () => {
     const w = grow(M.Earth, null, PINE_SEED);
     expect(w.count(M.Needles)).toBeGreaterThan(60);
     expect(w.count(M.Leaf)).toBe(0);
-    // Bare trunk just above the ground: only the one column of wood, no needles beside it.
-    expect(widthAt(w, 68)).toBe(1);
-    expect(w.get(34, 68)).toBe(M.Empty);
+    // Bare trunk just above the ground: a trunk two or three cells thick, no needles beside it.
+    let trunk = 0;
+    for (let x = 30; x <= 40; x++) {
+      if (w.get(x, 68) === M.Wood) trunk++;
+      expect(w.get(x, 68)).not.toBe(M.Needles);
+    }
+    expect(trunk).toBeGreaterThanOrEqual(2);
+    expect(trunk).toBeLessThanOrEqual(3);
   });
 
   it('pine cones open into pine seeds', () => {
@@ -1763,7 +1768,8 @@ describe('tree species', () => {
   it('a seed on a sandy shore by the sea grows a palm: a tall, thin trunk topped with fronds', () => {
     const w = grow(M.Sand, M.SaltWater);
     expect(tallest(w, M.Wood)).toBeGreaterThan(12);
-    expect(widthAt(w, 62)).toBe(1);
+    // Slender: at most two cells thick.
+    expect(widthAt(w, 62)).toBeLessThanOrEqual(2);
     expect(w.count(M.Leaf)).toBeGreaterThan(15);
     expect(w.count(M.Needles)).toBe(0);
   });
@@ -3761,5 +3767,19 @@ describe('salt in a hard frost', () => {
     };
     expect(melted(-4)).toBeGreaterThan(0);
     expect(melted(-15)).toBe(0);
+  });
+});
+
+describe('tree footing', () => {
+  it('a thick trunk reaches down to firm ground under every column, pushing out water in a dip', () => {
+    const w = new World(70, 80, 221);
+    for (let y = 70; y < 80; y++) for (let x = 0; x < 70; x++) w.set(x, y, M.Earth);
+    // A puddle in a dip right where the trunk's side will stand (water beside it grows a willow).
+    w.set(36, 70, M.Water);
+    w.set(35, 69, M.Seed);
+    run(w, 3000);
+    expect(w.get(35, 69)).toBe(M.Wood);
+    expect(w.get(36, 69)).toBe(M.Wood);
+    expect(w.get(36, 70)).toBe(M.Wood);
   });
 });

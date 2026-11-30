@@ -379,8 +379,13 @@ from seed now grow the same way (below).
 tree on loam) grows its trunk a row at a time as thick as its whole size calls for (`treeGirth`:
 1, 2 or 3 cells; the whole height is the trunk's over 0.64, since the crown rises above it), with no
 branches along the trunk, and on reaching its height finishes with `oakCrown`, the same crown the
-example scenes' trees have (flowers sprinkled in on loam). Willows, pines, palms and the rare giant
-keep their own shapes.
+example scenes' trees have (flowers sprinkled in on loam). Then (same day, the player again) the
+others scaled up to match: pines grow 28–46 tall (from 22–38) on trunks 2–3 cells thick with wider
+tiers reaching out from the trunk's sides and a taller spire; willows 18–28 (from 12–20) on trunks 2–3
+thick, with longer branches, bigger crowns and curtains as long as one to two crown-widths; palms
+22–34 (from 16–26), two cells thick when tall, with longer fronds. Every trunk's foot now reaches
+down to firm ground, wood filling open air or water under any column (a tree by a pond showed a gap
+under one side, as the worldtree once did). The rare giant keeps its own shape.
 
 ## Fire ecology (built 23 Nov, at the player's suggestion)
 

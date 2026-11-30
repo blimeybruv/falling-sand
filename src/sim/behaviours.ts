@@ -182,12 +182,12 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
   // A seed from a pine cone grows a pine: pines take to poor, dry ground too, but not crowded in
   // right beside another trunk.
   if (height === PINE_SEED) {
-    if (isTreeGround(below) && !nearWood(w, x, y, 3)) sprout(w, i, PINE_TIP, w.rng.int(22, 38));
+    if (isTreeGround(below) && !nearWood(w, x, y, 3)) sprout(w, i, PINE_TIP, w.rng.int(28, 46));
     return true;
   }
   // On a sandy shore by the sea, a palm.
   if (below === M.Sand && w.near(x, y, 10, M.SaltWater)) {
-    sprout(w, i, PALM_TIP, w.rng.int(16, 26));
+    sprout(w, i, PALM_TIP, w.rng.int(22, 34));
     return true;
   }
   if (below === M.Loam) {
@@ -199,7 +199,7 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
   }
   // Right beside fresh water, a willow leaning over it.
   if ((below === M.Sand || below === M.Earth || below === M.Grass) && w.near(x, y, 5, M.Water)) {
-    sprout(w, i, WILLOW_TIP, w.rng.int(12, 20));
+    sprout(w, i, WILLOW_TIP, w.rng.int(18, 28));
     return true;
   }
   // On fertiliser or ash (rich in potash, the ash-bed after a fire), or damp ground, it grows into a tree.
@@ -326,24 +326,44 @@ function wood(w: World, x: number, y: number): void {
 function growTree(w: World, x: number, y: number, i: number, tip: number, kind: 'broadleaf' | 'willow'): boolean {
   if (!thrives(w, x, y, 0.2)) return true; // grows slowly, and stays put while it does
   if (kind === 'broadleaf') return growOak(w, x, y, i, tip);
-  const willow = kind === 'willow';
-  // (For a willow, `tip` is already the height left; otherwise it may carry the loam marker.)
-  const species = willow ? WILLOW_TIP : tip >= LOAM_TREE ? LOAM_TREE : 0;
-  const loam = species === LOAM_TREE;
-  const height = willow ? tip : tip - species;
+  // A willow: a trunk two or three cells thick, leaning a little, putting out long branches whose
+  // leaves hang in curtains, under a big drooping crown.
+  const height = tip;
   const start = w.vel[i];
-  const nx = w.rng.chance(willow ? 0.3 : 0.15) ? x + w.rng.sign() : x; // a slight lean now and then
+  const girth = start >= 22 ? 3 : 2;
+  const left = x - ((girth - 1) >> 1);
+  const nx = w.rng.chance(0.2) ? x + w.rng.sign() : x;
   const above = w.get(nx, y - 1);
   w.setCell(i, M.Wood);
-  // Low down on a tall tree, a trunk two cells thick.
-  if (height > 14) wood(w, x + 1, y);
+  for (let k = 0; k < girth; k++) if (left + k !== x) wood(w, left + k, y);
+  if (height === start) footing(w, left, girth, y);
   if (height > 1 && (above === M.Empty || above === M.Leaf)) {
-    climb(w, nx, y - 1, species, height - 1, start);
-    if (height > 4 && height < 30 && w.rng.chance(willow ? 0.3 : 0.25)) growBranch(w, x, y, w.rng.sign(), loam, willow, w.rng.int(3, 6));
+    climb(w, nx, y - 1, WILLOW_TIP, height - 1, start);
+    if (height > 4 && height < start - 3 && w.rng.chance(0.3)) growBranch(w, x, y, w.rng.sign(), false, true, w.rng.int(5, 9));
   } else {
-    crown(w, x, y - 1, w.rng.int(5, 7), loam, willow);
+    crown(w, x, y - 1, Math.round(start * 0.3) + 2, false, true);
   }
   return true;
+}
+
+/**
+ * Under the foot of a trunk `girth` cells thick whose bottom row is y: every column of it reaches
+ * down to firm ground, wood filling any open air or water beneath (up to a few cells), so a tree by
+ * a pond or on a dip doesn't stand on nothing.
+ */
+function footing(w: World, left: number, girth: number, y: number): void {
+  for (let c = left; c < left + girth; c++) {
+    for (let gy = y; gy <= y + 4 && w.inBounds(c, gy); gy++) {
+      const t = w.get(c, gy);
+      const kind = w.defAt(c, gy).kind;
+      if (t === M.Wood) continue;
+      if (t === M.Empty || kind === 'liquid' || kind === 'gas' || t === M.Leaf || t === M.Needles) {
+        w.set(c, gy, M.Wood);
+        continue;
+      }
+      break;
+    }
+  }
 }
 
 /** A grown broadleaf's whole height is its trunk's over this (the crown rises above the trunk). */
@@ -368,6 +388,7 @@ function growOak(w: World, x: number, y: number, i: number, tip: number): boolea
   const left = x - ((girth - 1) >> 1);
   w.setCell(i, M.Wood);
   for (let k = 0; k < girth; k++) if (left + k !== x) wood(w, left + k, y);
+  if (height === start) footing(w, left, girth, y);
   const nx = girth === 1 && w.rng.chance(0.15) ? x + w.rng.sign() : x;
   const above = w.get(nx, y - 1);
   if (height > 1 && (above === M.Empty || above === M.Leaf)) {
@@ -445,7 +466,7 @@ function growBranch(w: World, x: number, y: number, dir: number, loam: boolean, 
       crown(w, fx, fy - 1, 2 + (length >> 3), loam, willow);
     }
   }
-  crown(w, bx, by - 1, w.rng.int(2, 3) + (length >> 3), loam, willow);
+  crown(w, bx, by - 1, w.rng.int(2, 3) + (length >> 2), loam, willow);
 }
 
 /**
@@ -464,7 +485,7 @@ function crown(w: World, cx: number, cy: number, r: number, loam: boolean, willo
   for (let dx = -r; dx <= r; dx++) {
     if (!w.rng.chance(0.6)) continue;
     let hy = cy + Math.round(Math.sqrt(Math.max(0, r * r - dx * dx))) + 1;
-    for (let k = w.rng.int(3, 9); k > 0 && w.get(cx + dx, hy) === M.Empty; k--, hy++) w.set(cx + dx, hy, M.Leaf);
+    for (let k = w.rng.int(r, r * 2); k > 0 && w.get(cx + dx, hy) === M.Empty; k--, hy++) w.set(cx + dx, hy, M.Leaf);
   }
 }
 
@@ -475,26 +496,34 @@ function crown(w: World, cx: number, cy: number, r: number, loam: boolean, willo
 function growPine(w: World, x: number, y: number, i: number, height: number): boolean {
   if (!thrives(w, x, y, 0.2)) return true;
   const start = w.vel[i];
+  const girth = treeGirth(start);
+  const left = x - ((girth - 1) >> 1);
   const above = w.get(x, y - 1);
   w.setCell(i, M.Wood);
-  // Tiers of needles every other cell above the bare foot, each wider the lower down it is.
+  for (let k = 0; k < girth; k++) if (left + k !== x) wood(w, left + k, y);
+  if (height === start) footing(w, left, girth, y);
+  // Tiers of needles every other cell above the bare foot, each wider the lower down it is,
+  // reaching out from either side of the trunk.
   if (height < start * 0.75 && height % 2 === 0) {
-    const half = 1 + Math.round(height * 0.35);
+    const half = 1 + Math.round(height * 0.42);
     for (let dx = 1; dx <= half; dx++) {
       for (let d = -1; d <= 1; d += 2) {
+        const edge = d < 0 ? left : left + girth - 1;
         // The tier's outer ends droop a cell.
         const ny = dx > half * 0.6 ? y + 1 : y;
-        if (w.get(x + d * dx, ny) === M.Empty) w.set(x + d * dx, ny, M.Needles);
-        if (dx <= half * 0.7 && w.get(x + d * dx, y - 1) === M.Empty) w.set(x + d * dx, y - 1, M.Needles);
+        if (w.get(edge + d * dx, ny) === M.Empty) w.set(edge + d * dx, ny, M.Needles);
+        if (dx <= half * 0.7 && w.get(edge + d * dx, y - 1) === M.Empty) w.set(edge + d * dx, y - 1, M.Needles);
       }
     }
   }
   if (height > 1 && (above === M.Empty || above === M.Needles)) {
     climb(w, x, y - 1, PINE_TIP, height - 1, start);
   } else {
-    // The spire.
-    for (let k = 1; k <= 3; k++) if (w.get(x, y - k) === M.Empty) w.set(x, y - k, M.Needles);
-    for (let d = -1; d <= 1; d += 2) if (w.get(x + d, y - 1) === M.Empty) w.set(x + d, y - 1, M.Needles);
+    // The spire, taller on a thicker tree.
+    for (let k = 1; k <= 2 + girth; k++) if (w.get(x, y - k) === M.Empty) w.set(x, y - k, M.Needles);
+    for (let k = 0; k < girth; k++) if (w.get(left + k, y - 1) === M.Empty) w.set(left + k, y - 1, M.Needles);
+    if (w.get(left - 1, y - 1) === M.Empty) w.set(left - 1, y - 1, M.Needles);
+    if (w.get(left + girth, y - 1) === M.Empty) w.set(left + girth, y - 1, M.Needles);
   }
   return true;
 }
@@ -509,11 +538,15 @@ const FROND_RISE: readonly number[] = [1, 0.45, 0];
 function growPalm(w: World, x: number, y: number, i: number, height: number): boolean {
   if (!thrives(w, x, y, 0.2)) return true;
   const start = w.vel[i];
+  // Slender: two cells thick on a tall palm, one on a short one.
+  const girth = start >= 24 ? 2 : 1;
   // It leans one way (fixed by its starting height), gently, in its upper part.
   const lean = start % 2 === 0 ? 1 : -1;
   const nx = height < start * 0.6 && w.rng.chance(0.2) ? x + lean : x;
   const above = w.get(nx, y - 1);
   w.setCell(i, M.Wood);
+  if (girth > 1) wood(w, x + 1, y);
+  if (height === start) footing(w, x, girth, y);
   if (height > 1 && above === M.Empty) {
     climb(w, nx, y - 1, PALM_TIP, height - 1, start);
     return true;
@@ -521,15 +554,18 @@ function growPalm(w: World, x: number, y: number, i: number, height: number): bo
   // Fronds: three a side, rising, level and falling, each arching over and drooping at the tip.
   for (let d = -1; d <= 1; d += 2) {
     for (const rise of FROND_RISE) {
-      const length = w.rng.int(5, 8);
+      const length = w.rng.int(7, 12);
       for (let k = 1; k <= length; k++) {
-        const fy = y - 1 - Math.round(rise * k) + Math.round(0.11 * k * k);
+        const fy = y - 1 - Math.round(rise * k) + Math.round(0.07 * k * k);
         if (w.get(x + d * k, fy) === M.Empty) w.set(x + d * k, fy, M.Leaf);
       }
     }
   }
   if (w.get(x, y - 1) === M.Empty) w.set(x, y - 1, M.Leaf);
-  for (let d = -1; d <= 1; d += 2) if (w.rng.chance(0.7) && w.get(x + d, y + 1) === M.Empty) w.set(x + d, y + 1, M.Fruit);
+  for (let d = -1; d <= 1; d += 2) {
+    const cx = d < 0 ? x - 1 : x + girth;
+    if (w.rng.chance(0.7) && w.get(cx, y + 1) === M.Empty) w.set(cx, y + 1, M.Fruit);
+  }
   return true;
 }
 
