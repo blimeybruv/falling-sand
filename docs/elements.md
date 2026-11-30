@@ -526,6 +526,14 @@ with what was already there.
 | | Ice skating | figures + ice | Figures slide on ice, overshooting where they meant to stop | | F |
 | | Nesting season | seasons + birds | Birds only breed in spring | | T |
 
+**Built 30 Nov (the first six)**: avalanches (a blast of radius 4 or more throws snow with open air
+beside it or diagonally below, out to four times its outer radius, up to 90 cells, a little downhill);
+migrating birds (from 0.68 of the year gulls and crows climb away off the top of the sky, and nothing
+draws them until spring); summer thunderstorms (strikes scale with the air: ambient / 20, between 0.15
+and 1.5, so unchanged at room temperature); leaf mould (fallen leaves with water within 3 cells, out of
+the sun, sprout mushrooms at 0.05% a frame: in a heap, the leaves on top shade those under them);
+autumn seeds (3% of falling leaves fall as seeds); thin ice under a grown figure gives way at 3% a frame.
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way

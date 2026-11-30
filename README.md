@@ -356,7 +356,7 @@ only to strong blasts (a stick of nitroglycerin or dynamite and up): pulverised 
 to gravel around it, with jagged fissures running out through the rock up to twice the blast's
 radius. Water and lava run down the fissures. Water freezing against rock where it's hemmed in (in a
 crack, at the bottom of a hollow) expands and now and then splits the rock into gravel, so freeze
-and thaw wear cracks and hollows into potholes. Concrete and obsidian, the bunker materials, give only to combined charges. Walls shelter what's behind
+and thaw wear cracks and hollows into potholes. Concrete and obsidian, the bunker materials, give only to combined charges. A blast also shakes loose the snow on slopes around it, out to four times its reach, setting off avalanches. Walls shelter what's behind
 them: the blast weakens crossing anything solid, so a bunker works, though a big charge punches
 through. A big blast flashes white,
 booms deeper and leaves a mushroom of smoke. Explosions are bounded (a charge counts at most
