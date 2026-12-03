@@ -1673,8 +1673,43 @@ const defs: Record<MaterialId, Def> = {
     colour: [28, 44, 96],
     colourEnd: [70, 100, 170],
     colourJitter: 0.12,
+    conductivity: 0.3,
+    // (P-type silicon, like a real cell's wafer: it carries a pulse, and beside N-type silicon it's a diode.)
+    conducts: true,
     update: solarCell,
-    description: 'Silicon, made in an arc furnace. While the sun shines on it, it sends pulses of electricity into touching metal.',
+    // Nitrogen from a nitrate worked into its face: N-type silicon.
+    reactions: [{ with: M.Saltpetre, chance: 0.003, into: M.NSilicon }],
+    description: 'Silicon, made in an arc furnace. While the sun shines on it, it sends pulses of electricity into touching metal. It carries a pulse too, but not back from N-type silicon.',
+  },
+  [M.NSilicon]: {
+    ...base,
+    name: 'N-type silicon',
+    key: '',
+    category: 'fire',
+    kind: 'static',
+    density: 100,
+    colour: [58, 34, 86],
+    colourEnd: [110, 70, 150],
+    colourJitter: 0.1,
+    conductivity: 0.3,
+    conducts: true,
+    description: 'Silicon with nitrogen worked into it. It carries a pulse, but never on into a solar cell: a solar cell beside it is a diode, letting pulses through one way only.',
+  },
+  [M.Bimetal]: {
+    ...base,
+    name: 'Bimetal strip',
+    key: '',
+    category: 'fire',
+    kind: 'static',
+    density: 100,
+    colour: [178, 132, 74],
+    colourEnd: [150, 150, 158],
+    colourJitter: 0.08,
+    conductivity: 0.35,
+    // (Carries a pulse only while hot: see BIMETAL_CLOSES in world.ts.)
+    conducts: true,
+    litColour: [236, 170, 90],
+    description: 'Bronze bonded to iron: heated, it bends and closes the circuit. It carries a pulse only at 60° or more: with a bell, a fire alarm; with a heating element, a thermostat.',
   },
   [M.Dynamo]: {
     ...base,
@@ -2721,7 +2756,11 @@ const defs: Record<MaterialId, Def> = {
     conducts: true,
     acidProof: true,
     // On a magnet, a striker and a gong: an electric bell.
-    reactions: [{ with: M.Magnet, chance: 0.004, into: M.Bell }],
+    // Struck against a magnet: a bell. Bonded to iron in the heat: a bimetal strip.
+    reactions: [
+      { with: M.Magnet, chance: 0.004, into: M.Bell },
+      { with: M.Iron, minTemp: 300, chance: 0.004, into: M.Bimetal },
+    ],
     description: 'Copper and tin melted together. Conducts; never rusts or turns green.',
   },
   [M.GeyserRock]: {
@@ -2992,8 +3031,9 @@ const defs: Record<MaterialId, Def> = {
     colourEnd: [140, 140, 150],
     colourJitter: 0.12,
     startTemp: -20,
-    above: { temp: 5, into: M.Mud },
-    description: 'Earth frozen rock-hard by ice. Thaws into mud.',
+    // Old plant matter locked in the ice rots as it thaws, letting out marsh gas.
+    above: { temp: 5, into: M.Mud, sometimes: { into: M.SwampGas, chance: 0.12 } },
+    description: 'Earth frozen rock-hard by ice. Thaws into mud, letting out bubbles of swamp gas.',
   },
   [M.Graphite]: {
     ...base,
@@ -3937,7 +3977,7 @@ export const PALETTE: readonly MaterialDef[] = [
   M.CarbonDioxide, M.Hydrogen, M.Mercury, M.Alcohol, M.Vinegar, M.Chlorine, M.Bleach, M.SulfurDioxide, M.Fog, M.Ink, M.Ozone, M.Neon, M.RedPaint, M.MoltenGlass, M.MoltenIron, M.MoltenCopper, M.Brimstone, M.Bubble,
   // fire and blasts
   M.Fire, M.Charcoal, M.Coal, M.Ash, M.Sulfur, M.Saltpetre, M.Gunpowder, M.Fireworks, M.Thermite,
-  M.Napalm, M.Nitro, M.Dynamite, M.SwampGas, M.Soot, M.Lightning, M.Battery, M.Accumulator, M.SolarCell, M.Dynamo, M.Thermocouple, M.HeatLamp, M.HeatingElement, M.Bell, M.PressurePlate, M.LeydenJar, M.DelayCoil, M.Conveyor, M.Pump, M.InductionCoil, M.Plasma, M.Briquette, M.Peat, M.SmokeBomb, M.Sprite, M.BallLightning,
+  M.Napalm, M.Nitro, M.Dynamite, M.SwampGas, M.Soot, M.Lightning, M.Battery, M.Accumulator, M.SolarCell, M.Dynamo, M.Thermocouple, M.HeatLamp, M.HeatingElement, M.Bell, M.PressurePlate, M.NSilicon, M.Bimetal, M.LeydenJar, M.DelayCoil, M.Conveyor, M.Pump, M.InductionCoil, M.Plasma, M.Briquette, M.Peat, M.SmokeBomb, M.Sprite, M.BallLightning,
   // life
   M.Seed, M.Grass, M.Wood, M.Flower, M.Mushroom, M.Moss, M.Algae, M.Vine, M.Seaweed, M.Cactus, M.Sap, M.Sugar, M.Caramel, M.Toffee, M.CandyFloss, M.Popcorn, M.Fruit, M.Pulp, M.Paper, M.Bamboo, M.Amber, M.Honeydew, M.Honey, M.Sawdust,
   // creatures

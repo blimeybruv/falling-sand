@@ -221,6 +221,10 @@ const VEIL_CHILL = 8;
 const VEIL_SETTLE = 5400;
 /** Of the sun's warmth, the share snow takes in (it reflects the rest: its albedo). */
 const SNOW_ABSORBS = 0.2;
+/** A bimetal strip this warm (or warmer) has bent shut: it carries a pulse. */
+const BIMETAL_CLOSES = 60;
+/** Conductors that pass a pulse only sometimes (see World.gateOpen). */
+const GATED = Uint8Array.from(MATERIALS, (d) => (d.id === M.SolarCell || d.id === M.Bimetal ? 1 : 0));
 /** The chance, each time the sun reaches it, that ash lying on snow melts the snow under it. */
 const DIRTY_SNOW = 0.02;
 /** The mineral sweep runs every MINERAL_EVERY frames over one of MINERAL_STRIPS strips of rows. */
@@ -231,6 +235,8 @@ const CRYSTAL_BED = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Basalt, M.Qua
 /** Rock that frost can split, and the chance water freezing against it does. */
 const WEDGES = Uint8Array.from(MATERIALS, (d) => ([M.Stone, M.Concrete, M.Brick, M.Basalt] as MaterialId[]).includes(d.id) ? 1 : 0);
 const WEDGE_CHANCE = 0.25;
+/** Chance that water freezing shut against glass bursts it. */
+const BURST_CHANCE = 0.3;
 /** Blasts at least this big set off avalanches, out to this many times their outer radius (at most AVALANCHE_MAX cells). */
 const AVALANCHE_FROM = 4;
 const AVALANCHE_REACH = 4;
@@ -756,6 +762,7 @@ export class World {
   /** Start an electric pulse in cell i if it conducts and isn't already charged. Returns true if it did. */
   electrify(i: number): boolean {
     if (!CONDUCTS[this.mat[i]] || this.charge[i] !== 0) return false;
+    if (this.mat[i] === M.Bimetal && this.temp[i] < BIMETAL_CLOSES) return false;
     this.charge[i] = CHARGE_ACTIVE;
     return true;
   }
@@ -1357,6 +1364,8 @@ export class World {
   frostWedge(x: number, y: number): void {
     let rock = 0;
     let pick = -1;
+    let glass = 0;
+    let pane = -1;
     for (let k = 0; k < 4; k++) {
       const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x;
       const ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
@@ -1364,9 +1373,20 @@ export class World {
       const n = ny * this.width + nx;
       const t = this.mat[n];
       if (t === EMPTY || KIND[t] === KIND_GAS) return;
+      if (t === M.Glass) {
+        glass++;
+        if (pane < 0 || this.rng.chance(1 / glass)) pane = n;
+        continue;
+      }
       if (!WEDGES[t]) continue;
       rock++;
       if (pick < 0 || this.rng.chance(1 / rock)) pick = n;
+    }
+    // Water freezing shut inside glass bursts it (a bottle left out in the frost).
+    if (glass > 0 && this.rng.chance(BURST_CHANCE)) {
+      this.transform(pane, M.Sand);
+      this.noise.cracks++;
+      return;
     }
     if (rock === 0 || !this.rng.chance(WEDGE_CHANCE)) return;
     this.transform(pick, M.Gravel);
@@ -1611,7 +1631,7 @@ export class World {
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const n = ny * w + nx;
           const t = mat[n];
-          if (CONDUCTS[t]) {
+          if (CONDUCTS[t] && (GATED[t] === 0 || this.gateOpen(i, n))) {
             // Electroplating: a current through salt water into iron, with copper in the bath,
             // carries the copper over onto the iron.
             if (t === M.Iron && mat[i] === M.SaltWater && this.rng.chance(PLATE_CHANCE)) this.plate(nx, ny);
@@ -1675,6 +1695,16 @@ export class World {
    * joined to n (breadth first, with the liquid-levelling queue as scratch). Returns how many cells
    * it charged.
    */
+  /**
+   * Whether a pulse may pass from conductor i into gated conductor n: not from N-type silicon into a
+   * solar cell (the junction is a diode), and not into a bimetal strip below BIMETAL_CLOSES.
+   */
+  private gateOpen(i: number, n: number): boolean {
+    const t = this.mat[n];
+    if (t === M.SolarCell) return this.mat[i] !== M.NSilicon;
+    return this.temp[n] >= BIMETAL_CLOSES;
+  }
+
   private superconduct(n: number): number {
     const { width: w, height: h, mat, charge, temp } = this;
     const queue = this.levelQueue;
@@ -1690,7 +1720,7 @@ export class World {
         const ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         const m = ny * w + nx;
-        if (charge[m] !== 0 || !CONDUCTS[mat[m]] || temp[m] >= SUPERCONDUCT_TEMP) continue;
+        if (charge[m] !== 0 || !CONDUCTS[mat[m]] || temp[m] >= SUPERCONDUCT_TEMP || (GATED[mat[m]] !== 0 && !this.gateOpen(j, m))) continue;
         charge[m] = CHARGE_PENDING;
         queue[tail++] = m;
       }

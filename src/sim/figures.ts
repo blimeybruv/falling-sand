@@ -9,7 +9,8 @@
  * well-fed figures together, with spare spirit nearby, make a third. So the spirit on the map bounds
  * how many can exist, and MAX_FIGURES caps them anyway.
  *
- * Bees guard their honey: a bee touching a figure near honey now and then stings it.
+ * Bees guard their honey: a bee touching a figure near honey now and then stings it (unless smoke calms
+ * it). Live wiring crackling close by sends a figure stepping away.
  *
  * What a figure does, roughly in order of urgency: flees fire, lava and acid; comes up for air;
  * eats when hungry (fruit, honey, mushrooms, sweets), walking to food it can see and digging through
@@ -483,6 +484,8 @@ const STING_CHANCE = 0.08;
 const HONEY_GUARDED = 8;
 /** What a sting takes from a figure's health. */
 const STING = 4;
+/** Smoke within this many cells of a bee (or of the figure's body) calms it. */
+const SMOKE_CALMS = 3;
 const HONEY = table([M.Honey]);
 
 /**
@@ -555,7 +558,15 @@ function feel(w: World, f: Figure, h: number): void {
   if (burnt) harm(w, f, 3);
   if (shocked) harm(w, f, 12);
   // Bees guard their honey: one touching a figure near honey now and then stings it.
-  if (bee >= 0 && w.rng.chance(STING_CHANCE) && nearest(w, f, HONEY_GUARDED, h + 4, 4, HONEY, false) >= 0) sting(w, f, bee);
+  // Smoke drifting round the bee (or the figure) calms it, as a beekeeper's smoker does, so it won't sting.
+  if (
+    bee >= 0 &&
+    w.rng.chance(STING_CHANCE) &&
+    nearest(w, f, HONEY_GUARDED, h + 4, 4, HONEY, false) >= 0 &&
+    !w.near(bee % w.width, (bee - (bee % w.width)) / w.width, SMOKE_CALMS, M.Smoke) &&
+    !w.near(f.x, f.y - (h >> 1), SMOKE_CALMS + (h >> 1), M.Smoke)
+  )
+    sting(w, f, bee);
   const t = temp[Math.max(0, f.y - (h >> 1)) * width + f.x];
   if (t > 70) harm(w, f, (t - 70) * 0.02);
   else if (t < -15) harm(w, f, 0.05);
@@ -711,6 +722,14 @@ function think(w: World, f: Figure, h: number): void {
     const dx = (danger % w.width) - f.x;
     f.dir = dx > 0 ? -1 : dx < 0 ? 1 : f.dir || 1;
     f.flee = 40;
+    return;
+  }
+  // Live wiring crackling close by: it steps away rather than walk into a shock.
+  const spark = sparking(w, f, h);
+  if (spark >= 0) {
+    const dx = (spark % w.width) - f.x;
+    f.dir = dx > 0 ? -1 : dx < 0 ? 1 : f.dir || 1;
+    f.flee = SPARK_FLEE;
     return;
   }
   if (f.flee > 0) return;
@@ -1229,6 +1248,29 @@ function nearest(w: World, f: Figure, across: number, up: number, down: number, 
       const i = y * width + x;
       if (!table[w.mat[i]] && !(burning && w.burn[i] > 0)) continue;
       const d = Math.abs(x - f.x) + Math.abs(y - f.y) * 0.5;
+      if (d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    }
+  }
+  return best;
+}
+
+/** How far either side a figure notices a live pulse (or a spark), and how long it keeps away. */
+const SPARK_SEEN = 4;
+const SPARK_FLEE = 24;
+
+/** The nearest cell carrying a pulse (or cooling from one), or a spark, close to the figure; -1 if none. */
+function sparking(w: World, f: Figure, h: number): number {
+  const { width } = w;
+  let best = -1;
+  let bestD = Infinity;
+  for (let y = Math.max(0, f.y - h - 1); y <= Math.min(w.height - 1, f.y + 1); y++) {
+    for (let x = Math.max(0, f.x - SPARK_SEEN); x <= Math.min(width - 1, f.x + SPARK_SEEN); x++) {
+      const i = y * width + x;
+      if (w.charge[i] === 0 && w.mat[i] !== M.Spark) continue;
+      const d = Math.abs(x - f.x);
       if (d < bestD) {
         best = i;
         bestD = d;

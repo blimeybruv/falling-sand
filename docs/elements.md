@@ -498,16 +498,20 @@ the world, and nothing living feels it.
 | ✅ | Heating element | electricity + heat | A resistance coil that heats hard while powered, up to a red glow: an electric kiln, a kettle | Graphite touching steel | T |
 | ✅ | Leyden jar | electricity + storage + lightning | Stores pulses and, when full, throws them all as an arc across a gap to the nearest conductor (a spark gap) | Tin touching glass (a jar lined with foil, as the first ones were) | F |
 | ✅ | Superconductor | cold + electricity | Metal colder than −40° carries a pulse across the whole cold stretch at once, and isn't warmed by it | (behaviour) | T |
-| | Diode | electricity + direction | A cell that passes pulses one way only, so circuits can have gates | Silicon? (quartz in a current) | F |
+| ✅ | Diode | electricity + direction | A cell that passes pulses one way only, so circuits can have gates | Silicon? (quartz in a current) | F |
 | | Logic gates / transistor | electricity + switching | A cell that passes a pulse only while a second input is live: AND, NOT, memory, clocks | | S |
 | ✅ | Delay coil | electricity + time | Holds a pulse for a while before passing it on: timers | Copper touching glass fibre | T |
 | ✅ | Motor / conveyor | electricity + movement | A powered belt that carries what lies on it sideways | Rubber touching steel | F |
 | ✅ | Pump | electricity + liquids + pressure | Powered, it pushes liquid upwards through it | Rubber touching bronze | F |
 | ✅ | Electroplating | electricity + chemistry | Copper dissolved by a current in salt water coats iron | (behaviour) | F |
-| | Magnetic levitation | magnetism + weight | Iron filings over a strong magnet hover a few cells above it instead of sticking | | F |
+| ✗ | Magnetic levitation | magnetism + weight | Iron filings over a strong magnet hover a few cells above it instead of sticking | | F |
 | ✅ | Induction heating | magnetism + electricity + heat | A powered coil heats iron and steel near it without touching | A magnet carrying a pulse while touching copper | F |
 | ✅ | Static electricity | wind + dust + lightning | Ash and dust blown about build charge that sparks: volcanic lightning in an ash cloud | (behaviour) | F |
-| | Compass and magnetic north | magnetism | Iron filings and needles line up north–south when nothing stronger pulls them | | T |
+| ✗ | Compass and magnetic north | magnetism | Iron filings and needles line up north–south when nothing stronger pulls them | | T |
+
+**Not planned (3 Dec)**: magnetic levitation (iron is pulled to a magnet, never held off it: real
+levitation needs a superconductor or a diamagnetic material such as graphite, and every magnet here
+is fixed in place) and the compass (a side view has no north and south to line up with).
 
 **Electric shock** kills earthworms, termites, ants, snails, bees, fireflies, glow worms and the
 birds and bats, into a pinch of ash; fish are only stunned. An eel is insulated against it.
@@ -635,6 +639,33 @@ running); ice fishing (a hungry figure on ice with a fish within 10 rows below c
 clearing snow and ice a cell at a time, then catches one at 15% each time it thinks); snow play
 (standing on snow, an idle figure scoops it up and packs it into a snowman four cells tall, and
 starts another only where it can't see a finished one).
+
+## Interplay ideas, round 14: sensing and switching (brainstormed 3 Dec, afternoon)
+
+Round 10's note still holds in part: few things react to the world on their own. This round adds
+parts that switch with the world (heat, direction) and a few more meetings of the seasons, figures
+and creatures.
+
+| | Idea | Mechanics that meet | What it does | Discovered by | Effort |
+|---|---|---|---|---|---|
+| ✅ | Diode | electricity + silicon + doping | N-type silicon: a pulse passes from a solar cell (p-type silicon) into it, never back, so a solar cell beside N-type silicon in a wire is a one-way valve | Solar cell touching saltpetre (the nitrate's nitrogen worked into the silicon) | F |
+| ✅ | Thermostat | electricity + heat | A bimetal strip: it carries a pulse only while hot (60° or more), so with a bell and a battery it's a fire alarm; with a heating element, a thermostat | Bronze bonded to iron in the heat | T |
+| ✅ | Bursting bottles | frost + glass + water | Water freezing shut in glass (glass on both sides) cracks it: a forgotten bottle bursts in the cold | (behaviour) | T |
+| ✅ | Thawing permafrost | seasons + permafrost + gas | Permafrost thawing now and then gives off swamp gas that was locked in it | (behaviour) | T |
+| ✅ | Shy of sparks | figures + electricity | A figure keeps clear of wires carrying a pulse, as of fire | (behaviour) | T |
+| ✅ | Smoke calms bees | smoke + bees + figures | Bees with smoke near them don't sting: a figure raiding honey in the smoke goes unharmed | (behaviour) | T |
+
+**Built 3 Dec, afternoon (all six)**: the diode (N-type silicon, made where a solar cell touches
+saltpetre, conducts like any wire, but a pulse never passes from it back into a solar cell, so the
+pair spliced into a wire lets pulses through one way only; the solar cell now conducts too, which
+also answers round 7's diode idea); the thermostat (a bimetal strip, bronze bonded to iron at 300° or
+more, carries pulses only at 60° or hotter, and a cold one can't be pulsed at all); bursting bottles
+(water freezing with glass beside it and no open air bursts the glass into sand three times in ten,
+before frost wedging gets a look in); thawing permafrost (12% of thawing cells give off swamp gas
+instead of mud); shy of sparks (a figure with a charged cell or a spark within 4 cells either side,
+from its feet to above its head, steps away for 24 frames: it backs off a live post without being
+shocked); smoke calms bees (no sting with smoke within 3 cells of the bee, or about the figure's
+body).
 
 ## Explosions, bigger and better (design note, 28 Nov)
 

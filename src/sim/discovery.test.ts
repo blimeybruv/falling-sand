@@ -851,6 +851,16 @@ describe('every recipe works in the simulation', () => {
       fillRect(w, 10, 20, 10, 1, M.Bronze);
       fillRect(w, 10, 21, 10, 1, M.Magnet);
     }],
+    ['n-type silicon: a solar cell touching saltpetre', M.NSilicon, 1500, (w) => {
+      fillRect(w, 10, 38, 10, 2, M.Stone);
+      fillRect(w, 10, 37, 10, 1, M.SolarCell);
+      fillRect(w, 10, 36, 10, 1, M.Saltpetre);
+    }],
+    ['bimetal strip: bronze touching iron, over lava', M.Bimetal, 1500, (w) => {
+      fillRect(w, 0, 34, 40, 6, M.Lava);
+      fillRect(w, 0, 33, 40, 1, M.Iron);
+      fillRect(w, 0, 32, 40, 1, M.Bronze);
+    }],
     ['pressure plate: tin touching steel', M.PressurePlate, 1500, (w) => {
       fillRect(w, 10, 20, 10, 1, M.Tin);
       fillRect(w, 10, 21, 10, 1, M.Steel);
@@ -886,6 +896,14 @@ describe('every recipe works in the simulation', () => {
       expect(w.created[target]).toBeGreaterThan(0);
     });
   }
+
+  it('bronze touching iron at room temperature never bonds into a bimetal strip', () => {
+    const w = new World(40, 40, 7);
+    fillRect(w, 0, 33, 40, 1, M.Iron);
+    fillRect(w, 0, 32, 40, 1, M.Bronze);
+    run(w, 1500);
+    expect(w.created[M.Bimetal]).toBe(0);
+  });
 
   it('a tree has a wooden trunk and leaves', () => {
     const w = new World(40, 50, 8);

@@ -100,7 +100,7 @@ debris start fresh when a scene loads.
 | | Compost | Rots down into loam | Mushroom in grass or leaves |
 | 3 | Stone | Static and very hard: acid can't touch it and only strong blasts (nitroglycerin, dynamite) fracture it, opening fissures; frost in its cracks slowly splits it into gravel; burning thermite melts it; conducts heat well | Starter |
 | B | Brick | Static; insulates, never burns, and acid can't eat it | Fire clay in a kiln |
-| Q | Glass | Static; acid can't eat it. It holds the warmth in on a clear night: what's under a glass roof doesn't frost (a greenhouse). Sand or gravel dropped on it from a height, or hail, smashes it into sand (and hail knocks leaves off trees) | Melt sand with lava or a charcoal fire |
+| Q | Glass | Static; acid can't eat it. It holds the warmth in on a clear night: what's under a glass roof doesn't frost (a greenhouse). Water freezing shut against it bursts it (a bottle left out in the frost). Sand or gravel dropped on it from a height, or hail, smashes it into sand (and hail knocks leaves off trees) | Melt sand with lava or a charcoal fire |
 | N | Obsidian | Black volcanic glass; only a combined charge of high explosive can fracture it | Lava meets ice |
 | I | Ice | Static and cold; melts near heat, slowly freezes neighbouring water. Steam reaching the top of the sky now and then freezes into a crystal, which falls and melts where it lands (unless the ground is frozen) | Steam reaching the top |
 | | Icicle | Grows downward where water drips past ice; melts when warm | Water dripping past ice |
@@ -147,7 +147,7 @@ debris start fresh when a scene loads.
 | | Slaked lime | Thick white paste | Quicklime meets water |
 | | Mortar | Sets into stone | Slaked lime meets sand |
 | | Frost | Thin white coat; melts when warm | Steam meets dry ice, or fog on ground frozen by a clear night |
-| | Permafrost | Frozen ground; thaws into mud | Earth touching ice |
+| | Permafrost | Frozen ground; thaws into mud, letting out bubbles of swamp gas | Earth touching ice |
 | | Graphite | Conducts electricity | Lightning through charcoal |
 | | Fulgurite | Glassy tubes of fused sand where lightning struck | Lightning striking sand |
 | | Diamond | Sparkling, indestructible | Graphite past 1600° |
@@ -210,7 +210,7 @@ debris start fresh when a scene loads.
 | | Ball lightning | A glowing orb of charge drifting erratically for a few seconds, sparking metal and lighting what it touches; vanishes with a pop, or at once in water | Lightning through ozone |
 | | Red sprite | Eerie red jellyfish of light flashing high above a storm | Lightning from a thick cloud with open sky above |
 | | Battery | Sends pulses of electricity into touching metal or salt water | Iron and charcoal in salt water |
-| | Solar cell | Silicon: sends pulses into touching metal while the sun shines on it (works under glass, not in shade) | Lightning through quartz touching graphite |
+| | Solar cell | Silicon: sends pulses into touching metal while the sun shines on it (works under glass, not in shade), and carries pulses like a wire | Lightning through quartz touching graphite |
 | | Dynamo | A magnet in a copper coil: sends pulses into touching metal while the wind turns it (out in the open) or water pours onto it | A magnet touching copper, out in the wind |
 | | Accumulator | A rechargeable battery: stores the pulses fed into it (from a solar cell, say) and pays them out once the supply stops, so a circuit runs on after dark | Pulses from a solar cell or another battery arriving at a battery |
 | | Thermocouple | Copper fused to iron: sends pulses while one side is far hotter than another, so a fire can power a circuit | Molten copper setting against iron |
@@ -218,6 +218,8 @@ debris start fresh when a scene loads.
 | | Heating element | A carbon-steel resistance coil: while powered it heats to a red glow (600–700° in open air), boiling a pot of water over it or firing a kiln | Graphite carrying a pulse against steel |
 | | Electric bell | Rings each time a pulse reaches it; with a pressure plate, a burglar alarm | Bronze touching a magnet |
 | | Pressure plate | Pulses the wire it touches when anything lands on it, or a figure steps on it (once per arrival): wire one to a bell for a doorbell | Tin touching steel |
+| | N-type silicon | Doped silicon that conducts, but a pulse never passes from it into a solar cell: splice a solar cell and N-type silicon into a wire for a diode, letting pulses through one way only | A solar cell touching saltpetre |
+| | Bimetal strip | A thermostat switch: carries pulses only while hot (60° or more). Wire a battery through one to a bell for a fire alarm | Bronze touching iron at 300° or more |
 | | Delay coil | Catches a pulse, holds it for most of a second (glowing), then passes it on, never back the way it came: a timer. Coils side by side hold it longer | Copper touching glass fibre |
 | | Conveyor | A belt that, while powered, carries sand, water or a figure along in the direction the pulse ran | Rubber touching steel |
 | | Pump | While powered, draws liquid from just below and pushes it out of the top of its column: stack pumps into a pipe to lift water uphill | Rubber touching bronze |
@@ -311,7 +313,7 @@ mushrooms and sweets, and starves without them; it runs from fire, lava and acid
 fuse on dynamite, nitroglycerin or gunpowder it can see (arms up in alarm), and a blast it hears
 from out of reach makes it jump and run the other way; a wall between it and a blast shelters it. It's hurt by
 hard falls, burns, shocks, blasts and bitter cold. Bees guard their honey: near it, a bee touching
-a figure now and then stings it, which smarts and gives off a wisp of violet loosh, and the bee dies of it. To reach food it digs through soft ground and
+a figure now and then stings it, which smarts and gives off a wisp of violet loosh, and the bee dies of it. Smoke calms them, as a beekeeper's smoker does: a figure in smoke isn't stung. It keeps clear of live wiring crackling close by. To reach food it digs through soft ground and
 piles what it dug into steps; it plants seeds from the fruit it eats in soil near water. Caught in
 rain, snow or hail it heads for the nearest cover (an overhang, a roof, a tree's crown) and waits
 there until the weather passes; standing high in the open in a storm, it may draw the lightning,

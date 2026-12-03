@@ -3992,3 +3992,80 @@ describe('round 13: ash, glass and the seasons', () => {
     expect(fires(20)).toBe(0);
   }, 20000);
 });
+
+describe('round 14: diodes, thermostats, bottles and permafrost', () => {
+  /** Whether a battery's pulses reach the far end of a copper wire with `parts` spliced into it. */
+  const reachesEnd = (parts: MaterialId[], heat?: number) => {
+    const w = new World(30, 10, 5);
+    w.set(1, 5, M.Battery);
+    fillRect(w, 2, 5, 4, 1, M.Copper);
+    parts.forEach((m, k) => w.set(6 + k, 5, m));
+    const end = 6 + parts.length + 4;
+    fillRect(w, 6 + parts.length, 5, 5, 1, M.Copper);
+    let reached = 0;
+    for (let k = 0; k < 400; k++) {
+      if (heat !== undefined) parts.forEach((_, j) => (w.temp[w.idx(6 + j, 5)] = heat));
+      w.step();
+      if (w.charge[w.idx(end, 5)] === CHARGE_ACTIVE) reached++;
+    }
+    return reached;
+  };
+
+  it('a solar cell joined to n-type silicon is a diode: pulses pass one way only', () => {
+    expect(reachesEnd([M.SolarCell, M.NSilicon])).toBeGreaterThan(3);
+    expect(reachesEnd([M.NSilicon, M.SolarCell])).toBe(0);
+    // Each half conducts on its own.
+    expect(reachesEnd([M.NSilicon, M.NSilicon])).toBeGreaterThan(3);
+    expect(reachesEnd([M.SolarCell, M.SolarCell])).toBeGreaterThan(3);
+  });
+
+  it('a bimetal strip breaks the circuit when cold and closes it when hot', () => {
+    expect(reachesEnd([M.Bimetal])).toBe(0);
+    expect(reachesEnd([M.Bimetal], 20)).toBe(0);
+    expect(reachesEnd([M.Bimetal], 100)).toBeGreaterThan(3);
+    const w = new World(10, 10, 1);
+    w.set(5, 5, M.Bimetal);
+    w.electrify(w.idx(5, 5));
+    expect(w.charge[w.idx(5, 5)]).toBe(0);
+  });
+
+  it('water freezing shut inside glass bursts it; ice at an open surface leaves the glass whole', () => {
+    const bottle = new World(20, 20, 31);
+    fillRect(bottle, 8, 9, 3, 3, M.Glass);
+    bottle.set(9, 10, M.Ice);
+    for (let k = 0; k < 50; k++) bottle.frostWedge(9, 10);
+    expect(bottle.count(M.Sand)).toBeGreaterThan(0);
+    expect(bottle.noise.cracks).toBeGreaterThan(0);
+    const open = new World(20, 20, 32);
+    open.set(10, 10, M.Glass);
+    for (let k = 0; k < 200; k++) open.frostWedge(9, 10);
+    expect(open.get(10, 10)).toBe(M.Glass);
+  });
+
+  it('a bottle of water left out on a freezing night bursts', () => {
+    const w = new World(20, 20, 33);
+    w.ambient = -15;
+    w.sun = -1;
+    fillRect(w, 0, 19, 20, 1, M.Stone);
+    // A glass jar, open at the top, full of water.
+    fillRect(w, 7, 12, 1, 7, M.Glass);
+    fillRect(w, 13, 12, 1, 7, M.Glass);
+    fillRect(w, 7, 18, 7, 1, M.Glass);
+    fillRect(w, 8, 12, 5, 6, M.Water);
+    for (let k = 0; k < 3000 && w.created[M.Sand] === 0; k++) {
+      for (let i = 0; i < w.size; i++) if (w.mat[i] !== M.Empty) w.temp[i] = Math.min(w.temp[i], -15);
+      w.step();
+    }
+    expect(w.created[M.Sand]).toBeGreaterThan(0);
+  });
+
+  it('thawing permafrost turns to mud and lets out swamp gas', () => {
+    const w = new World(30, 20, 34);
+    fillRect(w, 0, 19, 30, 1, M.Stone);
+    fillRect(w, 0, 12, 30, 7, M.Permafrost);
+    run(w, 1500);
+    expect(w.count(M.Permafrost)).toBe(0);
+    expect(w.created[M.SwampGas]).toBeGreaterThan(5);
+    expect(w.created[M.Mud]).toBeGreaterThan(w.created[M.SwampGas] * 3);
+  });
+});

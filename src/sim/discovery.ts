@@ -238,6 +238,8 @@ export const RECIPES: Readonly<Partial<Record<MaterialId, Recipe>>> = {
   [M.Pump]: { hint: 'An impeller needs a seal to push water uphill.', recipe: 'Rubber touching bronze.' },
   [M.InductionCoil]: { hint: 'Run a current through a magnet that\'s wound with wire.', recipe: 'A magnet carrying a pulse while touching copper.' },
   [M.Bell]: { hint: 'A gong needs a striker, and something to pull it.', recipe: 'Bronze touching a magnet.' },
+  [M.NSilicon]: { hint: 'Work a little nitrogen from a nitrate into silicon.', recipe: 'A solar cell touching saltpetre.' },
+  [M.Bimetal]: { hint: 'Bond two metals that swell differently, in the heat.', recipe: 'Bronze touching iron at 300° or more.' },
   [M.PressurePlate]: { hint: 'Two metals sprung against each other close a circuit when pressed.', recipe: 'Tin touching steel.' },
   [M.HeatingElement]: { hint: 'Like a heat lamp, but with no glass: carbon, a current, and a stronger metal.', recipe: 'Graphite carrying a pulse while touching steel.' },
   [M.LeydenJar]: { hint: 'The first way to bottle electricity: a jar, lined with foil.', recipe: 'Tin touching glass.' },

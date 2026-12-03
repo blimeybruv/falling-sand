@@ -12,7 +12,7 @@ function ground(width = 60, height = 40, seed = 1): World {
   return w;
 }
 
-/** Spirit held by figures plus spirit on the grid. */
+/** Run the world for some frames. */
 function run(w: World, frames: number): void {
   for (let f = 0; f < frames; f++) w.step();
 }
@@ -676,5 +676,49 @@ describe('figures: trees', () => {
     run(w, 200);
     expect(f.airborne).toBe(false);
     expect(f.y).toBe(29);
+  });
+});
+
+describe('figures: round 14', () => {
+  it('a figure walking up to live wiring steps away before it gets a shock; a dead wire scares nobody', () => {
+    const approach = (live: boolean) => {
+      const w = ground(60, 30, 41);
+      // A copper post standing up from the ground, with a battery at its foot when live.
+      fillRect(w, 30, 22, 1, 7, M.Copper);
+      if (live) w.set(31, 28, M.Battery);
+      const f = grown(w, 24, 28);
+      f.dir = 1;
+      let fled = 0;
+      for (let k = 0; k < 240; k++) {
+        w.step();
+        if (f.flee > 0) fled++;
+      }
+      return { fled, health: f.health };
+    };
+    const live = approach(true);
+    expect(live.fled).toBeGreaterThan(0);
+    expect(live.health).toBe(100);
+    expect(approach(false).fled).toBe(0);
+  });
+
+  it('smoke round a bee calms it, so it does not sting even near honey', () => {
+    const w = ground(40, 30, 21);
+    const f = grown(w, 20, 28);
+    fillRect(w, 25, 27, 3, 2, M.Honey);
+    for (let k = 0; k < 360; k++) {
+      for (let i = 0; i < w.size; i++) {
+        if (w.mat[i] !== M.Bee) continue;
+        const bx = i % w.width;
+        const by = (i - bx) / w.width;
+        if (Math.abs(bx - 20) > 2 || by < 19 || by > 28) w.setCell(i, M.Empty);
+      }
+      if (w.count(M.Bee) === 0) w.set(21, 23, M.Bee);
+      // A smoker puffing beside the figure's head.
+      for (const [x, y] of [[18, 22], [23, 22], [18, 24], [23, 24]]) if (w.get(x, y) === M.Empty) w.set(x, y, M.Smoke);
+      f.x = 20;
+      w.step();
+    }
+    expect(w.figureStings).toBe(0);
+    expect(f.health).toBe(100);
   });
 });

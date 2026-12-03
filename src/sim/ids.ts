@@ -214,6 +214,8 @@ export const M = {
   AutumnLeaf: 206,
   FallenLeaf: 207,
   Bud: 208,
+  NSilicon: 209,
+  Bimetal: 210,
 } as const;
 
 export type MaterialId = (typeof M)[keyof typeof M];
