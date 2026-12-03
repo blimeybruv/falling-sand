@@ -43,7 +43,9 @@ src/main.ts  creates World + Renderer + UI and runs the requestAnimationFrame lo
   turn, warming the first cell that isn't `transparent` and applying its `sunlit` change; when
   `sun` is below 0 it's a clear night, which instead chills that cell and applies its `night`
   change), then, with structural collapse on, relaxes support and checks weight (`updateSupport`, `updateLoad`),
-  then every third frame levels connected bodies of liquid (`levelLiquids`), then updates cells. With `dayLength` set, `sun` follows the time of day (`sunAt`); with
+  then every third frame levels connected bodies of liquid (`levelLiquids`), then updates cells. Ash flying off the
+  top of the grid joins `world.veil` (a volcanic winter: it dims the sun and takes `chill` degrees off `ambient`,
+  settling back as ash; use `resetAmbient()` rather than setting `ambient` to room temperature). With `dayLength` set, `sun` follows the time of day (`sunAt`); with
   `gusty` set, `wind` follows `gustAt`. Start a pulse with `world.electrify(i)`. Use `transform(i, m)`
   instead of `setCell` for phase changes (melting, boiling), so the cell keeps its temperature (unless
   the new material has a `startTemp`, which it takes instead). Burning cells don't melt until they stop.

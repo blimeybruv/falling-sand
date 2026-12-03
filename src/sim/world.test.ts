@@ -3814,3 +3814,99 @@ describe('cacti', () => {
     expect(w.get(31, 42)).not.toBe(M.Cactus);
   });
 });
+
+describe('mushroom rings', () => {
+  /** Loam ground with mushrooms on it, out of the sun, at a given time of year; mushrooms that came up away from where they started. */
+  const ring = (phase: number): number => {
+    const w = new World(90, 30, 7);
+    for (let y = 24; y < 30; y++) for (let x = 0; x < 90; x++) w.set(x, y, M.Loam);
+    const starts = [10, 30, 50, 70];
+    for (const x of starts) w.set(x, 23, M.Mushroom);
+    w.yearLength = 100000;
+    w.yearClock = Math.round(phase * w.yearLength);
+    let away = 0;
+    for (let f = 0; f < 4000; f++) {
+      w.step();
+      if (f % 50 === 0) {
+        for (let x = 0; x < 90; x++) {
+          if (starts.some((s) => Math.abs(s - x) < 2)) continue;
+          for (let y = 18; y < 24; y++) if (w.get(x, y) === M.Mushroom) away++;
+        }
+      }
+    }
+    return away;
+  };
+
+  it('in autumn, mushrooms on damp ground come up again a little way off', () => {
+    expect(ring(0.55)).toBeGreaterThan(0);
+  });
+
+  it('in spring they do not', () => {
+    expect(ring(0.1)).toBe(0);
+  });
+});
+
+describe('volcanic winter', () => {
+  it('ash thrown up off the top of the sky joins a veil up there', () => {
+    const w = new World(40, 60, 3);
+    for (let x = 10; x < 30; x++) {
+      w.set(x, 50, M.Ash);
+      w.launch(w.idx(x, 50), 0, -15);
+    }
+    run(w, 30);
+    expect(w.veil).toBeGreaterThan(15);
+    expect(w.count(M.Ash)).toBeLessThan(5);
+  });
+
+  it('a thick veil chills the air and dims the sun', () => {
+    const w = new World(40, 30, 3);
+    w.veil = 200;
+    w.step();
+    expect(w.chill).toBe(8);
+    expect(w.ambient).toBe(AMBIENT_TEMP - 8);
+    // With the seasons on, it comes off the season's own warmth.
+    const s = new World(40, 30, 3);
+    s.yearLength = 60000;
+    s.yearClock = Math.round(0.375 * s.yearLength);
+    s.veil = 200;
+    s.step();
+    expect(s.ambient).toBe(seasonAt(0.375) - 8);
+    // In the sun, a stone surface under the veil stays cooler.
+    const surface = (veil: number): number => {
+      const v = new World(40, 30, 3);
+      for (let y = 25; y < 30; y++) for (let x = 0; x < 40; x++) v.set(x, y, M.Stone);
+      v.sun = 1;
+      v.veil = veil;
+      run(v, 600);
+      return v.temp[v.idx(20, 25)];
+    };
+    expect(surface(200)).toBeLessThan(surface(0) - 8);
+    // Clearing the world clears the sky.
+    w.clear();
+    expect(w.veil).toBe(0);
+    expect(w.ambient).toBe(AMBIENT_TEMP);
+  });
+
+  it('the veil settles out over a while as a slow fall of ash, and the air warms again', () => {
+    const w = new World(60, 30, 3);
+    for (let x = 0; x < 60; x++) w.set(x, 29, M.Stone);
+    w.veil = 200;
+    run(w, 6000);
+    expect(w.veil).toBeLessThan(110);
+    expect(w.veil).toBeGreaterThan(30);
+    expect(w.count(M.Ash)).toBeGreaterThan(60);
+    expect(w.chill).toBeLessThan(5);
+    run(w, 30000);
+    expect(w.veil).toBeLessThan(3);
+    expect(w.chill).toBe(0);
+    expect(w.ambient).toBe(AMBIENT_TEMP);
+  });
+
+  it('an erupting volcanic vent flings ash high enough to veil the sky', () => {
+    const w = new World(60, 100, 5);
+    for (let y = 90; y < 100; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Stone);
+    w.set(30, 89, M.VolcanicVent);
+    run(w, 4000);
+    expect(w.veil).toBeGreaterThan(10);
+  });
+});

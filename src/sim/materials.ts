@@ -336,7 +336,8 @@ export interface MaterialDef {
    */
   emits?: {
     what: MaterialId;
-    sometimes?: { what: MaterialId; chance: number };
+    /** Now and then it releases this instead, thrown at its own `launch` speed if given (an eruption's ash, flung high). */
+    sometimes?: { what: MaterialId; chance: number; launch?: number };
     every: number;
     burst: readonly [number, number];
     reservoir: number;
@@ -1932,8 +1933,10 @@ const defs: Record<MaterialId, Def> = {
     glow: true,
     heat: { temp: 1100, rate: 0.1 },
     update: vent,
-    emits: { what: M.Lava, every: 300, burst: [15, 30], reservoir: 700, spent: M.Basalt, launch: 3 },
-    description: 'Lava under pressure breaking through the rock: it erupts in bursts, then cools to basalt when spent.',
+    // Its bursts fling ash high into the sky: enough of it, off the top, and the veil it makes
+    // dims the sun and chills the air for a while (a volcanic winter).
+    emits: { what: M.Lava, sometimes: { what: M.Ash, chance: 0.25, launch: 15 }, every: 300, burst: [15, 30], reservoir: 700, spent: M.Basalt, launch: 3 },
+    description: 'Lava under pressure breaking through the rock: it erupts in bursts, flinging ash high into the sky, then cools to basalt when spent.',
   },
   [M.Sinkhole]: {
     ...base,

@@ -33,7 +33,7 @@ import {
   type Reaction,
 } from './materials';
 import { Rng } from './rng';
-import { eraseFigures, figureAt, updateFigures, type Figure } from './figures';
+import { eraseFigures, exposedFigure, figureAt, updateFigures, type Figure } from './figures';
 
 /** Number of colour variations per material. */
 export const SHADES = 16;
@@ -210,6 +210,15 @@ const FRACTURE_RADIUS = 8;
 const FRACTURE_AT = Uint8Array.from(MATERIALS, (d) => (d.id === M.Concrete || d.id === M.Obsidian ? MAX_BLAST_RADIUS + 1 : FRACTURE_RADIUS));
 /** Unbreakable-to-ordinary-blasts rock (stone, concrete, obsidian): it fractures instead. */
 const ROCK = Uint8Array.from(MATERIALS, (d) => (d.indestructible && (d.toughness ?? 0) > 0 ? 1 : 0));
+/**
+ * Volcanic winter: ash grains thrown up off the top of the grid join a veil high in the sky. At
+ * VEIL_FULL grains it's at its thickest, dimming the sun by VEIL_DIMS and chilling the air by
+ * VEIL_CHILL degrees; each grain stays up about VEIL_SETTLE frames, then falls back as ash.
+ */
+const VEIL_FULL = 200;
+const VEIL_DIMS = 0.7;
+const VEIL_CHILL = 8;
+const VEIL_SETTLE = 5400;
 /** The mineral sweep runs every MINERAL_EVERY frames over one of MINERAL_STRIPS strips of rows. */
 const MINERAL_EVERY = 16;
 const MINERAL_STRIPS = 16;
@@ -388,6 +397,22 @@ export class World {
    */
   yearLength = 0;
   yearClock = 0;
+  /**
+   * Volcanic ash thrown high into the sky (off the top of the grid), counted in grains: a veil
+   * spread across the stratosphere. It dims the sun and chills the air (a volcanic winter) for a
+   * while, settling out a grain at a time as a slow fall of ash.
+   */
+  veil = 0;
+  /** Whole degrees the veil is taking off `ambient` now. */
+  chill = 0;
+  /** How thick the veil is, 0..1. */
+  get haze(): number {
+    return Math.min(1, this.veil / VEIL_FULL);
+  }
+  /** Set `ambient` back to the plain air's temperature (seasons off), less the veil's chill. */
+  resetAmbient(): void {
+    if (this.yearLength === 0) this.ambient = AMBIENT_TEMP - this.chill;
+  }
   /** Gusty wind: while set, step() varies `wind` smoothly, in strength and now and then in direction. */
   gusty = false;
   /**
@@ -587,7 +612,8 @@ export class World {
     this.gatesFound = this.gatesNextCount = 0;
     this.figures.length = 0;
     this.flash = 0;
-    if (this.yearLength === 0) this.ambient = AMBIENT_TEMP;
+    this.veil = this.chill = 0;
+    this.resetAmbient();
     this.temp.fill(AMBIENT_TEMP);
     this.tempBack.fill(AMBIENT_TEMP);
     this.stamp.fill(0);
@@ -728,6 +754,14 @@ export class World {
     if (!CONDUCTS[this.mat[i]] || this.charge[i] !== 0) return false;
     this.charge[i] = CHARGE_ACTIVE;
     return true;
+  }
+
+  /**
+   * For a lightning bolt coming down from (x, y): the column of a figure within `reach` either side
+   * standing exposed and higher than anything around it, which draws the strike (now and then), or -1.
+   */
+  figureInTheOpen(x: number, y: number, reach: number): number {
+    return this.figures.length > 0 ? exposedFigure(this, x, y, reach) : -1;
   }
 
   /** Whether cell i is carrying a live pulse this frame (a figure touching it gets a shock). */
@@ -1022,8 +1056,9 @@ export class World {
     this.updateElectricity();
     if (this.yearLength > 0) {
       const phase = (this.yearClock++ % this.yearLength) / this.yearLength;
-      this.ambient = seasonAt(phase);
+      this.ambient = seasonAt(phase) - this.chill;
     }
+    if (this.veil > 0 || this.chill !== 0) this.settleVeil();
     if (this.dayLength > 0) {
       const s = sunAt(this.dayClock++, this.dayLength);
       // Winter days are dim; summer's sun is full.
@@ -1092,6 +1127,23 @@ export class World {
   }
 
   /**
+   * The veil of high ash settles out, a grain at a time, falling back as ash from the top of the sky
+   * (lost if something blocks it there), and chills the air in proportion to what's left.
+   */
+  private settleVeil(): void {
+    if (this.veil > 0 && this.rng.chance(Math.min(1, this.veil / VEIL_SETTLE))) {
+      this.veil--;
+      const x = this.rng.int(0, this.width - 1);
+      if (this.mat[x] === M.Empty) this.setCell(x, M.Ash);
+    }
+    const chill = Math.round(VEIL_CHILL * this.haze);
+    if (chill !== this.chill) {
+      this.ambient += this.chill - chill;
+      this.chill = chill;
+    }
+  }
+
+  /**
    * Sunlight: every 4th column each frame (taking turns), light travels down from the top through
    * anything transparent and stops at the first cell that isn't. That cell warms towards a hot
    * summer surface temperature (never cooling something already hotter), and may change in the sun.
@@ -1104,7 +1156,8 @@ export class World {
   private updateSunlight(): void {
     const { width: w, height: h, mat } = this;
     const t = this.temp;
-    const sun = this.sun;
+    // A veil of volcanic ash high in the sky dims the day.
+    const sun = this.sun > 0 && this.veil > 0 ? this.sun * (1 - VEIL_DIMS * this.haze) : this.sun;
     const night = sun < 0;
     const strength = night ? -sun : sun;
     const amb = this.ambient;
@@ -1984,6 +2037,12 @@ export class World {
       const nx = x + Math.round((mx * s) / steps);
       const ny = y + Math.round((my * s) / steps);
       if (!this.inBounds(nx, ny)) {
+        // Ash thrown up off the top of the sky joins the veil up there.
+        if (ny < 0 && this.mat[ci] === M.Ash) {
+          this.setCell(ci, M.Empty);
+          this.veil++;
+          return true;
+        }
         if (this.openEdges) {
           // Flown off the grid through an open edge: gone.
           this.setCell(ci, M.Empty);

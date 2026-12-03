@@ -544,7 +544,7 @@ with what was already there.
 | ✅ | Thin ice gives way | figures + frost + water | A grown figure standing on thin ice now and then breaks through into the cold water | (behaviour) | T |
 | ✅ | Hibernation | seasons + creatures + caves | Bats and bees go quiet in winter (bees live on their honey; with none, they die) | | F |
 | ✅ | Warmth seeking | figures + seasons + fire | In bitter cold, figures huddle by fire or lava's glow, or build a fire from wood | | F |
-| | Bonfire season | figures + autumn + fire | Figures rake fallen leaves into heaps; lightning or a heat lamp sets them off | | F |
+| ✅ | Bonfire season | figures + autumn + fire | Figures rake fallen leaves into heaps; lightning or a heat lamp sets them off | | F |
 | ✅ | Geodes | fissures + water + time | Water standing in a fissure slowly lines it with quartz crystals | (behaviour) | T |
 | ✅ | Cave drips | fissures + water + caves | Water seeping down a fissure into a cave grows stalactites where it drips out | (behaviour) | T |
 | ✅ | Ice skating | figures + ice | Figures slide on ice, overshooting where they meant to stop | | F |
@@ -568,6 +568,10 @@ from the bottom up; water with rock either side and air below turns to a stalact
 (after a step on ice a figure skids up to 3 cells on, a cell every other frame); nesting season (with
 the seasons on, birds and bats raise young only in spring). Bonfire season is still open.
 
+**Built 3 Dec**: bonfire season (an idle figure picks up a stray fallen leaf, one with no others
+within two columns, and carries it to the biggest gathering of leaves within 16 columns, dropping it
+on top; it leaves heaps alone, so the strays end up in a heap or two, ready to burn).
+
 ## Interplay ideas, round 12: winter life (brainstormed 30 Nov, evening)
 
 The small ideas were nearly used up again, so a short round around the seasons meeting what lives
@@ -581,11 +585,23 @@ and grows.
 | ✅ | Figures fish | figures + fish + water | A hungry figure goes after fish it can see, swimming out to catch them | (behaviour) | T |
 | ✅ | Planting season | figures + seasons + growth | Figures keep their seeds through autumn and winter and plant them in spring and summer | (behaviour) | T |
 | ✅ | Frost on the windows | night + glass + seasons | On freezing nights frost forms on the underside of glass panes, and melts by day | (behaviour) | T |
-| | Sheltering from the weather | figures + rain + snow | Figures caught in rain or snow head for the nearest roof | | F |
-| | Struck in the open | figures + storms + lightning | A figure standing high and exposed in a storm may draw the strike | | F |
-| | Volcanic winter | eruptions + ash + seasons | A great ash cloud dims the sun and chills the air for a while | | F |
-| | Mushroom rings | fungi + seasons | Mushrooms spread most in autumn's damp | | T |
+| ✅ | Sheltering from the weather | figures + rain + snow | Figures caught in rain or snow head for the nearest roof | | F |
+| ✅ | Struck in the open | figures + storms + lightning | A figure standing high and exposed in a storm may draw the strike | | F |
+| ✅ | Volcanic winter | eruptions + ash + seasons | A great ash cloud dims the sun and chills the air for a while | | F |
+| ✅ | Mushroom rings | fungi + seasons | Mushrooms spread most in autumn's damp | | T |
 
+**Built 3 Dec (the last four)**: sheltering (a figure that sees rain, snow or hail falling, in the
+open columns nearest it, even from under cover, wants shelter for 6 seconds after: covered, it
+waits; in the open it walks to the nearest spot within 30 columns with something overhead across
+its whole width); struck in the open (with no lightning rod in reach, a bolt within 12 columns of a
+figure that has open sky above it and nothing within 4 columns reaching above its head bends to it
+half the time and comes straight down on it: 40 health, and it's knocked off its feet); volcanic
+winter (volcanic vents fling a quarter of what they erupt as ash, fast enough to leave the top of
+the sky; there it joins a veil, counted in grains, that at 200 dims the sun by 70% and takes 8° off
+the air, and each grain settles back as ash after 90 seconds or so on average); mushroom rings (in
+autumn mushrooms spread three times as fast and sprout on loam three times as often, and one on
+soil out of the sun comes up again 3 cells along, away from compost, about once in its life, so
+the old ones rot behind a spreading pair). Rounds 11 and 12 are done.
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way

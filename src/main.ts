@@ -103,7 +103,8 @@ function frame(now: number): void {
   frames++;
   if (now - fpsTime >= 500) {
     const season = world.yearLength > 0 ? ` · ${seasonName((world.yearClock % world.yearLength) / world.yearLength)}, ${world.ambient}°` : '';
-    fps.textContent = `${Math.round((frames * 1000) / (now - fpsTime))} fps · ${cols}×${rows}${season}`;
+    const veil = world.chill > 0 ? ` · volcanic winter (−${world.chill}°)` : '';
+    fps.textContent = `${Math.round((frames * 1000) / (now - fpsTime))} fps · ${cols}×${rows}${season}${veil}`;
     frames = 0;
     fpsTime = now;
   }

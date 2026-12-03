@@ -103,6 +103,8 @@ export interface Figure {
   /** Cells left to slide on ice, and which way. */
   slide: number;
   slideDir: number;
+  /** Frames left that it wants to be under cover (since it last saw rain, snow or hail falling). */
+  shelter: number;
 }
 
 const kindOf = MATERIALS.map((d) => d.kind);
@@ -179,6 +181,42 @@ function bodyFree(w: World, x: number, y: number, h: number, hw: number): boolea
   return true;
 }
 
+/** The chance a figure standing high in the open draws a lightning bolt coming down near it. */
+const DRAWS_LIGHTNING = 0.5;
+/** "High": nothing within this many columns either side reaches above its head. */
+const STANDS_OUT = 4;
+/** What a direct hit from lightning takes from its health (then it burns a little while the bolt lasts). */
+const STRUCK = 40;
+
+/**
+ * For a bolt coming down from row y near column x: the column of the nearest figure within `reach`
+ * standing in the open (open sky above it, up to the cloud) and higher than anything around it, which
+ * draws the strike, half the time; otherwise -1.
+ */
+export function exposedFigure(w: World, x: number, y: number, reach: number): number {
+  let best = -1;
+  let bestD = reach + 1;
+  for (const f of w.figures) {
+    const d = Math.abs(f.x - x);
+    if (f.airborne || f.health <= 0 || d >= bestD) continue;
+    const head = f.y - height(f);
+    if (head <= y) continue;
+    let open = true;
+    for (let cx = Math.max(0, f.x - STANDS_OUT); cx <= Math.min(w.width - 1, f.x + STANDS_OUT) && open; cx++) {
+      for (let ry = y + 1; ry <= head; ry++) {
+        if (solid(w, cx, ry)) {
+          open = false;
+          break;
+        }
+      }
+    }
+    if (!open) continue;
+    best = f.x;
+    bestD = d;
+  }
+  return best >= 0 && w.rng.chance(DRAWS_LIGHTNING) ? best : -1;
+}
+
 /** Create a figure with its feet at (x, y) holding `spirit`. Returns it, or null at the cap. */
 export function addFigure(w: World, x: number, y: number, spirit: number): Figure | null {
   if (w.figures.length >= MAX_FIGURES) return null;
@@ -207,6 +245,7 @@ export function addFigure(w: World, x: number, y: number, spirit: number): Figur
     steps: 0,
     slide: 0,
     slideDir: 0,
+    shelter: 0,
   };
   w.figures.push(f);
   return f;
@@ -419,6 +458,7 @@ function feel(w: World, f: Figure, h: number): void {
   const { width } = w;
   let burnt = false;
   let shocked = false;
+  let struck = false;
   let bee = -1;
   const hw = half(f);
   for (let k = -1; k <= h; k++) {
@@ -431,10 +471,19 @@ function feel(w: World, f: Figure, h: number): void {
       const m = w.mat[i];
       const inside = dx >= -hw && dx <= hw && k >= 0 && k < h;
       if (inside && (HURTS[m] || w.burn[i] > 0)) burnt = true;
+      if (inside && m === M.Lightning) struck = true;
       else if (!inside && k >= 0 && k < h && m === M.Lava) burnt = true;
       // (A conveyor's rubber belt is insulated: riding one is safe.)
       if (w.pulseAt(i) && m !== M.Conveyor) shocked = true;
       if (m === M.Bee) bee = i;
+    }
+  }
+  // Struck by lightning: a heavy blow, once (it shows as hurt while the bolt burns on).
+  if (struck && f.hurt === 0) {
+    harm(w, f, STRUCK);
+    if (!f.airborne) {
+      f.airborne = true;
+      f.vy = -0.5;
     }
   }
   if (burnt) harm(w, f, 3);
@@ -585,6 +634,8 @@ function think(w: World, f: Figure, h: number): void {
       return;
     }
   }
+  // Caught in rain, snow or hail: head for cover, and wait under it until the weather passes.
+  if (shelter(w, f, h)) return;
   if (f.carrying === M.Seed && f.hunger < HUNGRY && plant(w, f)) return;
   if (f.carrying === M.Empty && f.hunger < HUNGRY) pickUpSeed(w, f, h);
   if (ready(f)) {
@@ -605,6 +656,8 @@ function think(w: World, f: Figure, h: number): void {
       return;
     }
   }
+  // Idle, it rakes up fallen leaves lying about into heaps (a spark, lightning or a heat lamp does the rest).
+  if (f.hunger < HUNGRY && rake(w, f, h)) return;
   // Wander: now and then turn round, or stand a while.
   const r = w.rng.next();
   if (r < 0.1) f.dir = -(f.dir || 1);
@@ -645,6 +698,183 @@ function seekWarmth(w: World, f: Figure): boolean {
     f.dir = dx > 0 ? 1 : -1;
     f.purpose = true;
   }
+  return true;
+}
+
+/** Falling weather (rain, snow, hail: a cell of these with `vel` set), how far up it looks for it, and how far either side. */
+const WEATHER = table([M.Water, M.Snow, M.Hail]);
+const WEATHER_SEEN = 80;
+const WEATHER_AROUND = 3;
+/** How far either side it looks for cover, and how long after the last drop it waits under it. */
+const COVER_SEEN = 30;
+const SHELTER_WAIT = 360;
+const ROOFED = 0;
+const OPEN = 1;
+const WET = 2;
+
+/**
+ * Looking up column x from row y: ROOFED if something solid (or standing water) lies overhead,
+ * otherwise OPEN to the sky, or WET if rain, snow or hail is falling in it within WEATHER_SEEN rows.
+ */
+function sky(w: World, x: number, y: number): number {
+  if (x < 0 || x >= w.width) return OPEN;
+  let wet = false;
+  for (let ry = Math.min(y, w.height - 1); ry >= 0; ry--) {
+    const i = ry * w.width + x;
+    const m = w.mat[i];
+    if (WEATHER[m] && w.vel[i] > 0) {
+      if (y - ry <= WEATHER_SEEN) wet = true;
+      continue;
+    }
+    if (solid(w, x, ry) || isLiquidM[m]) return ROOFED;
+  }
+  return wet ? WET : OPEN;
+}
+
+/**
+ * Whether rain, snow or hail is falling near column x, looking up from row y: in the first few
+ * open columns either side (from under cover, out past its edge, up to COVER_SEEN away).
+ */
+function seesWeather(w: World, x: number, y: number): boolean {
+  for (let s = -1; s <= 1; s += 2) {
+    let seen = 0;
+    for (let d = s < 0 ? 1 : 0; d <= COVER_SEEN && seen <= WEATHER_AROUND; d++) {
+      const v = sky(w, x + s * d, y);
+      if (v === WET) return true;
+      if (v === OPEN) seen++;
+    }
+  }
+  return false;
+}
+
+/** Whether a figure h tall could stand in column x (at about row y: up or down a step or three) under cover. */
+function coverAt(w: World, x: number, y: number, h: number): boolean {
+  let fy = y;
+  for (let k = 0; k < 4 && solid(w, x, fy); k++) fy--;
+  for (let k = 0; k < 4 && !solid(w, x, fy + 1); k++) fy++;
+  if (solid(w, x, fy)) return false;
+  for (let ry = fy - 1; ry > fy - h; ry--) if (solid(w, x, ry)) return false;
+  return sky(w, x, fy - h) === ROOFED;
+}
+
+/**
+ * Rain, snow or hail falling near it (seen even from under cover, in the open beside it): it wants
+ * shelter until SHELTER_WAIT after the last it saw. Under cover, it waits there; in the open, it
+ * heads for the nearest cover (an overhang, a roof, a tree's crown) or, with none in sight, trudges
+ * on miserably. Returns true if it's seeing to it.
+ */
+function shelter(w: World, f: Figure, h: number): boolean {
+  const top = f.y - h;
+  if (seesWeather(w, f.x, top)) f.shelter = SHELTER_WAIT;
+  if (f.shelter <= 0) return false;
+  f.shelter -= THINK_EVERY;
+  const hw = half(f);
+  let roofed = true;
+  for (let x = f.x - hw; x <= f.x + hw && roofed; x++) roofed = sky(w, x, top) === ROOFED;
+  if (roofed) {
+    f.dir = 0;
+    return true;
+  }
+  for (let d = 1; d <= COVER_SEEN; d++) {
+    for (let s = -1; s <= 1; s += 2) {
+      const x = f.x + s * d;
+      if (coverAt(w, x - hw, f.y, h) && coverAt(w, x, f.y, h) && coverAt(w, x + hw, f.y, h)) {
+        f.dir = s;
+        return true;
+      }
+    }
+  }
+  if (w.rng.chance(0.03)) emitLoosh(w, f, false, 1);
+  return false;
+}
+
+/** How far it looks for leaves to rake (either side, and up or down), and how wide a heap spreads (either side of its middle). */
+const RAKE_SEEN = 16;
+const RAKE_UP = 8;
+const HEAP_SPREAD = 2;
+
+/** Fallen leaves lying in column x within a few rows of y: the size of the heap there. */
+function heapAt(w: World, x: number, y: number): number {
+  if (x < 0 || x >= w.width) return 0;
+  let n = 0;
+  for (let ry = Math.max(0, y - RAKE_UP); ry <= Math.min(w.height - 1, y + 2); ry++) if (w.mat[ry * w.width + x] === M.FallenLeaf) n++;
+  return n;
+}
+
+/** Fallen leaves lying in and around column x (HEAP_SPREAD either side) near row y. */
+function heapAround(w: World, x: number, y: number): number {
+  let n = 0;
+  for (let c = x - HEAP_SPREAD; c <= x + HEAP_SPREAD; c++) n += heapAt(w, c, y);
+  return n;
+}
+
+/** Whether the leaves in column x near row y are strays: none lie beside them. */
+function stray(w: World, x: number, y: number): boolean {
+  const n = heapAt(w, x, y);
+  return n > 0 && heapAround(w, x, y) === n;
+}
+
+/** Whether fallen leaves lie in sight of the figure other than in or beside column x (so there's somewhere to take a leaf from x). */
+function leavesBeyond(w: World, f: Figure, x: number): boolean {
+  for (let c = f.x - RAKE_SEEN; c <= f.x + RAKE_SEEN; c++) if (Math.abs(c - x) > HEAP_SPREAD && heapAt(w, c, f.y) > 0) return true;
+  return false;
+}
+
+/**
+ * Raking leaves: with a fallen leaf in hand, it carries it to the biggest heap of them in sight (or
+ * another stray) and drops it on top; empty-handed, it picks up a stray leaf beside it (one with no
+ * others lying by it), or walks to the nearest it can see. Returns true if it's seeing to it.
+ */
+function rake(w: World, f: Figure, h: number): boolean {
+  const { width } = w;
+  const reach = half(f) + 1;
+  if (f.carrying === M.FallenLeaf) {
+    let best = -1;
+    let bestN = 0;
+    for (let x = Math.max(0, f.x - RAKE_SEEN); x <= Math.min(width - 1, f.x + RAKE_SEEN); x++) {
+      if (heapAt(w, x, f.y) === 0) continue;
+      const n = heapAround(w, x, f.y);
+      if (n > bestN || (n === bestN && Math.abs(x - f.x) < Math.abs(best - f.x))) {
+        best = x;
+        bestN = n;
+      }
+    }
+    if (best >= 0 && Math.abs(best - f.x) > reach) {
+      f.dir = best > f.x ? 1 : -1;
+      return true;
+    }
+    // At the heap (or with none to take it to, where it stands): drop it on top.
+    const x = best >= 0 && Math.abs(best - f.x) >= reach ? best : f.x + (f.dir || 1) * reach;
+    let y = f.y - h;
+    while (y > 0 && y < f.y + 2 && w.inBounds(x, y + 1) && w.mat[(y + 1) * width + x] === M.Empty) y++;
+    if (!w.inBounds(x, y) || w.mat[y * width + x] !== M.Empty) return false;
+    w.set(x, y, M.FallenLeaf);
+    f.carrying = M.Empty;
+    f.dir = 0;
+    return true;
+  }
+  if (f.carrying !== M.Empty) return false;
+  // A stray leaf within reach: pick it up.
+  for (let k = -1; k < h; k++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const x = f.x + dx;
+      const y = f.y - k;
+      if (!w.inBounds(x, y) || w.mat[y * width + x] !== M.FallenLeaf || !stray(w, x, f.y) || !leavesBeyond(w, f, x)) continue;
+      w.setCell(y * width + x, M.Empty);
+      f.carrying = M.FallenLeaf;
+      return true;
+    }
+  }
+  // One in sight: go and get it.
+  let best = -1;
+  for (let d = reach + 1; d <= RAKE_SEEN && best < 0; d++) {
+    for (let s = -1; s <= 1 && best < 0; s += 2) {
+      const x = f.x + s * d;
+      if (stray(w, x, f.y) && leavesBeyond(w, f, x)) best = x;
+    }
+  }
+  if (best < 0) return false;
+  f.dir = best > f.x ? 1 : -1;
   return true;
 }
 

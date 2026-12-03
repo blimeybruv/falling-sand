@@ -798,14 +798,42 @@ export function rotWood(w: World, x: number, y: number, i: number): boolean {
   return fossilise(w, x, y, i);
 }
 
-/** Mushroom: in the damp, now and then spreads into a neighbouring wood or leaf cell, eating it. */
+/** Through autumn, how often a mushroom on soil puts up another a little way off (about once in its life). */
+const RING_CHANCE = 0.0005;
+/** How far off it comes up. */
+const RING_STEP = 3;
+
+/**
+ * Mushroom: in the damp, now and then spreads into a neighbouring wood or leaf cell, eating it, the
+ * more so in autumn. Through autumn, one on soil out of the sun now and then comes up again a few
+ * cells off along the ground, away from the compost its forebears rotted into: a fairy ring, which
+ * in a side view is a pair of mushrooms creeping apart.
+ */
 export function spreadMushroom(w: World, x: number, y: number, _i: number): boolean {
-  if (!w.rng.chance(0.005)) return true;
+  const autumn = autumnal(w);
+  if (autumn && w.rng.chance(RING_CHANCE)) fairyRing(w, x, y);
+  if (!w.rng.chance(autumn ? 0.015 : 0.005)) return true;
   const nx = x + w.rng.int(-1, 1);
   const ny = y + w.rng.int(-1, 1);
   const t = w.get(nx, ny);
   if ((t === M.Wood || t === M.Leaf) && w.near(nx, ny, DAMP_RANGE, M.Water)) w.set(nx, ny, M.Mushroom);
   return true;
+}
+
+/** A mushroom at (x, y) on soil comes up again RING_STEP cells along the ground, away from compost. */
+function fairyRing(w: World, x: number, y: number): void {
+  if (!isFertileSoil(w.get(x, y + 1)) || w.inSunlight(x, y)) return;
+  let d = w.rng.sign();
+  // Its forebears rotted into compost behind it: the ring grows outward, away from them.
+  if (w.get(x + d * RING_STEP, y) === M.Compost || w.get(x + d * RING_STEP, y + 1) === M.Compost) d = -d;
+  const nx = x + d * RING_STEP;
+  // The ground there may be a little higher or lower.
+  for (let dy = -1; dy <= 1; dy++) {
+    const ny = y + dy;
+    if (w.get(nx, ny) !== M.Empty || !isFertileSoil(w.get(nx, ny + 1))) continue;
+    if (!w.near(nx, ny, 2, M.Mushroom)) w.set(nx, ny, M.Mushroom);
+    return;
+  }
 }
 
 /** Flower: now and then drops a seed or a drop of honeydew into the open air below it, or ripens into fruit. */
@@ -1735,11 +1763,16 @@ function strike(w: World, x: number, y: number): void {
   w.noise.strikes++;
   w.totals.strikes++;
   if (w.rng.chance(0.35)) spawnSprites(w, x, y);
-  // A lightning rod nearby draws the bolt: it bends towards it as it comes down.
-  const rod = findRod(w, x, y);
+  // A lightning rod nearby draws the bolt: it bends towards it as it comes down. With no rod, a
+  // figure standing high in the open may draw it instead, and once over it the bolt comes straight down.
+  let rod = findRod(w, x, y);
+  const figure = rod < 0 ? w.figureInTheOpen(x, y, ROD_REACH) : -1;
+  if (figure >= 0) rod = figure;
   let bx = x;
   for (let by = y + 1; by < w.height; by++) {
-    bx += rod >= 0 && bx !== rod && w.rng.chance(0.8) ? Math.sign(rod - bx) : w.rng.int(-1, 1);
+    if (bx === figure) {
+      // (Straight down on to it.)
+    } else bx += rod >= 0 && bx !== rod && w.rng.chance(0.8) ? Math.sign(rod - bx) : w.rng.int(-1, 1);
     const def = w.defAt(bx, by);
     if (isCloud(def.id)) continue;
     if (def.kind === 'empty' || def.kind === 'gas') {
@@ -2161,11 +2194,11 @@ function rainAbove(w: World, x: number, y: number): boolean {
 
 /**
  * Loam: after rain, in damp shade (the sun is down, or something shades it), now and then a
- * mushroom sprouts on its surface, never close beside another.
+ * mushroom sprouts on its surface, never close beside another (three times as often in autumn).
  */
 export function sproutMushroom(w: World, x: number, y: number, _i: number): boolean {
   // (Open air above first: it rules out nearly every cell, buried ones, at once.)
-  if (w.get(x, y - 1) !== M.Empty || !w.rng.chance(0.0004) || !w.near(x, y, 2, M.Water)) return false;
+  if (w.get(x, y - 1) !== M.Empty || !w.rng.chance(autumnal(w) ? 0.0012 : 0.0004) || !w.near(x, y, 2, M.Water)) return false;
   if (w.inSunlight(x, y - 1) || w.near(x, y, 5, M.Mushroom)) return false;
   w.set(x, y - 1, M.Mushroom);
   return false;
@@ -2382,9 +2415,10 @@ export function vent(w: World, x: number, y: number, i: number): boolean {
   for (let n = n0; n > 0 && w.ventBudget > 0 && w.life[i] > 1; n--) {
     const t = ventOutlet(w, x, y);
     if (t < 0) break;
-    const other = e.sometimes;
-    w.setCell(t, other && w.rng.chance(other.chance) ? other.what : e.what);
-    if (e.launch) w.launch(t, w.rng.next() - 0.5, -e.launch * (0.7 + w.rng.next() * 0.6));
+    const other = e.sometimes && w.rng.chance(e.sometimes.chance) ? e.sometimes : undefined;
+    w.setCell(t, other ? other.what : e.what);
+    const speed = other?.launch ?? e.launch;
+    if (speed) w.launch(t, w.rng.next() - 0.5, -speed * (0.7 + w.rng.next() * 0.6));
     w.life[i]--;
     w.ventBudget--;
   }
@@ -4054,6 +4088,12 @@ function seasonPhase(w: World): number {
  */
 function seasonRate(w: World, fraction: number, times: number): number {
   return Math.min(0.05, times / (w.yearLength * fraction));
+}
+
+/** Whether it's autumn (with the seasons on). */
+function autumnal(w: World): boolean {
+  const phase = seasonPhase(w);
+  return phase >= 0.5 && phase < 0.75;
 }
 
 /** When leaves turn (from early autumn), and when turned leaves fall (from late autumn). */

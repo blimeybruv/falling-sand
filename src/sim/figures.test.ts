@@ -13,6 +13,11 @@ function ground(width = 60, height = 40, seed = 1): World {
 }
 
 /** Spirit held by figures plus spirit on the grid. */
+function run(w: World, frames: number): void {
+  for (let f = 0; f < frames; f++) w.step();
+}
+
+/** Spirit held by figures plus spirit on the grid. */
 function spiritTotal(w: World): number {
   return w.count(M.Spirit) + w.figures.reduce((n, f) => n + f.spirit, 0);
 }
@@ -438,5 +443,98 @@ describe('figures: shelter', () => {
     };
     expect(hurt(false)).toBeGreaterThan(30);
     expect(hurt(true)).toBeLessThan(10);
+  });
+});
+
+describe('figures: weather', () => {
+  it('caught in the rain, it heads for cover and waits under it', () => {
+    const w = ground(80, 60, 3);
+    // An overhang off the right-hand wall.
+    fillRect(w, 50, 46, 30, 3, M.Stone);
+    const f = grown(w, 20, 58);
+    f.airborne = false;
+    let under = 0;
+    for (let t = 0; t < 1500; t++) {
+      if (t % 2 === 0) {
+        const x = w.rng.int(0, 79);
+        if (w.get(x, 0) === M.Empty) w.set(x, 0, M.Water);
+      }
+      w.step();
+      // Rain drains away at the floor (so it doesn't flood).
+      for (let x = 0; x < 80; x++) if (w.get(x, 58) === M.Water) w.set(x, 58, M.Empty);
+      if (t > 900 && f.x >= 51) under++;
+    }
+    expect(w.figures.length).toBe(1);
+    expect(under).toBeGreaterThan(500);
+  });
+
+  it('in dry weather it does not go looking for cover', () => {
+    const w = ground(80, 60, 3);
+    fillRect(w, 50, 46, 30, 3, M.Stone);
+    const f = grown(w, 20, 58);
+    f.airborne = false;
+    let under = 0;
+    for (let t = 0; t < 1500; t++) {
+      w.step();
+      if (t > 900 && f.x >= 51) under++;
+    }
+    expect(under).toBeLessThan(500);
+  });
+
+  it('standing high in the open, it may draw a lightning bolt; under cover, or beside something taller, it does not', () => {
+    const w = ground(60, 60, 3);
+    const f = grown(w, 30, 58);
+    f.airborne = false;
+    let drawn = 0;
+    for (let k = 0; k < 40; k++) if (w.figureInTheOpen(26, 10, 12) === 30) drawn++;
+    expect(drawn).toBeGreaterThan(8);
+    expect(drawn).toBeLessThan(32);
+    // A post taller than it beside it.
+    fillRect(w, 33, 40, 1, 19, M.Stone);
+    for (let k = 0; k < 40; k++) expect(w.figureInTheOpen(26, 10, 12)).toBe(-1);
+    // Under a roof.
+    const c = ground(60, 60, 3);
+    fillRect(c, 20, 40, 20, 1, M.Wood);
+    const g = grown(c, 30, 58);
+    g.airborne = false;
+    for (let k = 0; k < 40; k++) expect(c.figureInTheOpen(26, 10, 12)).toBe(-1);
+  });
+
+  it('a storm overhead strikes a figure standing alone in the open', () => {
+    const w = new World(60, 120, 16);
+    for (let y = 22; y < 52; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Cloud);
+    for (let y = 100; y < 120; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Stone);
+    const f = grown(w, 30, 99);
+    f.airborne = false;
+    let struck = 0;
+    for (let t = 0; t < 4000 && w.figures.length > 0; t++) {
+      const before = f.health;
+      w.step();
+      if (before - f.health >= 40) struck++;
+      // Keep it standing there (and fed and healed between strikes).
+      f.x = 30;
+      f.hunger = 0;
+      if (f.hurt === 0) f.health = 100;
+    }
+    expect(struck).toBeGreaterThan(0);
+  });
+
+  it('it rakes stray fallen leaves into a heap', () => {
+    const w = ground(60, 30, 3);
+    for (let x = 14; x <= 46; x += 4) w.set(x, 28, M.FallenLeaf);
+    const f = grown(w, 30, 28);
+    f.airborne = false;
+    const tallest = (): number => {
+      let best = 0;
+      for (let x = 0; x < 60; x++) {
+        let n = 0;
+        for (let dx = -1; dx <= 1; dx++) for (let y = 18; y < 29; y++) if (w.get(x + dx, y) === M.FallenLeaf) n++;
+        best = Math.max(best, n);
+      }
+      return best;
+    };
+    expect(tallest()).toBe(1);
+    run(w, 3000);
+    expect(tallest()).toBeGreaterThanOrEqual(4);
   });
 });

@@ -2,7 +2,7 @@
  * Toolbar, scene menu, Discovery mode (journal, mode switch, unlock messages), help panel and
  * keyboard shortcuts. The palette itself is in palette.ts.
  */
-import { AMBIENT_TEMP, EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
+import { EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
 import { Journal } from './journal';
 import { ERASER_KEY, Palette } from './palette';
 import { loadGoals, loadHighContrast, saveDiscovery, saveGoals, saveHighContrast, saveMode, type Mode } from './progress';
@@ -287,7 +287,7 @@ export function setupControls(state: GameState, world: World, discovery: Discove
       world.yearLength = 0;
       world.sun = value;
     }
-    if (world.yearLength === 0) world.ambient = AMBIENT_TEMP;
+    world.resetAmbient();
   });
 
   // Edges: walls (the default) or open, so things fall and flow out of the grid.

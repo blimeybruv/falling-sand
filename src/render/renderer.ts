@@ -51,6 +51,8 @@ const CLOUD_GAP = 6;
 const DAY_SKY = [26, 34, 54] as const;
 const NIGHT_SKY = [5, 7, 16] as const;
 const DUSK_SKY = [52, 30, 40] as const;
+/** A day sky under a thick veil of volcanic ash: dull grey-brown. */
+const ASH_SKY = [46, 42, 38] as const;
 /** Stars come out at night in this top fraction of the grid (caves lower down stay starless). */
 const STAR_ROWS = 0.45;
 /** The rainbow's bands, outside to in. */
@@ -563,7 +565,7 @@ export class Renderer {
 
   /**
    * The colour of the sky (and of air everywhere): bluer in sunshine, near-black on a clear night,
-   * and with Day and night on, warm around sunrise and sunset.
+   * with Day and night on, warm around sunrise and sunset, and dull under a veil of volcanic ash.
    */
   private skyColour(world: World): [number, number, number] {
     const sun = world.sun;
@@ -578,6 +580,14 @@ export class Renderer {
       r += (DUSK_SKY[0] - r) * d;
       g += (DUSK_SKY[1] - g) * d;
       b += (DUSK_SKY[2] - b) * d;
+    }
+    // A veil of volcanic ash high up turns the day sky dull.
+    const haze = world.haze;
+    if (haze > 0 && sun > 0) {
+      const d = haze * 0.7 * a;
+      r += (ASH_SKY[0] - r) * d;
+      g += (ASH_SKY[1] - g) * d;
+      b += (ASH_SKY[2] - b) * d;
     }
     return [r | 0, g | 0, b | 0];
   }
