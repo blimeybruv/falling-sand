@@ -3801,21 +3801,10 @@ export function ballLightning(w: World, x: number, y: number, i: number): boolea
   // (Its life can drop by more than one a frame, so it ends a little early rather than miss the moment.)
   if (w.life[i] <= 4) {
     w.noise.bursts++;
-    // Dying out inside hush, it leaves something behind that isn't charge at all: spirit, and the
-    // hush around it goes the same way.
-    if (hushNear(w, x, y)) {
-      w.setCell(i, M.Spirit);
-      let more = BALL_SPIRIT;
-      for (let k = 0; k < 8 && more > 0; k++) {
-        const hx = x + DX8[k];
-        const hy = y + DY8[k];
-        if (w.get(hx, hy) === M.Hush) {
-          w.setCell(w.idx(hx, hy), M.Spirit);
-          more--;
-        }
-      }
-      return true;
-    }
+    // Dying out inside hush, or deep in a fog bank, it leaves something behind that isn't charge at
+    // all: spirit, and the hush (or the fog) around it goes the same way.
+    if (hushNear(w, x, y)) return dieIntoSpirit(w, x, y, i, M.Hush);
+    if (countAround(w, x, y, M.Fog, M.Fog) >= FOG_ROUND) return dieIntoSpirit(w, x, y, i, M.Fog);
     w.setCell(i, M.Ozone);
     return true;
   }
@@ -3834,8 +3823,25 @@ function hushNear(w: World, x: number, y: number): boolean {
   return false;
 }
 
-/** Hush cells beside a dying ball lightning that turn to spirit with it. */
+/** Hush (or fog) cells beside a dying ball lightning that turn to spirit with it. */
 const BALL_SPIRIT = 5;
+/** How many of its eight neighbours must be fog for a ball lightning to die out "in" the fog. */
+const FOG_ROUND = 5;
+
+/** A ball lightning (cell i) going out as spirit, taking up to BALL_SPIRIT cells of `around` beside it too. */
+function dieIntoSpirit(w: World, x: number, y: number, i: number, around: MaterialId): boolean {
+  w.setCell(i, M.Spirit);
+  let more = BALL_SPIRIT;
+  for (let k = 0; k < 8 && more > 0; k++) {
+    const hx = x + DX8[k];
+    const hy = y + DY8[k];
+    if (w.get(hx, hy) === around) {
+      w.setCell(w.idx(hx, hy), M.Spirit);
+      more--;
+    }
+  }
+  return true;
+}
 const DX8 = [-1, 0, 1, -1, 1, -1, 0, 1];
 const DY8 = [-1, -1, -1, 0, 0, 1, 1, 1];
 

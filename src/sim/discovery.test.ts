@@ -826,6 +826,14 @@ describe('every recipe works in the simulation', () => {
       fillRect(w, 5, 11, 30, 19, M.Hush);
       for (let x = 10; x < 32; x += 6) w.set(x, 20, M.BallLightning);
     }],
+    ['spirit (divine): ball lightning dying out deep in a fog bank', M.Spirit, 600, (w) => {
+      // A low valley full of fog, walled in so it lingers.
+      fillRect(w, 0, 39, 40, 1, M.Stone);
+      fillRect(w, 0, 20, 1, 19, M.Stone);
+      fillRect(w, 39, 20, 1, 19, M.Stone);
+      fillRect(w, 1, 26, 38, 13, M.Fog);
+      for (let x = 8; x < 34; x += 6) w.set(x, 32, M.BallLightning);
+    }],
     ['loosh (divine): a figure emerging from gathered spirit', M.Loosh, 120, (w) => {
       fillRect(w, 0, 39, 40, 1, M.Stone);
       fillRect(w, 18, 20, 4, 3, M.Spirit);
@@ -903,6 +911,18 @@ describe('every recipe works in the simulation', () => {
     fillRect(w, 0, 32, 40, 1, M.Bronze);
     run(w, 1500);
     expect(w.created[M.Bimetal]).toBe(0);
+  });
+
+  it('ball lightning dying out in open air, or at the thin edge of fog, leaves ozone, not spirit', () => {
+    for (const fog of [false, true]) {
+      const w = new World(40, 40, 9);
+      fillRect(w, 0, 39, 40, 1, M.Stone);
+      // A single thin wisp of fog, a row deep, under each ball: not enough to be "in" it.
+      if (fog) fillRect(w, 0, 38, 40, 1, M.Fog);
+      for (let x = 8; x < 34; x += 6) w.set(x, 37, M.BallLightning);
+      run(w, 600);
+      expect(w.created[M.Spirit]).toBe(0);
+    }
   });
 
   it('a tree has a wooden trunk and leaves', () => {

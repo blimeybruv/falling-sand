@@ -291,7 +291,7 @@ debris start fresh when a scene loads.
 | | Tolling glass | Glass that rings softly (a low bell) and glows a few seconds before anything near it changes: a lit fuse burning down towards its charge, a storm cloud charging up to strike | Lightning striking glass inside hush |
 | | Worldtree | The seed of a giant redwood that never stops. Wherever it lands it drives thick, forking roots through earth and rock to the bottom of the map, and raises a colossal red-brown trunk (scaled to the map: twenty-odd cells thick on a laptop), flared at the foot and tapering gently, straight to the top. Bare for most of its height, then a crown of long, upswept branches whose clumps of dark foliage overlap into a dense head up to the top. It needs no water, its wood doesn't burn, and the cones its foliage drops grow pines round its foot | A pine cone opening on fertiliser (now and then) |
 | **Divine** | | | |
-| | Spirit | A faint glow that drifts, gathers and never fades. Where twelve cells of it gather, a figure emerges and the spirit is gone; when the figure dies, the spirit comes back out of it | Ball lightning dying out inside hush |
+| | Spirit | A faint glow that drifts, gathers and never fades. Where twelve cells of it gather, a figure emerges and the spirit is gone; when the figure dies, the spirit comes back out of it | Ball lightning dying out inside hush, or deep in a fog bank |
 | | Loosh | What a figure gives off when it feels something strongly: gold for good (a meal, a new figure), violet for bad (pain, a bee sting, hunger, a death nearby). It hangs about and fades; gold loosh brings flowers up from grass, violet loosh withers plants | Given off by figures |
 
 The Discovery column gives the answers away, so skip it if you'd rather find them yourself.

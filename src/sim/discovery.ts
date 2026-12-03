@@ -231,7 +231,7 @@ export const RECIPES: Readonly<Partial<Record<MaterialId, Recipe>>> = {
   [M.GlowWorm]: { hint: 'A light that wanders into a damp cave and stays.', recipe: 'A firefly finding its way to a stalactite.' },
   [M.BallLightning]: { hint: 'Lightning, through what an earlier strike left hanging in the air.', recipe: 'Lightning through ozone.' },
   [M.TollingGlass]: { hint: 'Lightning through glass, in a silence.', recipe: 'Lightning striking glass inside hush.' },
-  [M.Spirit]: { hint: 'Charge that has balled up dies out somewhere sound can\'t reach, and leaves something that isn\'t charge.', recipe: 'Ball lightning dying out inside hush.' },
+  [M.Spirit]: { hint: 'Charge that has balled up dies out somewhere sound can\'t reach, or lost in a murk, and leaves something that isn\'t charge.', recipe: 'Ball lightning dying out inside hush, or deep in fog.' },
   [M.Loosh]: { hint: 'Gather enough spirit and see what comes of it, and how it feels.', recipe: 'Given off by a figure feeling something strongly (a figure emerges from gathered spirit).' },
   [M.DelayCoil]: { hint: 'Wind a wire round something that won\'t carry the current itself, and the pulse takes its time.', recipe: 'Copper touching glass fibre.' },
   [M.Conveyor]: { hint: 'A belt needs rollers: something stretchy over something strong.', recipe: 'Rubber touching steel.' },
