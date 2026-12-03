@@ -602,6 +602,40 @@ the air, and each grain settles back as ash after 90 seconds or so on average); 
 autumn mushrooms spread three times as fast and sprout on loam three times as often, and one on
 soil out of the sun comes up again 3 cells along, away from compost, about once in its life, so
 the old ones rot behind a spreading pair). Rounds 11 and 12 are done.
+## Interplay ideas, round 13: ash, glass and figures at home (brainstormed 3 Dec)
+
+Rounds 11 and 12 are built, and the volcanic veil and the figures' new habits (shelter, raking) are
+fresh mechanics to cross with what was already there.
+
+| | Idea | Mechanics that meet | What it does | Discovered by | Effort |
+|---|---|---|---|---|---|
+| ✅ | Doorbells | figures + pressure plates + electricity | A figure standing on a pressure plate presses it, so a plate wired to a bell is a doorbell (or a trap) | (behaviour) | T |
+| ✅ | Pollination | bees + flowers + fruit | A bee touching a flower now and then sets it to fruit, much sooner than it would ripen on its own | (behaviour) | T |
+| ✅ | Dirty snow | volcanic ash + snow + sun | Snow with ash lying on it melts in the sun (dark ash soaks up the light), even in the cold | (behaviour) | T |
+| ✅ | Greenhouse nights | glass + night + frost | Glass holds the warmth in: a clear night's chill doesn't reach what's under a glass roof, so it doesn't frost | (behaviour) | T |
+| ✅ | Volcanic sunsets | the veil + day and night | Under a veil of ash, sunrise and sunset glow a deeper red | (renderer) | T |
+| ✅ | Summer wildfires | seasons + lightning + grass | In summer heat, lightning striking grass sets it alight (it's dry) instead of feeding the soil | (behaviour) | T |
+| ✅ | Thunder startles | figures + lightning + shelter | A strike close by makes a figure jump, and hurry for cover | (behaviour) | T |
+| ✅ | Feeding the fire | figures + warmth + leaves + wood | A figure huddled by a fire in the cold carries fallen leaves or loose wood to it, keeping it going | (behaviour) | F |
+| ✅ | Ice fishing | figures + ice + fish + seasons | A hungry figure on ice with fish swimming below breaks a hole through to catch one | (behaviour) | F |
+| ✅ | Snow play | figures + snow + loosh | In winter idle figures heap snow up, glad of it now and then | (behaviour) | T |
+
+**Built 3 Dec (all ten)**: doorbells (a pressure plate counts a figure standing on it, its feet on
+the row above, as weight); pollination (a bee beside a flower sets it to fruit at 2% a frame, against
+0.03% for a flower ripening alone); dirty snow (snow now takes in only a fifth of the sun's warmth,
+so a sunny winter day at −5° leaves it be, while ash lying on snow melts the snow under it, sinking as
+it goes, at 2% each time the sun reaches it); greenhouse nights (the night pass stops at glass and
+chills the pane, so a pond under glass doesn't skin over while an open one does); volcanic sunsets
+(the dusk colour shifts towards a deep red with the veil's thickness); summer wildfires (grass struck
+in air of 25° or more is set alight instead of fed); thunder startles (a strike within 40 cells makes
+a figure jump and want cover as if it had seen rain); feeding the fire (on a day below 4°, a figure
+fetches cool fuel within 12 cells of the nearest fire it can see, fallen leaves, sawdust, charcoal,
+coal, paper or peat, and tosses it on from up to 8 cells off: from nearer, the heat would send it
+running); ice fishing (a hungry figure on ice with a fish within 10 rows below cuts a hole beside it,
+clearing snow and ice a cell at a time, then catches one at 15% each time it thinks); snow play
+(standing on snow, an idle figure scoops it up and packs it into a snowman four cells tall, and
+starts another only where it can't see a finished one).
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way

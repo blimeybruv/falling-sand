@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFigure, captureScene, decodeScene, encodeScene, applyScene, GROWN_AT, HUNGRY, M, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, World, type MaterialId } from './index';
+import { addFigure, CHARGE_ACTIVE, captureScene, decodeScene, encodeScene, applyScene, GROWN_AT, HUNGRY, M, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, World, type MaterialId } from './index';
 
 function fillRect(world: World, x0: number, y0: number, w: number, h: number, m: MaterialId): void {
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) world.set(x, y, m);
@@ -534,6 +534,99 @@ describe('figures: weather', () => {
       return best;
     };
     expect(tallest()).toBe(1);
+    run(w, 3000);
+    expect(tallest()).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('figures: round 13', () => {
+  it('a figure standing on a pressure plate presses it (a doorbell)', () => {
+    const pulses = (figure: boolean): number => {
+      const w = ground(60, 40, 3);
+      for (let x = 10; x < 50; x++) {
+        w.set(x, 38, M.PressurePlate);
+        w.set(x, 37, M.Empty);
+      }
+      fillRect(w, 0, 38, 10, 1, M.Stone);
+      fillRect(w, 50, 38, 10, 1, M.Stone);
+      for (let x = 0; x < 60; x++) w.set(x, 39, M.Copper);
+      if (figure) {
+        const f = grown(w, 30, 37);
+        f.airborne = false;
+      }
+      let n = 0;
+      for (let t = 0; t < 400; t++) {
+        w.step();
+        for (let x = 0; x < 60; x++) if (w.charge[w.idx(x, 39)] === CHARGE_ACTIVE) n++;
+      }
+      return n;
+    };
+    expect(pulses(false)).toBe(0);
+    expect(pulses(true)).toBeGreaterThan(0);
+  });
+
+  it('thunder close by makes it jump and want cover; far off, it carries on', () => {
+    const w = ground(200, 40, 3);
+    const near = grown(w, 30, 38);
+    const far = grown(w, 160, 38);
+    near.airborne = far.airborne = false;
+    w.strikeX = 40;
+    w.strikeY = 38;
+    w.strikeFrame = w.frame + 1;
+    w.step();
+    expect(near.airborne).toBe(true);
+    expect(near.shelter).toBeGreaterThan(0);
+    expect(far.shelter).toBe(0);
+  });
+
+  it('on a cold day it feeds a fire with fallen leaves lying round about', () => {
+    const w = ground(80, 40, 3);
+    w.ambient = -5;
+    fillRect(w, 20, 36, 3, 3, M.Coal);
+    for (let y = 36; y < 39; y++) for (let x = 20; x < 23; x++) w.ignite(w.idx(x, y));
+    for (let x = 34; x < 60; x += 3) w.set(x, 38, M.FallenLeaf);
+    const leavesOut = (): number => {
+      let n = 0;
+      for (let y = 20; y < 39; y++) for (let x = 30; x < 80; x++) if (w.get(x, y) === M.FallenLeaf) n++;
+      return n;
+    };
+    const before = leavesOut();
+    const f = grown(w, 50, 38);
+    f.airborne = false;
+    run(w, 2000);
+    expect(leavesOut()).toBeLessThanOrEqual(before - 4);
+  });
+
+  it('hungry on a frozen pond, it cuts a hole in the ice and catches a fish', () => {
+    const w = ground(60, 40, 3);
+    fillRect(w, 0, 30, 60, 9, M.Stone);
+    fillRect(w, 10, 30, 40, 8, M.Water);
+    fillRect(w, 10, 29, 40, 1, M.Ice);
+    for (let x = 24; x <= 36; x += 3) w.set(x, 34, M.Fish);
+    const f = grown(w, 30, 28);
+    f.airborne = false;
+    f.hunger = HUNGRY + 100;
+    const fish = w.count(M.Fish);
+    for (let t = 0; t < 1200 && f.hunger > HUNGRY; t++) w.step();
+    expect(f.hunger).toBeLessThan(HUNGRY);
+    expect(w.count(M.Fish)).toBeLessThan(fish);
+  });
+
+  it('with snow lying about, it builds a snowman', () => {
+    const w = ground(60, 40, 3);
+    w.ambient = -5;
+    fillRect(w, 0, 37, 60, 2, M.Snow);
+    const f = grown(w, 30, 36);
+    f.airborne = false;
+    const tallest = (): number => {
+      let best = 0;
+      for (let x = 0; x < 60; x++) {
+        let n = 0;
+        for (let y = 20; y < 39; y++) if (w.get(x, y) === M.Snow && w.pinned[w.idx(x, y)] === 1) n++;
+        best = Math.max(best, n);
+      }
+      return best;
+    };
     run(w, 3000);
     expect(tallest()).toBeGreaterThanOrEqual(4);
   });

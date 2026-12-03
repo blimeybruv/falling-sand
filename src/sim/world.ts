@@ -33,7 +33,7 @@ import {
   type Reaction,
 } from './materials';
 import { Rng } from './rng';
-import { eraseFigures, exposedFigure, figureAt, updateFigures, type Figure } from './figures';
+import { eraseFigures, exposedFigure, figureAt, figureStandingOn, updateFigures, type Figure } from './figures';
 
 /** Number of colour variations per material. */
 export const SHADES = 16;
@@ -219,6 +219,10 @@ const VEIL_FULL = 200;
 const VEIL_DIMS = 0.7;
 const VEIL_CHILL = 8;
 const VEIL_SETTLE = 5400;
+/** Of the sun's warmth, the share snow takes in (it reflects the rest: its albedo). */
+const SNOW_ABSORBS = 0.2;
+/** The chance, each time the sun reaches it, that ash lying on snow melts the snow under it. */
+const DIRTY_SNOW = 0.02;
 /** The mineral sweep runs every MINERAL_EVERY frames over one of MINERAL_STRIPS strips of rows. */
 const MINERAL_EVERY = 16;
 const MINERAL_STRIPS = 16;
@@ -764,6 +768,16 @@ export class World {
     return this.figures.length > 0 ? exposedFigure(this, x, y, reach) : -1;
   }
 
+  /** Whether a figure is standing on cell (x, y) (a pressure plate feels its weight). */
+  figureOn(x: number, y: number): boolean {
+    return this.figures.length > 0 && figureStandingOn(this, x, y);
+  }
+
+  /** Where and when the last lightning bolt struck (figures nearby are startled by the thunder). */
+  strikeX = 0;
+  strikeY = 0;
+  strikeFrame = -1;
+
   /** Whether cell i is carrying a live pulse this frame (a figure touching it gets a shock). */
   pulseAt(i: number): boolean {
     return this.charge[i] === CHARGE_ACTIVE;
@@ -1173,6 +1187,8 @@ export class World {
         if (night && amb < 0 && mat[i] === M.Glass && i + w < end && mat[i + w] === EMPTY && this.rng.chance(FROST_ON_GLASS * strength)) {
           this.setCell(i + w, M.Frost);
         }
+        // Glass holds the warmth in: the night sky chills the pane, not what's under it (a greenhouse).
+        if (night && mat[i] === M.Glass) break;
         // A convex lens of glass bends the day's light towards its focus (a burning glass).
         if (!night && mat[i] === M.Glass && this.lens(x, (i - x) / w)) {
           const hit = this.focused(x, (i - x) / w);
@@ -1195,8 +1211,15 @@ export class World {
         }
       } else {
         // Focused, the light can drive what it lands on far hotter than plain sunshine.
-        const goal = focus > 1 ? amb + (target - amb) * focus : target;
+        // (Snow throws most of the light back: in hard cold the sun hardly warms it.)
+        const goal = m === M.Snow ? amb + (target - amb) * SNOW_ABSORBS : focus > 1 ? amb + (target - amb) * focus : target;
         if (t[i] < goal) t[i] = Math.min(goal, t[i] + heat * (focus > 1 ? LENS_HEAT : 1));
+        // Dark ash lying on snow soaks up the light and melts the snow under it, even in the cold.
+        // (The ash sinks as the snow goes, and the meltwater runs off over it.)
+        if (m === M.Ash && i + w < end && mat[i + w] === M.Snow && this.rng.chance(DIRTY_SNOW * strength)) {
+          this.transform(i + w, M.Water);
+          this.swap(i, i + w);
+        }
       }
       if (chances[m] > 0 && this.rng.chance(chances[m] * strength)) {
         const change = night ? MATS[m].night! : MATS[m].sunlit!;

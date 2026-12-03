@@ -3910,3 +3910,85 @@ describe('volcanic winter', () => {
     expect(w.veil).toBeGreaterThan(10);
   });
 });
+
+describe('round 13: ash, glass and the seasons', () => {
+  it('a bee working a flower sets it to fruit far sooner than it ripens alone', () => {
+    const fruit = (bees: boolean): number => {
+      const w = new World(50, 30, 9);
+      for (let x = 0; x < 50; x++) {
+        w.set(x, 18, M.Glass);
+        w.set(x, 20, M.Flower);
+        w.set(x, 21, M.Stone);
+        if (bees && x % 5 === 0) w.set(x, 19, M.Bee);
+      }
+      run(w, 500);
+      return w.created[M.Fruit];
+    };
+    const alone = fruit(false);
+    expect(fruit(true)).toBeGreaterThan(alone * 2 + 5);
+  });
+
+  it('ash lying on snow melts it in the sun, even in the cold; clean snow lasts', () => {
+    const w = new World(60, 30, 4);
+    w.ambient = -5;
+    for (let x = 0; x < 60; x++) {
+      w.set(x, 29, M.Stone);
+      for (let y = 26; y < 29; y++) w.set(x, y, M.Snow);
+      if (x < 30) w.set(x, 25, M.Ash);
+    }
+    w.sun = 1;
+    run(w, 1500);
+    let dirty = 0;
+    let clean = 0;
+    for (let y = 20; y < 29; y++) for (let x = 2; x < 58; x++) if (w.get(x, y) === M.Snow) {
+      if (x < 30) dirty++;
+      else clean++;
+    }
+    expect(clean).toBeGreaterThan(75);
+    expect(dirty).toBeLessThan(clean * 0.6);
+  });
+
+  it('glass holds the warmth in: a clear night freezes an open pond, not one under glass', () => {
+    const w = new World(60, 30, 4);
+    for (let x = 0; x < 60; x++) {
+      for (let y = 25; y < 30; y++) w.set(x, y, M.Stone);
+      for (let y = 20; y < 25; y++) w.set(x, y, x === 30 ? M.Stone : M.Water);
+      if (x > 30) w.set(x, 15, M.Glass);
+    }
+    w.sun = -1;
+    let open = 0;
+    let covered = 0;
+    for (let f = 0; f < 900; f++) {
+      w.step();
+      if (f > 600) {
+        for (let y = 16; y < 25; y++) {
+          for (let x = 0; x < 60; x++) {
+            const m = w.get(x, y);
+            if (m !== M.ThinIce && m !== M.Ice) continue;
+            if (x < 30) open++;
+            else covered++;
+          }
+        }
+      }
+    }
+    expect(open).toBeGreaterThan(1000);
+    expect(covered).toBe(0);
+  });
+
+  it('in summer heat lightning sets grass alight; in ordinary weather it feeds the soil', () => {
+    const fires = (ambient: number): number => {
+      const w = new World(60, 120, 16);
+      for (let y = 22; y < 52; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Cloud);
+      for (let y = 100; y < 120; y++) for (let x = 0; x < 60; x++) w.set(x, y, y === 100 ? M.Grass : M.Earth);
+      w.ambient = ambient;
+      let lit = 0;
+      for (let f = 0; f < 3000; f++) {
+        w.step();
+        if (w.strikeFrame === w.frame && w.get(w.strikeX, w.strikeY) === M.Grass && w.burn[w.idx(w.strikeX, w.strikeY)] > 0) lit++;
+      }
+      return lit;
+    };
+    expect(fires(28)).toBeGreaterThan(0);
+    expect(fires(20)).toBe(0);
+  }, 20000);
+});

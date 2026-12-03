@@ -185,6 +185,8 @@ function bodyFree(w: World, x: number, y: number, h: number, hw: number): boolea
 const DRAWS_LIGHTNING = 0.5;
 /** "High": nothing within this many columns either side reaches above its head. */
 const STANDS_OUT = 4;
+/** A strike this near startles it (and sends it for cover). */
+const THUNDER_NEAR = 40;
 /** What a direct hit from lightning takes from its health (then it burns a little while the bolt lasts). */
 const STRUCK = 40;
 
@@ -215,6 +217,12 @@ export function exposedFigure(w: World, x: number, y: number, reach: number): nu
     bestD = d;
   }
   return best >= 0 && w.rng.chance(DRAWS_LIGHTNING) ? best : -1;
+}
+
+/** Whether a figure is standing on cell (x, y): on its feet, with that cell under its body. */
+export function figureStandingOn(w: World, x: number, y: number): boolean {
+  for (const f of w.figures) if (!f.airborne && f.y === y - 1 && Math.abs(f.x - x) <= half(f)) return true;
+  return false;
 }
 
 /** Create a figure with its feet at (x, y) holding `spirit`. Returns it, or null at the cap. */
@@ -525,6 +533,22 @@ function feel(w: World, f: Figure, h: number): void {
     f.vx += (dx / d) * speed;
     f.vy += (dy / d) * speed - reach;
   }
+  // Thunder close by: it jumps, and hurries for cover.
+  if (w.strikeFrame === w.frame && f.health > 0) {
+    const dx = f.x - w.strikeX;
+    const dy = f.y - w.strikeY;
+    if (dx * dx + dy * dy <= THUNDER_NEAR * THUNDER_NEAR) {
+      if (!f.airborne) {
+        f.airborne = true;
+        f.vy = -0.6;
+      }
+      f.shelter = SHELTER_WAIT;
+      if (f.hurtCooldown === 0) {
+        f.hurtCooldown = 30;
+        emitLoosh(w, f, false, 1);
+      }
+    }
+  }
   // Holding its breath under water.
   if (liquid(w, f.x, f.y - h + 1)) {
     if (--f.breath <= 0) harm(w, f, 0.5);
@@ -624,8 +648,14 @@ function think(w: World, f: Figure, h: number): void {
   }
   if (f.flee > 0) return;
   if (cold && seekWarmth(w, f)) return;
+  // On a cold day, warm or not just now, it keeps a fire in sight going.
+  if (w.ambient < FEELS_COLD && f.hunger < HUNGRY) {
+    const fire = fireInSight(w, f);
+    if (fire >= 0 && tend(w, f, fire)) return;
+  }
   if (f.hunger > HUNGRY) {
     if (eatBeside(w, f, h)) return;
+    if (iceFish(w, f)) return;
     const food = nearest(w, f, 24, 12, 6, FOOD, false);
     if (food >= 0) {
       const dx = (food % w.width) - f.x;
@@ -657,7 +687,7 @@ function think(w: World, f: Figure, h: number): void {
     }
   }
   // Idle, it rakes up fallen leaves lying about into heaps (a spark, lightning or a heat lamp does the rest).
-  if (f.hunger < HUNGRY && rake(w, f, h)) return;
+  if (f.hunger < HUNGRY && (rake(w, f, h) || snowPlay(w, f, h))) return;
   // Wander: now and then turn round, or stand a while.
   const r = w.rng.next();
   if (r < 0.1) f.dir = -(f.dir || 1);
@@ -691,6 +721,9 @@ function seekWarmth(w: World, f: Figure): boolean {
     return false;
   }
   const dx = (best % width) - f.x;
+  // By a fire, it keeps it going with fuel it fetches from round about.
+  const fire = fireInSight(w, f);
+  if (fire >= 0 && tend(w, f, fire)) return true;
   if (Math.abs(dx) <= HUDDLE) {
     f.dir = 0;
     if (w.rng.chance(0.05)) emitLoosh(w, f, true, 1);
@@ -875,6 +908,213 @@ function rake(w: World, f: Figure, h: number): boolean {
   }
   if (best < 0) return false;
   f.dir = best > f.x ? 1 : -1;
+  return true;
+}
+
+const ICE = table([M.Ice, M.ThinIce]);
+const FISH = table([M.Fish]);
+/** How far below the ice it looks for fish, and the chance each time it thinks that one takes the line. */
+const FISH_BELOW = 10;
+const BITE = 0.15;
+
+/**
+ * Ice fishing: hungry, standing on ice with fish swimming under it, it cuts a hole through the ice
+ * beside it (clearing any snow), a cell at a time, then waits there; now and then a fish takes the
+ * line. Returns true if it's seeing to it.
+ */
+function iceFish(w: World, f: Figure): boolean {
+  const { width } = w;
+  if (f.y + 1 >= w.height || !ICE[w.mat[(f.y + 1) * width + f.x]]) return false;
+  const fish = nearest(w, f, 4, 0, FISH_BELOW, FISH, false);
+  if (fish < 0) return false;
+  const reach = half(f) + 1;
+  const hx = f.x + reach < width ? f.x + reach : f.x - reach;
+  f.dir = 0;
+  for (let y = f.y; y < Math.min(w.height, f.y + 1 + FISH_BELOW); y++) {
+    const i = y * width + hx;
+    const m = w.mat[i];
+    if (m === M.Empty && y === f.y) continue;
+    if (ICE[m] || m === M.Snow) {
+      if (w.rng.chance(0.5)) {
+        if (m === M.Snow) w.setCell(i, M.Empty);
+        else {
+          w.transform(i, M.Water);
+          w.noise.cracks++;
+        }
+      }
+      return true;
+    }
+    if (m === M.Water || m === M.Fish) break;
+    return false;
+  }
+  // Through the hole: now and then one bites.
+  if (w.rng.chance(BITE)) {
+    w.setCell(fish, M.Water);
+    f.hunger = Math.max(0, f.hunger - MEAL);
+    f.health = Math.min(100, f.health + 10);
+    emitLoosh(w, f, true, 1);
+  }
+  return true;
+}
+
+/** A snowman is this many cells of snow, piled (and packed) on the ground. */
+const SNOWMAN = 4;
+
+/** Packed snow (a snowman's, built by figures) in column x within a few rows of y: its top row and height. */
+let snowTop = 0;
+function snowmanAt(w: World, x: number, y: number): number {
+  if (x < 0 || x >= w.width) return 0;
+  let n = 0;
+  for (let ry = Math.max(0, y - RAKE_UP); ry <= Math.min(w.height - 1, y + 2); ry++) {
+    const i = ry * w.width + x;
+    if (w.mat[i] === M.Snow && w.pinned[i] === 1) {
+      if (n === 0) snowTop = ry;
+      n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * Snow play: with snow underfoot, it scoops some up and piles it, packed, into a snowman a few
+ * cells tall (beside it, or one it can see that isn't finished), glad of it now and then.
+ * Returns true if it's seeing to it.
+ */
+function snowPlay(w: World, f: Figure, h: number): boolean {
+  const { width } = w;
+  const reach = half(f) + 1;
+  let site = -1;
+  let siteN = 0;
+  let finished = false;
+  for (let d = 0; d <= RAKE_SEEN && site < 0; d++) {
+    for (let s = -1; s <= 1 && site < 0; s += 2) {
+      const n = snowmanAt(w, f.x + s * d, f.y);
+      if (n >= SNOWMAN) finished = true;
+      else if (n > 0) {
+        site = f.x + s * d;
+        siteN = n;
+      }
+    }
+  }
+  // One finished snowman in sight is enough: it only starts another where it can't see one.
+  if (site < 0 && finished) {
+    if (f.carrying === M.Snow) {
+      const x = f.x + (f.dir || 1) * reach;
+      if (w.inBounds(x, f.y) && w.mat[f.y * width + x] === M.Empty) {
+        w.set(x, f.y, M.Snow);
+        f.carrying = M.Empty;
+      }
+    }
+    return false;
+  }
+  if (f.carrying === M.Snow) {
+    if (site < 0) site = f.x + (f.dir || 1) * reach;
+    if (site < 0 || site >= width) return false;
+    if (Math.abs(site - f.x) !== reach) {
+      // Stand beside it (to its side, not on it).
+      const to = site + (site > f.x ? -reach : reach);
+      f.dir = to > f.x ? 1 : -1;
+      return true;
+    }
+    let y = siteN > 0 ? snowTop - 1 : f.y - h;
+    if (siteN === 0) while (y + 1 < w.height && w.mat[(y + 1) * width + site] === M.Empty) y++;
+    build(w, f, site, y);
+    f.dir = 0;
+    if (siteN + 1 >= SNOWMAN) emitLoosh(w, f, true, 2);
+    return true;
+  }
+  if (f.carrying !== M.Empty || f.y + 1 >= w.height) return false;
+  // Scoop up loose snow lying underfoot or beside it.
+  for (let dx = -reach; dx <= reach; dx++) {
+    for (let k = -1; k <= 0; k++) {
+      const x = f.x + dx;
+      const y = f.y - k;
+      if (!w.inBounds(x, y) || x === site) continue;
+      const i = y * width + x;
+      if (w.mat[i] !== M.Snow || w.pinned[i] === 1) continue;
+      dig(w, f, i);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Loose fuel a figure will carry to a fire, how near the fire it looks for it, and how far off it tosses it on. */
+const FUEL = table([M.FallenLeaf, M.Sawdust, M.Charcoal, M.Coal, M.Paper, M.Peat]);
+const FETCH = 12;
+/** Fuel hotter than this is part of the fire already (or about to be): it's left where it is. */
+const COOL_FUEL = 60;
+const TOSS = 8;
+
+/** The nearest burning cell it can see (not a lit charge: a fire to feed), or -1. */
+function fireInSight(w: World, f: Figure): number {
+  const fire = nearest(w, f, WARMTH_SEEN, 12, 4, NOTHING, true);
+  return fire >= 0 && !FUEL_SPENT[w.mat[fire]] ? fire : -1;
+}
+const NOTHING = table([]);
+/** (Burning things that aren't a fire to feed: a lit fuse on a charge, say.) */
+const FUEL_SPENT = Uint8Array.from(MATERIALS, (d) => (d.explosive ? 1 : 0));
+
+/**
+ * Tending a fire (at cell `fire`): carrying fuel, it takes it to the fire and tosses it on from a
+ * few cells off; empty-handed, it picks up fuel beside it, or goes to fetch some it can see lying
+ * near the fire (not already alight). Returns true if it's seeing to it.
+ */
+function tend(w: World, f: Figure, fire: number): boolean {
+  const { width } = w;
+  const fx = fire % width;
+  const fy = (fire - fx) / width;
+  if (FUEL[f.carrying]) {
+    if (Math.abs(fx - f.x) > TOSS) {
+      f.dir = fx > f.x ? 1 : -1;
+      return true;
+    }
+    // Toss it on: into the first open cell just above what's burning (it falls on to it).
+    let n = -1;
+    for (let y = fy - 1; y >= Math.max(0, fy - 6) && n < 0; y--) {
+      for (let d = 0; d < 3 && n < 0; d++) {
+        const x = fx + (d === 0 ? 0 : d === 1 ? -1 : 1);
+        if (x < 0 || x >= width) continue;
+        const m = w.mat[y * width + x];
+        if (m === M.Empty || kindOf[m] === 'gas') n = y * width + x;
+      }
+    }
+    if (n < 0) return false;
+    w.setCell(n, f.carrying);
+    f.carrying = M.Empty;
+    f.dir = 0;
+    if (w.rng.chance(0.3)) emitLoosh(w, f, true, 1);
+    return true;
+  }
+  if (f.carrying !== M.Empty) return false;
+  const reach = half(f) + 1;
+  for (let k = -1; k < height(f); k++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const x = f.x + dx;
+      const y = f.y - k;
+      if (!w.inBounds(x, y)) continue;
+      const i = y * width + x;
+      if (!FUEL[w.mat[i]] || w.burn[i] > 0 || w.temp[i] > COOL_FUEL) continue;
+      f.carrying = w.mat[i] as MaterialId;
+      w.setCell(i, M.Empty);
+      return true;
+    }
+  }
+  let best = -1;
+  let bestD = Infinity;
+  for (let y = Math.max(0, f.y - 6); y <= Math.min(w.height - 1, f.y + 2); y++) {
+    for (let x = Math.max(0, fx - FETCH); x <= Math.min(width - 1, fx + FETCH); x++) {
+      const i = y * width + x;
+      if (!FUEL[w.mat[i]] || w.burn[i] > 0 || w.temp[i] > COOL_FUEL) continue;
+      const d = Math.abs(x - f.x);
+      if (d < bestD) {
+        best = x;
+        bestD = d;
+      }
+    }
+  }
+  if (best < 0) return false;
+  f.dir = best > f.x ? 1 : best < f.x ? -1 : 0;
   return true;
 }
 

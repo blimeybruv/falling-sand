@@ -1705,6 +1705,8 @@ export function spreadAlgae(w: World, x: number, y: number, i: number): boolean 
  * which it electrifies if it conducts, or else sets alight. Now and then the same discharge throws
  * red sprites up into the clear sky above the cloud.
  */
+/** Air this warm (high summer) leaves grass dry enough for lightning to set it alight. */
+const DRY_GRASS = 25;
 /** How far to either side a strike will bend to reach a lightning rod. */
 const ROD_REACH = 12;
 
@@ -1783,7 +1785,12 @@ function strike(w: World, x: number, y: number): void {
     if (def.kind === 'liquid' && (w.vel[w.idx(bx, by)] > 0 || bx === rod)) continue;
     if (w.inBounds(bx, by)) {
       const n = w.idx(bx, by);
+      w.strikeX = bx;
+      w.strikeY = by;
+      w.strikeFrame = w.frame;
       if (def.id === M.Sand) fuseSand(w, bx, by);
+      // In summer heat the grass is tinder-dry: a strike sets it alight.
+      else if (def.id === M.Grass && w.ambient >= DRY_GRASS) w.ignite(n);
       else if (isFertileSoil(def.id)) feedSoil(w, bx, by);
       else {
         // Rain puddled on the ground: the nitrates still wash into the soil a little way below.
@@ -2331,6 +2338,9 @@ export function updateFirefly(w: World, x: number, y: number, i: number): boolea
 }
 
 /** Bee: buzzes about in open air, turning any honeydew it touches into honey. */
+/** The chance a frame that a bee beside a flower sets it to fruit. */
+const POLLINATES = 0.02;
+
 export function updateBee(w: World, x: number, y: number, i: number): boolean {
   // Winter: the bee stays put, living on its honey; with none near, now and then one dies.
   if (seasonPhase(w) >= 0.75) {
@@ -2339,6 +2349,9 @@ export function updateBee(w: World, x: number, y: number, i: number): boolean {
   }
   const dew = neighbourOf(w, x, y, M.Honeydew, M.Honeydew);
   if (dew >= 0 && w.rng.chance(0.05)) w.setCell(dew, M.Honey);
+  // Pollination: a flower it's working now and then sets to fruit, far sooner than it would ripen alone.
+  const flower = neighbourOf(w, x, y, M.Flower, M.Flower);
+  if (flower >= 0 && w.rng.chance(POLLINATES)) w.transform(flower, M.Fruit);
   if (w.rng.chance(0.5)) crawl(w, x, y, i, M.Empty, M.Empty);
   return true;
 }
@@ -2626,7 +2639,8 @@ export function ringBell(w: World, _x: number, _y: number, i: number): boolean {
 export function pressurePlate(w: World, x: number, y: number, i: number): boolean {
   const above = y > 0 ? w.mat[i - w.width] : M.Empty;
   const kind = w.defAt(x, y - 1).kind;
-  const pressed = above !== M.Empty && kind !== 'gas' && above !== M.Lightning;
+  // (A figure standing on it presses it too: a doorbell.)
+  const pressed = (above !== M.Empty && kind !== 'gas' && above !== M.Lightning) || w.figureOn(x, y);
   if (pressed && w.life[i] === 0) pulseAround(w, x, y);
   w.life[i] = pressed ? 1 : 0;
   return true;
