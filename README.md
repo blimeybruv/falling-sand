@@ -304,7 +304,9 @@ splits fresh water into hydrogen (salt water gives off chlorine). It kills creat
 and then throw red sprites, eerie jellyfish of red light, into the clear sky above the clouds.
 
 **Figures** are tiny people (five pixels by eight, children three by five) that can't be drawn: they emerge where enough
-spirit gathers. Each walks, climbs steps, falls, swims and can drown; it eats fruit, honey,
+spirit gathers. Each walks, climbs steps, falls, swims and can drown; it walks past trees as if
+they stood behind it (and, landing in one, climbs down the trunk, its fall broken by the branches),
+though a wooden floor you build away from leaves still holds it; it eats fruit, honey,
 mushrooms and sweets, and starves without them; it runs from fire, lava and acid, and from a lit
 fuse on dynamite, nitroglycerin or gunpowder it can see (arms up in alarm), and a blast it hears
 from out of reach makes it jump and run the other way; a wall between it and a blast shelters it. It's hurt by

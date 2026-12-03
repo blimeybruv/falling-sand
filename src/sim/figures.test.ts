@@ -631,3 +631,50 @@ describe('figures: round 13', () => {
     expect(tallest()).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('figures: trees', () => {
+  /** A tree: a trunk `girth` wide up from the floor, with a crown of leaves. */
+  const tree = (w: World, x: number, floorY: number, height: number, girth: number): void => {
+    fillRect(w, x, floorY - height, girth, height, M.Wood);
+    for (let y = floorY - height - 6; y < floorY - height + 3; y++) {
+      for (let dx = -6; dx < girth + 6; dx++) if (w.get(x + dx, y) === M.Empty) w.set(x + dx, y, M.Leaf);
+    }
+  };
+
+  it('walks past a tree trunk to food on the far side', () => {
+    const w = ground(80, 50, 3);
+    tree(w, 40, 49, 14, 3);
+    w.set(70, 48, M.Fruit);
+    const f = grown(w, 15, 48);
+    f.airborne = false;
+    f.hunger = HUNGRY + 100;
+    for (let t = 0; t < 1500 && f.hunger > HUNGRY; t++) w.step();
+    expect(f.hunger).toBeLessThan(HUNGRY);
+  });
+
+  it('dropping on to a tall tree, it climbs down through the crown and the trunk, unhurt, and walks off', () => {
+    const w = ground(80, 50, 3);
+    // A crown high on a tall trunk, with a long drop beneath it.
+    tree(w, 40, 49, 32, 3);
+    const f = grown(w, 47, 8);
+    run(w, 300);
+    expect(f.health).toBe(100);
+    expect(f.airborne).toBe(false);
+    expect(f.y).toBe(48);
+    let away = false;
+    for (let t = 0; t < 2000 && !away; t++) {
+      w.step();
+      if (Math.abs(f.x - 41) > 12) away = true;
+    }
+    expect(away).toBe(true);
+  });
+
+  it('a wooden floor away from any leaves still holds it', () => {
+    const w = ground(80, 50, 3);
+    fillRect(w, 20, 30, 40, 1, M.Wood);
+    const f = grown(w, 40, 25);
+    run(w, 200);
+    expect(f.airborne).toBe(false);
+    expect(f.y).toBe(29);
+  });
+});

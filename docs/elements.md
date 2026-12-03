@@ -817,6 +817,15 @@ asked for them to come out of the world rather than be drawn in: a new tab, Divi
 spare spirit on the map. Searches (for food, danger, a partner) look a short way around, a few
 times a second.
 
+**Trees (3 Dec, at the player's report that figures got trapped in them)**: figures walk past trees
+as if they stood behind them. Wood, bamboo, cactus and foliage don't block a figure's body; foliage
+isn't something to stand on, and wood holds a figure only on its top surface away from leaves (so a
+built wooden floor or bridge still does, but a branch or treetop doesn't). Falling through a tree,
+a figure slows to 0.6 cells a frame, makes for the nearest trunk and slides down it; standing on wood
+above a long drop, it climbs down. The cost: wooden walls no longer keep figures in or out. In the
+Forest example, eight figures dropped in roamed 130 to 300 cells over 6000 frames, against four of
+them stuck within 30 cells before.
+
 ## Figures (design note, 22 Nov)
 
 Built 29 Nov as above, once the player changed the rule. The original note: the user suggested that if entities

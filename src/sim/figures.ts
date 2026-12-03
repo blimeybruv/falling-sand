@@ -118,6 +118,11 @@ const PASSABLE = table([
   M.Bee, M.Firefly, M.Seagull, M.Crow, M.Owl, M.Bat, M.GlowWorm, M.Fish, M.Eel, M.Ant, M.Termite, M.Snail, M.Earthworm,
   M.Lightning, M.BallLightning, M.Corona, M.Spark, M.Sprite,
 ]);
+/** A tree's leaves, flowers and fruit (and vines): it walks through them and can't stand on them. */
+const FOLIAGE = table([M.Leaf, M.AutumnLeaf, M.Needles, M.Bud, M.Flower, M.Fruit, M.Vine]);
+const WOOD = table([M.Wood, M.Worldwood]);
+/** Trees and the like, which it walks past rather than into (see blocks and floor). */
+const TREE = table([M.Wood, M.Worldwood, M.Bamboo, M.Cactus, M.Leaf, M.AutumnLeaf, M.Needles, M.Bud, M.Flower, M.Fruit, M.Vine]);
 /** Things a figure won't touch: they burn, scald or dissolve it. */
 const HURTS = table([M.Fire, M.Lava, M.Acid, M.Plasma, M.Lightning, M.BallLightning, M.MoltenIron, M.MoltenGlass, M.MoltenCopper, M.Napalm]);
 /** Things that blow up: a lit one sends figures running from further off than ordinary fire. */
@@ -157,6 +162,7 @@ function half(f: Figure): number {
   return f.age < GROWN_AT ? 0 : 1;
 }
 
+/** Anything solid at (x, y), trees included (a roof overhead, something taller beside it). */
 function solid(w: World, x: number, y: number): boolean {
   if (x < 0 || x >= w.width || y >= w.height) return true;
   if (y < 0) return false;
@@ -165,9 +171,61 @@ function solid(w: World, x: number, y: number): boolean {
   return (k === 'static' || k === 'powder') && PASSABLE[m] === 0;
 }
 
-/** Whether anything solid lies in row y across columns x - hw to x + hw. */
+/** Whether (x, y) is in a figure's way. Trees aren't: it walks past trunks and through foliage, as if they stood behind it. */
+function blocks(w: World, x: number, y: number): boolean {
+  return solid(w, x, y) && (y < 0 || x < 0 || x >= w.width || y >= w.height || TREE[w.mat[y * w.width + x]] === 0);
+}
+
+/**
+ * Whether a figure can stand on (x, y). Not foliage, cactus or bamboo (it drops through a tree's
+ * crown), and not wood inside a trunk (wood above it) or among leaves (a branch, a treetop): only
+ * the top of wood away from foliage holds it, so a wooden floor or bridge you build still does.
+ */
+function floor(w: World, x: number, y: number): boolean {
+  if (!solid(w, x, y)) return false;
+  if (x < 0 || x >= w.width || y >= w.height) return true;
+  const m = w.mat[y * w.width + x];
+  if (!TREE[m]) return true;
+  if (m !== M.Wood && m !== M.Worldwood) return false;
+  if (y > 0 && WOOD[w.mat[(y - 1) * w.width + x]]) return false;
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < w.width && ny < w.height && FOLIAGE[w.mat[ny * w.width + nx]]) return false;
+    }
+  }
+  return true;
+}
+
+/** Whether (x, y) is part of a tree (which breaks a figure's fall). */
+function inTree(w: World, x: number, y: number): boolean {
+  return w.inBounds(x, y) && TREE[w.mat[y * w.width + x]] === 1;
+}
+/** The column of the nearest trunk (wood at or below row y, within a few columns of x), or -1. */
+function trunkNear(w: World, x: number, y: number): number {
+  for (let d = 0; d <= 8; d++) {
+    for (let s = -1; s <= 1; s += 2) {
+      const cx = x + s * d;
+      if (cx < 0 || cx >= w.width) continue;
+      for (let ry = Math.max(0, y); ry <= Math.min(w.height - 1, y + 16); ry++) if (WOOD[w.mat[ry * w.width + cx]]) return cx;
+      if (d === 0) break;
+    }
+  }
+  return -1;
+}
+/** The fastest a figure falls through a tree: slow enough to land unhurt. */
+const TREE_FALL = 0.6;
+
+/** Whether anything in its way lies in row y across columns x - hw to x + hw. */
 function row(w: World, x: number, y: number, hw: number): boolean {
-  for (let c = x - hw; c <= x + hw; c++) if (solid(w, c, y)) return true;
+  for (let c = x - hw; c <= x + hw; c++) if (blocks(w, c, y)) return true;
+  return false;
+}
+
+/** Whether anything it could stand on lies in row y across columns x - hw to x + hw. */
+function ground(w: World, x: number, y: number, hw: number): boolean {
+  for (let c = x - hw; c <= x + hw; c++) if (floor(w, c, y)) return true;
   return false;
 }
 
@@ -390,7 +448,7 @@ function live(w: World, f: Figure): void {
     if (w.frame % 3 === 0 && !row(w, f.x, f.y - h, hw)) f.y--;
     return;
   }
-  if (!waistWet && !row(w, f.x, f.y + 1, hw)) {
+  if (!waistWet && !ground(w, f.x, f.y + 1, hw)) {
     f.airborne = true;
     f.vx = f.vy = f.fx = f.fy = 0;
     return;
@@ -566,7 +624,7 @@ function unstick(w: World, f: Figure, h: number, hw: number): void {
   for (let k = 0; k < h; k++) {
     const y = f.y - k;
     for (let x = f.x - hw; x <= f.x + hw; x++) {
-      if (!solid(w, x, y)) continue;
+      if (!blocks(w, x, y)) continue;
       const i = w.inBounds(x, y) ? y * w.width + x : -1;
       if (i >= 0 && DIGGABLE[w.mat[i]] && w.pinned[i] === 0) {
         dig(w, f, i);
@@ -587,6 +645,15 @@ function fly(w: World, f: Figure, h: number, hw: number): void {
   if (wet) {
     f.vy = Math.min(f.vy, 0.35);
     f.vx *= 0.85;
+  } else if (inTree(w, f.x, f.y) || inTree(w, f.x, f.y - (h >> 1))) {
+    // Falling through a tree, the branches break its fall: it makes for the trunk, and climbs down it.
+    f.vy = Math.min(f.vy, TREE_FALL);
+    f.vx *= 0.85;
+    const trunk = trunkNear(w, f.x, f.y);
+    if (trunk >= 0 && trunk !== f.x && w.frame % 2 === 0) {
+      const d = trunk > f.x ? 1 : -1;
+      if (bodyFree(w, f.x + d, f.y, h, hw)) f.x += d;
+    }
   } else if (w.wind !== 0) {
     f.vx += w.wind * 0.004;
   }
@@ -612,14 +679,14 @@ function fly(w: World, f: Figure, h: number, hw: number): void {
     }
   }
   while (f.fy >= 1) {
-    if (row(w, f.x, f.y + 1, hw) || (liquid(w, f.x, f.y - (h >> 1)) && f.vy <= 0.35)) {
+    if (ground(w, f.x, f.y + 1, hw) || (liquid(w, f.x, f.y - (h >> 1)) && f.vy <= 0.35)) {
       land(w, f, wet);
       return;
     }
     f.y++;
     f.fy -= 1;
   }
-  if (f.vy >= 0 && (row(w, f.x, f.y + 1, hw) || liquid(w, f.x, f.y - (h >> 1)))) land(w, f, wet);
+  if (f.vy >= 0 && (ground(w, f.x, f.y + 1, hw) || liquid(w, f.x, f.y - (h >> 1)))) land(w, f, wet);
 }
 
 function land(w: World, f: Figure, wet: boolean): void {
@@ -783,10 +850,12 @@ function seesWeather(w: World, x: number, y: number): boolean {
 /** Whether a figure h tall could stand in column x (at about row y: up or down a step or three) under cover. */
 function coverAt(w: World, x: number, y: number, h: number): boolean {
   let fy = y;
-  for (let k = 0; k < 4 && solid(w, x, fy); k++) fy--;
-  for (let k = 0; k < 4 && !solid(w, x, fy + 1); k++) fy++;
-  if (solid(w, x, fy)) return false;
-  for (let ry = fy - 1; ry > fy - h; ry--) if (solid(w, x, ry)) return false;
+  for (let k = 0; k < 4 && blocks(w, x, fy); k++) fy--;
+  for (let k = 0; k < 4 && !floor(w, x, fy + 1); k++) fy++;
+  if (blocks(w, x, fy)) return false;
+  for (let ry = fy - 1; ry > fy - h; ry--) if (blocks(w, x, ry)) return false;
+  // (A tree's crown over its head is cover too, even one it stands in.)
+  for (let ry = fy - 1; ry > fy - h; ry--) if (solid(w, x, ry)) return true;
   return sky(w, x, fy - h) === ROOFED;
 }
 
@@ -1252,7 +1321,18 @@ function walk(w: World, f: Figure, h: number, hw: number): void {
     // Don't walk off a cliff on a whim: bridge it with what it carries, or turn back. Running from
     // danger it will jump a few cells down, but not a drop that would really hurt.
     let drop = 0;
-    while (drop < 9 && !row(w, nx, f.y + 1 + drop, hw) && !liquid(w, nx, f.y + 1 + drop)) drop++;
+    while (drop < 9 && !ground(w, nx, f.y + 1 + drop, hw) && !liquid(w, nx, f.y + 1 + drop)) drop++;
+    // Up a tree (on a branch, say), it climbs down the trunk instead, however far it is.
+    if (drop >= 5 && f.y + 1 < w.height && WOOD[w.mat[(f.y + 1) * w.width + f.x]]) {
+      let y = f.y + drop;
+      while (y + 1 < w.height && !ground(w, nx, y + 1, hw) && !liquid(w, nx, y + 1)) y++;
+      if (y + 1 < w.height && bodyFree(w, nx, y, h, hw)) {
+        f.x = nx;
+        f.y = y;
+        f.steps++;
+        return;
+      }
+    }
     if (drop >= 9 || (drop >= 5 && f.flee === 0)) {
       if (urgent && f.carrying !== M.Empty && drop < 8) build(w, f, nx + f.dir * hw, f.y + 1);
       else f.dir = -f.dir;
@@ -1281,7 +1361,7 @@ function walk(w: World, f: Figure, h: number, hw: number): void {
   const front = nx + f.dir * hw;
   for (let k = 0; k < h; k++) {
     const y = f.y - k;
-    if (!solid(w, front, y)) continue;
+    if (!blocks(w, front, y)) continue;
     if (!w.inBounds(front, y)) break;
     const i = y * w.width + front;
     if (DIGGABLE[w.mat[i]] && w.pinned[i] === 0) {
