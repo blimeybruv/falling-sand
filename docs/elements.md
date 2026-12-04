@@ -667,6 +667,25 @@ from its feet to above its head, steps away for 24 frames: it backs off a live p
 shocked); smoke calms bees (no sting with smoke within 3 cells of the bee, or about the figure's
 body).
 
+## Polish round 1 (brainstormed 4 Dec, from playing the build)
+
+Played in Chromium at 1280×800 and as an iPhone 13, with every example scene, both modes, the
+journal and help. No console errors and 60 fps throughout. Most valuable first. Items 1 to 3 were
+checked with throwaway scripts; the numbers are what actually happened.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | Volcano island erupts | **Bug.** The vent is placed inside the lava throat, with lava on every side, and a vent only releases into open air, so it never erupts: in 60 s of sim the scene made 2 cells of lava and 14 of basalt, and its reservoir sat full. The hint promises lava welling up. Put the vent at the crater floor with open air above it (or clear a cell over it), then check the scene really erupts, steams and crusts within about 20 s | `src/sim/examples.ts` (Volcano island); add an example test | T |
+| | Fill the screen | At 1280×800 the grid is 373×214 and the canvas is letterboxed, with about 120 px of empty page on each side: the grid is measured before the palette's rows are laid out, when the stage is still taller. It is never resized either: shrinking the window to 800×1000 left it 373×214 in a wide band. Measure after the first layout (in a `requestAnimationFrame`, or once the palette is built). On a big change in window shape, resize the grid when Clear is pressed or the scene is empty, never under a scene in progress | `src/main.ts` (`gridSize`, `fit`) | F |
+| | Examples give discoveries away | In Discovery mode the Scene menu still offers the examples, and running one unlocks materials as fast as the scene makes them: Primordial wilderness took a fresh player from 6 to 44 of 194 in 20 s. The README says loading a scene never unlocks anything, which is true only to the letter. Either hide the examples in Discovery mode, or don't count what an example scene creates until it's cleared (with a toast saying so). The first is simpler and keeps the rule plain | `src/ui/controls.ts` (scene menu), README "Discovery mode" | T |
+| | Discovered first | In Discovery mode, the All tab keeps table order, so the few materials found are scattered among about 190 "???" buttons (at 800 px wide: Ice, Snow and Salt in row one, Basalt in row two, Volcanic vent in row three). Show found materials first and the locked ones after them, in every tab (A–Z already does this). Perhaps collapse the locked ones into a single "+150 to discover" chip that opens the journal | `src/ui/palette.ts` | T |
+| | Phone palette | As an iPhone 13, the material tabs get an 81 px strip beside the tools, so only "All" and "Grou…" show, and the palette is one row 12,665 px long to swipe through. On narrow screens, give the tabs their own row (or a select), and let the palette wrap to two rows that scroll | `index.html` styles, `src/ui/palette.ts` | F |
+| | Phone toolbar closes itself | On a phone the expanded toolbar (the downward arrow) stays open after choosing a scene or mode. It takes a third of the screen, and the canvas, sized for the collapsed bar, shrinks into a narrow column. Collapse it after a choice, and when drawing starts | `src/ui/controls.ts` | T |
+| | Naming things by touch | The hover label is mouse and pen only, so on a phone there's no way to find out what a cell is (or how a figure is doing). A finger resting still for about half a second before it moves could show the label instead of drawing, or there could be a small "what's this?" tool | `src/ui/hover.ts`, `src/ui/input.ts` | F |
+| | Find a material | With 194 materials, a type-to-find box in the palette (`/` to focus it, Escape to leave, so the letter shortcuts still work) would beat scrolling and tabs. It should filter the visible buttons by name, and Enter should pick the first match | `src/ui/palette.ts` | F |
+| | First visit | A new player gets a blank black canvas and a palette of "???" buttons, with nothing to say where to start. A one-time toast or card (stored under a `falling-sand.*` key): draw with the mouse or a finger, rest on a "?" for its hint, and J for the journal and its goals | `src/ui/controls.ts`, `src/ui/progress.ts` | T |
+| | Goal progress | Journal goals show only a box to tick: "Make a hundred cells of glass" gives no hint of how near you are. Count-based goals could show "37 / 100" | `src/sim/goals.ts` (a `progress` beside each check), `src/ui/journal.ts` | F |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
