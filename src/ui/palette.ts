@@ -1,8 +1,9 @@
 /**
  * The material palette. Built from the material table, so new materials appear automatically.
  * Tabs filter it by category (the eraser is always shown). In Discovery mode, materials not yet
- * discovered show as locked "?" slots that give a hint. The A-Z button sorts it by name (locked
- * slots stay after the rest, in their usual order, so the sorting gives nothing away).
+ * discovered show as locked "?" slots that give a hint, after the materials found and the eraser. The
+ * A-Z button sorts it by name (locked slots stay in their usual order, so the sorting gives nothing
+ * away).
  */
 import { CATEGORIES, M, MATERIALS, PALETTE, type Category, type Discovery, type MaterialId } from '../sim';
 import { swatchColour } from '../render/renderer';
@@ -116,18 +117,17 @@ export class Palette {
   }
 
   /**
-   * Put the buttons in order: the usual order (grouped by kind), or A-Z by name with locked slots
-   * after the rest. The eraser always comes last.
+   * Put the buttons in order: the usual order (grouped by kind), or A-Z by name. Either way, what
+   * you have comes first, then the eraser, then any locked slots in their usual order (so the few
+   * materials found early on aren't scattered among a hundred and more "?" slots).
    */
   private arrange(): void {
     this.sortBtn.setAttribute('aria-pressed', String(this.sortAZ));
     const ids = PALETTE.map((d) => d.id);
-    if (this.sortAZ) {
-      const open = ids.filter((id) => this.isAvailable(id)).sort((a, b) => MATERIALS[a].name.localeCompare(MATERIALS[b].name));
-      const locked = ids.filter((id) => !this.isAvailable(id));
-      ids.splice(0, ids.length, ...open, ...locked);
-    }
-    for (const id of [...ids, M.Empty]) {
+    const open = ids.filter((id) => this.isAvailable(id));
+    if (this.sortAZ) open.sort((a, b) => MATERIALS[a].name.localeCompare(MATERIALS[b].name));
+    const locked = ids.filter((id) => !this.isAvailable(id));
+    for (const id of [...open, M.Empty, ...locked]) {
       const b = this.buttons.get(id);
       if (b) this.tools.append(b);
     }

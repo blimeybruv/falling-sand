@@ -206,6 +206,10 @@ input:focus-visible {
   display: none;
 }
 
+.menu button[hidden] {
+  display: none;
+}
+
 .menu button {
   text-align: left;
   border-color: transparent;

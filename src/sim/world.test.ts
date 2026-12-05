@@ -4069,3 +4069,21 @@ describe('round 14: diodes, thermostats, bottles and permafrost', () => {
     expect(w.created[M.Mud]).toBeGreaterThan(w.created[M.SwampGas] * 3);
   });
 });
+
+describe('polish round 1: vents', () => {
+  it('a volcanic vent blows out a plug of basalt over it; a spring under stone stays sealed', () => {
+    const plugged = (vent: MaterialId, plug: MaterialId) => {
+      const w = new World(20, 30, 51);
+      fillRect(w, 0, 20, 20, 10, M.Stone);
+      w.set(10, 20, vent);
+      fillRect(w, 9, 19, 3, 1, plug);
+      const i = w.idx(10, 20);
+      run(w, 2);
+      const full = w.life[i];
+      run(w, 3000);
+      return full - w.life[i];
+    };
+    expect(plugged(M.VolcanicVent, M.Basalt)).toBeGreaterThan(30);
+    expect(plugged(M.Spring, M.Stone)).toBe(0);
+  });
+});

@@ -2387,12 +2387,20 @@ export function updateSnail(w: World, x: number, y: number, i: number): boolean 
 /**
  * Where a vent at (x, y) releases into: up through any pool of liquid or gas above it to the first
  * open cell (so a spring fills its own pond), otherwise open air beside it or diagonally above.
- * Returns the cell's index, or -1 if it's sealed in.
+ * `plug` is the spent rock a big eruption blows out of its way and `own` what else it throws up (-1
+ * for none). Returns the cell's index, or -1 if it's sealed in.
  */
-function ventOutlet(w: World, x: number, y: number): number {
-  for (let k = 1; k <= 8; k++) {
+function ventOutlet(w: World, x: number, y: number, plug: number, own: number): number {
+  // A big eruption (one that can blow out a plug) stacks its whole burst up the column above it, a
+  // fountain; anything else releases only a little way above itself.
+  const reach = plug >= 0 ? FOUNTAIN_REACH : 8;
+  for (let k = 1; k <= reach; k++) {
     const t = w.get(x, y - k);
     if (t === M.Empty) return w.idx(x, y - k);
+    // A big eruption blows out a plug of its own spent rock (the crust a lava lake grows over the vent).
+    if (t === plug) return w.idx(x, y - k);
+    // Nor does what it threw up earlier in the same burst (ash among the lava) stop it.
+    if (t === own) continue;
     const kind = w.defAt(x, y - k).kind;
     if (kind !== 'liquid' && kind !== 'gas') break;
   }
@@ -2404,6 +2412,11 @@ function ventOutlet(w: World, x: number, y: number): number {
   }
   return -1;
 }
+
+/** Vents that launch what they release at least this fast blow out a plug of their own spent rock. */
+const PLUG_LAUNCH = 3;
+/** How far up the column above it such a vent can stack a burst in one frame. */
+const FOUNTAIN_REACH = 40;
 
 /**
  * Vent (its `emits` entry says what, how often, how much): now and then releases a burst into open
@@ -2426,7 +2439,8 @@ export function vent(w: World, x: number, y: number, i: number): boolean {
     if (w.noise.blastRadius < 4) w.noise.blastRadius = 4;
   }
   for (let n = n0; n > 0 && w.ventBudget > 0 && w.life[i] > 1; n--) {
-    const t = ventOutlet(w, x, y);
+    const big = e.launch !== undefined && e.launch >= PLUG_LAUNCH;
+    const t = ventOutlet(w, x, y, big ? e.spent : -1, big && e.sometimes ? e.sometimes.what : -1);
     if (t < 0) break;
     const other = e.sometimes && w.rng.chance(e.sometimes.chance) ? e.sometimes : undefined;
     w.setCell(t, other ? other.what : e.what);

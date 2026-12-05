@@ -4,7 +4,7 @@
  */
 import { EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
 import { Journal } from './journal';
-import { ERASER_KEY, Palette } from './palette';
+import { ERASER_KEY, type Palette } from './palette';
 import { loadGoals, loadHighContrast, saveDiscovery, saveGoals, saveHighContrast, saveMode, type Mode } from './progress';
 import { downloadScene, loadFromBrowser, loadFromFile, saveToBrowser, shareLink } from './scenes';
 import { heatColour } from '../render/renderer';
@@ -37,7 +37,15 @@ export interface Controls {
   checkGoals(): void;
 }
 
-export function setupControls(state: GameState, world: World, discovery: Discovery, sound: Sound, history: History, view: View): Controls {
+export function setupControls(
+  state: GameState,
+  world: World,
+  discovery: Discovery,
+  sound: Sound,
+  history: History,
+  view: View,
+  palette: Palette,
+): Controls {
   const toolbar = byId<HTMLElement>('toolbar');
   const playBtn = byId<HTMLButtonElement>('play');
   const stepBtn = byId<HTMLButtonElement>('step');
@@ -60,7 +68,6 @@ export function setupControls(state: GameState, world: World, discovery: Discove
   const help = byId<HTMLElement>('help');
   const helpClose = byId<HTMLButtonElement>('help-close');
 
-  const palette = new Palette(byId<HTMLElement>('palette'), state, discovery, toast);
   const selectTool = (id: MaterialId): void => void palette.select(id);
 
   // --- zoom: a small readout in the corner while zoomed in (click the number to see the whole grid)
@@ -133,11 +140,17 @@ export function setupControls(state: GameState, world: World, discovery: Discove
   const journalBtn = byId<HTMLButtonElement>('journal-button');
   const goals = loadGoals();
   const journal = new Journal(byId('journal'), byId('journal-list'), byId('journal-progress'), discovery, goals, byId('goal-list'), byId('goal-progress'), () => state.mode !== 'discovery');
+  // The example scenes (listed in the Scene menu below): in Discovery mode they're hidden, as running
+  // one would hand over dozens of discoveries for nothing.
+  const exampleButtons: HTMLButtonElement[] = [];
+  const examplesHeading = byId<HTMLElement>('examples-heading');
   const syncDiscovery = (): void => {
     // Shown in Discovery mode only (there's no room for it beside Sandbox's toolbar at laptop
     // widths); J opens the journal, with its goals, in either mode.
     journalBtn.hidden = state.mode !== 'discovery';
     journalBtn.innerHTML = `<span class="label">Journal </span>${journal.summary()}`;
+    for (const b of exampleButtons) b.hidden = state.mode === 'discovery';
+    examplesHeading.textContent = state.mode === 'discovery' ? 'Examples: in Sandbox mode' : 'Examples';
     modeSel.value = state.mode;
     palette.refresh();
     if (journal.open) journal.refresh();
@@ -242,6 +255,14 @@ export function setupControls(state: GameState, world: World, discovery: Discove
   };
   moreBtn.addEventListener('click', () => setExpanded(true));
   lessBtn.addEventListener('click', () => setExpanded(false));
+  // Opened to pick a scene, or forgotten about, they fold away again once a scene is chosen or
+  // drawing starts: open, they take a third of a phone's screen.
+  const fold = (): void => {
+    if (!toolbar.classList.contains('expanded')) return;
+    toolbar.classList.remove('expanded');
+    moreBtn.setAttribute('aria-expanded', 'false');
+  };
+  byId<HTMLCanvasElement>('canvas').addEventListener('pointerdown', fold);
 
   for (const s of SPEEDS) {
     const opt = document.createElement('option');
@@ -372,6 +393,7 @@ export function setupControls(state: GameState, world: World, discovery: Discove
   });
   const run = async (action: () => Promise<string | void>): Promise<void> => {
     setMenu(false);
+    fold();
     try {
       const message = await action();
       if (message) toast(message);
@@ -403,13 +425,15 @@ export function setupControls(state: GameState, world: World, discovery: Discove
     },
   };
   // Example scenes, listed under their heading at the bottom of the menu. Loading one can be undone.
-  const examplesHeading = byId<HTMLElement>('examples-heading');
   for (const example of [...EXAMPLES].reverse()) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = example.name;
+    b.hidden = state.mode === 'discovery';
+    exampleButtons.push(b);
     b.addEventListener('click', () => {
       setMenu(false);
+      fold();
       history.push();
       world.clear();
       example.build(world);

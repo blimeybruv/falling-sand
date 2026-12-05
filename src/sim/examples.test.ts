@@ -71,6 +71,18 @@ describe('example scenes', () => {
     expect(differ).toBeGreaterThan(a.size * 0.05);
   });
 
+  it('volcano island erupts: whole bursts of lava and ash, from phone to wide sizes', { timeout: 60000 }, () => {
+    for (const [width, height] of [[130, 190], [373, 214], [420, 110]]) {
+      const w = new World(width, height, 3);
+      (EXAMPLES.find((e) => e.id === 'volcano') as Example).build(w);
+      const vent = w.mat.indexOf(M.VolcanicVent);
+      run(w, 1200);
+      // Its 700-cell reservoir is being spent in bursts of 15 to 30 (a few in 20 s), and some is ash.
+      expect(701 - w.life[vent]).toBeGreaterThan(40);
+      expect(w.created[M.Ash]).toBeGreaterThan(5);
+    }
+  });
+
   it('primordial wilderness: it runs, and the volcano smoulders', { timeout: 30000 }, () => {
     const w = load('wilderness');
     run(w, 900);

@@ -5,11 +5,12 @@ import { PointerInput } from './ui/input';
 import { setupControls, toast } from './ui/controls';
 import { loadFromHash } from './ui/scenes';
 import { createState } from './ui/state';
-import { loadDiscovery, loadMode } from './ui/progress';
+import { firstVisit, loadDiscovery, loadMode } from './ui/progress';
 import { Sound } from './ui/sound';
 import { History } from './ui/history';
 import { View } from './ui/view';
 import { HoverLabel } from './ui/hover';
+import { Palette } from './ui/palette';
 
 /** The grid is sized to the window at load, up to roughly this many cells (the performance budget). */
 const TARGET_CELLS = 80_000;
@@ -31,17 +32,29 @@ function gridSize(): [number, number] {
   return [Math.max(60, Math.floor(w / cell)), Math.max(60, Math.floor(h / cell))];
 }
 
+const state = createState(loadMode());
+const discovery = loadDiscovery();
+// The palette is built before the grid is measured: its rows take room from the stage, and a grid
+// measured without them comes out too tall for the stage, leaving bars down the sides.
+const palette = new Palette(document.getElementById('palette') as HTMLElement, state, discovery, toast);
+// Likewise the journal button (set up properly by the controls), whose plain "Journal" placeholder
+// would wrap a phone's toolbar onto a second row.
+const journalBtn = document.getElementById('journal-button') as HTMLButtonElement;
+journalBtn.hidden = state.mode !== 'discovery';
+journalBtn.innerHTML = `<span class="label">Journal </span>${discovery.unlocked.size} / ${discovery.total}`;
 const [cols, rows] = gridSize();
 const world = new World(cols, rows, (Math.random() * 2 ** 32) >>> 0);
 const renderer = new Renderer(canvas, world);
-const state = createState(loadMode());
-const discovery = loadDiscovery();
 const history = new History(world);
 const view = new View(stage, canvas, cols, rows);
 const input = new PointerInput(canvas, world, state, () => history.push(), view);
 const sound = new Sound();
 const hover = new HoverLabel(stage, canvas, document.getElementById('hover-label') as HTMLElement, world);
-const controls = setupControls(state, world, discovery, sound, history, view);
+const controls = setupControls(state, world, discovery, sound, history, view, palette);
+// A first-time player gets a word on where to start (unless they came by a shared scene's link).
+if (firstVisit() && !location.hash.includes('scene=')) {
+  toast('Welcome! Draw with the mouse or a finger. Each "?" is a material still to discover: tap it for a hint. The counter at the top (or J) opens the journal, with goals to try.', 12000);
+}
 loadFromHash(world).then(
   (loaded) => loaded && toast('Loaded shared scene'),
   (err: unknown) => toast(`Couldn't load the shared scene: ${err instanceof Error ? err.message : err}`),

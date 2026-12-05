@@ -8,6 +8,7 @@ const SORT_KEY = 'falling-sand.sort';
 const PROGRESS_KEY = 'falling-sand.discovered';
 const GOALS_KEY = 'falling-sand.goals';
 const CONTRAST_KEY = 'falling-sand.contrast';
+const WELCOMED_KEY = 'falling-sand.welcomed';
 
 function read(key: string): string | null {
   try {
@@ -23,6 +24,16 @@ function write(key: string, value: string): void {
   } catch {
     // Storage blocked (private browsing, etc.): progress just won't persist.
   }
+}
+
+/**
+ * Whether this is someone's first visit (no welcome shown yet, and no progress or mode saved from
+ * before the welcome existed). Marks the welcome as shown.
+ */
+export function firstVisit(): boolean {
+  const first = read(WELCOMED_KEY) === null && read(PROGRESS_KEY) === null && read(MODE_KEY) === null;
+  write(WELCOMED_KEY, '1');
+  return first;
 }
 
 /** Discovery is the default for new players. */
