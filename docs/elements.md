@@ -702,6 +702,27 @@ progress or a mode saved from before, or arriving by a shared scene's link). Sti
 palette, naming things by touch, finding a material, goal progress, and resizing the grid with the
 window (on Clear, or while the scene is empty).
 
+## Polish round 2 (brainstormed 6 Dec, from playing the build)
+
+Played at 1280×800 and as an iPhone 13. This time: saving and share links, undo, zoom, heat view,
+high contrast, help, and a sweep for materials that swamp a scene. Share links (392 characters for
+Pond life) open and load cleanly, and zoom, high contrast and the hover label all work. Nothing ran
+away: every palette material, dropped as a 10×10 block by a pond for 20 s, stayed within twice its
+starting cells (only vents and the worldtree grow, as they should), and no life material spread past
+62 cells in two minutes of sun. Round 1's four unbuilt items (phone palette, naming by touch, finding
+a material, goal progress) still stand; these come after them, most valuable first.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | Undo keeps the fire going | **Bug.** Undo snapshots keep only materials, so undoing anything restores every cell with its burn timer and temperature reset. In a test, a wood fire with 99 cells burning had none burning after a capture and restore, and 5 s later just one: undoing a stray stroke puts out every fire in the scene and cools whatever was warm. Keep `burn` and temperature in undo snapshots: temperature rounded to whole degrees in an `Int16Array` costs 2 bytes a cell, about 160 KB at 80,000 cells, so 30 steps stay under 10 MB. Scene files and links can stay as they are | `src/ui/history.ts` (its own snapshot type, not `Scene`), `src/sim/world.ts` | F |
+| | The journal on a phone in Sandbox | The journal (goals in both modes) opens with J or with the counter button, and the button is hidden in Sandbox mode, where it wouldn't fit a laptop's toolbar. A phone has no J key, so Sandbox players there can't reach the goals at all. Show a Journal button among the phone's extra controls in both modes (or add it to the Scene menu) | `src/ui/controls.ts` (`syncDiscovery`), `index.html` | T |
+| | Links remember the settings | A saved or shared scene keeps its materials, pins and figures, but not Wind, Sun (day/night, seasons and the time of day), Edges or Collapse. So a shared storm arrives without its gusts, and a winter scene in summer. Add a small settings block (a version 4, written only when a setting isn't the default), applied when the scene loads | `src/sim/scene.ts`, `src/ui/scenes.ts`, `src/ui/controls.ts` | F |
+| | Help that covers the toolbar | The help panel has no rows for the Mode, Speed, Wind and Sun menus, and its Discovery paragraph doesn't say the examples are in Sandbox mode. One row each: what Speed does, what the Wind and Sun choices are (gusty, day/night, seasons, a clear night), and that examples are in Sandbox | `index.html` (`#help`) | T |
+| | Toasts wait their turn | There's one toast, and each new message replaces the last. The example's 8-second caption, or the first-visit welcome, vanishes as soon as something is discovered. Queue them: a message waits until the one showing has had about 3 s, and discoveries arriving together are merged into one | `src/ui/controls.ts` (`toast`) | T |
+| | Readable readout | The frame rate, grid size, season and volcanic-winter readout is small, low-contrast text sitting on the scene, so it can't be read over sand, snow or cloud (on a phone over the Volcano island's beach it all but vanished). Give it a faint dark backdrop, like the zoom box | `src/style.css` (`#fps`) | T |
+| | Saving over a save | "Save in this browser" has a single slot and replaces the last save without a word. Say "Saved (replacing your earlier save)" when there was one, or keep three slots, each named by its time, in the load menu | `src/ui/scenes.ts`, `src/ui/controls.ts` | T |
+| | Heat view shows the layout | In heat view, room temperature (20°) sits at the dark end of the scale, so an unheated scene is a dim smear until something gets hot. Blend a faint copy of each cell's normal colour under the heat colour, so ground, water and walls stay recognisable | `src/render/renderer.ts` (heat view) | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
