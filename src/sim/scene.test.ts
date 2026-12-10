@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { M, World, applyScene, captureScene, decodeScene, encodeScene } from './index';
+import { applySnapshot, captureSnapshot } from './snapshot';
 
 function sample(): World {
   const w = new World(50, 30, 1);
@@ -78,5 +79,29 @@ describe('scenes', () => {
     const bytes = Uint8Array.from([0x46, 0x53, 1, 2, 0, 1, 0, 250, 1, M.Sand, 1]);
     const scene = decodeScene(bytes);
     expect(Array.from(scene.mat)).toEqual([M.Empty, M.Sand]);
+  });
+});
+
+describe('undo snapshots', () => {
+  it('a restored snapshot keeps fires burning, warm things warm and a vent its reservoir', () => {
+    const w = new World(60, 40, 3);
+    for (let x = 0; x < 60; x++) w.set(x, 39, M.Stone);
+    for (let x = 10; x < 50; x++) for (let y = 30; y < 39; y++) w.set(x, y, M.Wood);
+    for (let x = 10; x < 50; x++) w.set(x, 29, M.Fire);
+    w.set(5, 38, M.VolcanicVent);
+    for (let k = 0; k < 200; k++) w.step();
+    const burning = (): number => w.burn.reduce((n, b) => n + (b > 0 ? 1 : 0), 0);
+    const before = { burning: burning(), hot: w.temp[w.idx(30, 35)], vent: w.life[w.idx(5, 38)], shade: w.shade.slice() };
+    expect(before.burning).toBeGreaterThan(20);
+    const snap = captureSnapshot(w);
+    w.clear();
+    applySnapshot(w, snap);
+    expect(burning()).toBe(before.burning);
+    expect(Math.abs(w.temp[w.idx(30, 35)] - before.hot)).toBeLessThan(1);
+    expect(w.life[w.idx(5, 38)]).toBe(before.vent);
+    expect(w.shade).toEqual(before.shade);
+    // And the fire carries on (it burns itself out in about 150 frames anyway).
+    for (let k = 0; k < 30; k++) w.step();
+    expect(burning()).toBeGreaterThan(5);
   });
 });

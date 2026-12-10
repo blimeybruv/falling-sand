@@ -3,7 +3,7 @@
  * keyboard shortcuts. The palette itself is in palette.ts.
  */
 import { EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
-import { Journal } from './journal';
+import { Journal, syncJournalButton } from './journal';
 import { ERASER_KEY, type Palette } from './palette';
 import { loadGoals, loadHighContrast, saveDiscovery, saveGoals, saveHighContrast, saveMode, type Mode } from './progress';
 import { downloadScene, loadFromBrowser, loadFromFile, saveToBrowser, shareLink } from './scenes';
@@ -20,14 +20,49 @@ function byId<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+/** A message stays up at least this long (ms) before the next one can replace it. */
+const TOAST_MIN = 3000;
+/** At most this many messages wait their turn; past that the oldest waiting is dropped. */
+const TOAST_QUEUE = 4;
+const toastQueue: [string, number][] = [];
 let toastTimer = 0;
-/** Show a short message at the bottom of the canvas (for `ms` milliseconds). */
+let toastShownAt = 0;
+let toastUntil = 0;
+
+/**
+ * Show a short message at the bottom of the canvas (for `ms` milliseconds). A message arriving while
+ * another has been up for less than TOAST_MIN waits its turn, so an example's caption or the welcome
+ * isn't wiped out by the first discovery.
+ */
 export function toast(message: string, ms = 2600): void {
+  const now = performance.now();
+  if (now < toastUntil && now - toastShownAt < TOAST_MIN) {
+    toastQueue.push([message, ms]);
+    if (toastQueue.length > TOAST_QUEUE) toastQueue.shift();
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(nextToast, toastShownAt + TOAST_MIN - now);
+    return;
+  }
+  showToast(message, ms);
+}
+
+function showToast(message: string, ms: number): void {
   const el = byId<HTMLElement>('toast');
   el.textContent = message;
   el.hidden = false;
+  toastShownAt = performance.now();
+  toastUntil = toastShownAt + ms;
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (el.hidden = true), ms);
+  toastTimer = window.setTimeout(nextToast, toastQueue.length > 0 ? Math.min(ms, TOAST_MIN) : ms);
+}
+
+/** The next waiting message, or, with none, hide this one once its time is up. */
+function nextToast(): void {
+  const next = toastQueue.shift();
+  if (next) return showToast(next[0], next[1]);
+  const left = toastUntil - performance.now();
+  if (left > 0) toastTimer = window.setTimeout(nextToast, left);
+  else byId<HTMLElement>('toast').hidden = true;
 }
 
 export interface Controls {
@@ -145,10 +180,7 @@ export function setupControls(
   const exampleButtons: HTMLButtonElement[] = [];
   const examplesHeading = byId<HTMLElement>('examples-heading');
   const syncDiscovery = (): void => {
-    // Shown in Discovery mode only (there's no room for it beside Sandbox's toolbar at laptop
-    // widths); J opens the journal, with its goals, in either mode.
-    journalBtn.hidden = state.mode !== 'discovery';
-    journalBtn.innerHTML = `<span class="label">Journal </span>${journal.summary()}`;
+    syncJournalButton(journalBtn, state.mode !== 'discovery', discovery, goals);
     for (const b of exampleButtons) b.hidden = state.mode === 'discovery';
     examplesHeading.textContent = state.mode === 'discovery' ? 'Examples: in Sandbox mode' : 'Examples';
     modeSel.value = state.mode;
@@ -198,7 +230,7 @@ export function setupControls(
     if (fresh.length === 0) return;
     saveGoals(goals);
     syncDiscovery();
-    toast(`Goal met: ${fresh.map((g) => g.name).join(', ')}! (${journal.goalSummary()}: J for the journal)`);
+    toast(`Goal met: ${fresh.map((g) => g.name).join(', ')}! (${journal.goalSummary()}: more in the journal)`);
     sound.discovery();
   };
 
@@ -402,10 +434,8 @@ export function setupControls(
     }
   };
   const actions: Record<string, () => Promise<string | void>> = {
-    save: async () => {
-      await saveToBrowser(world);
-      return 'Scene saved in this browser';
-    },
+    save: async () =>
+      (await saveToBrowser(world)) ? 'Scene saved in this browser (replacing your earlier save)' : 'Scene saved in this browser',
     undo: async () => (history.undo() ? undefined : 'Nothing to undo'),
     redo: async () => (history.redo() ? undefined : 'Nothing to redo'),
     load: async () => {

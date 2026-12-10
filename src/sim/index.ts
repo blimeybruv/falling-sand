@@ -16,6 +16,7 @@ export {
 export { World, SHADES, SUB, CHARGE_ACTIVE, sunAt, gustAt, seasonAt, seasonName, daylightAt } from './world';
 export { addFigure, figureAt, FEELS_COLD, FIGURE_HEIGHT, GROWN_AT, HUNGRY, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, type Figure } from './figures';
 export { captureScene, encodeScene, decodeScene, applyScene, type Scene } from './scene';
+export { applySnapshot, captureSnapshot, type Snapshot } from './snapshot';
 export { Rng } from './rng';
 export { ANOMALY_REWARD, Discovery, RECIPES, REWARD, STARTERS, type Recipe } from './discovery';
 export { rasterShape, type Shape } from './shapes';

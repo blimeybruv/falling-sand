@@ -18,6 +18,9 @@ export interface RenderOptions {
 
 /** High contrast: colours are pushed this far from their own grey (more saturated), then through a steeper curve. */
 const HC_SATURATION = 1.45;
+/** In heat view, cells within this many degrees of room temperature show the scene's layout in grey, this bright. */
+const ROOM_BAND = 4;
+const DIM_GREY = 0.42;
 /** The curve: darks darker, lights lighter, around this middle. */
 const HC_CURVE = Uint8Array.from({ length: 256 }, (_, v) => Math.max(0, Math.min(255, Math.round((v - 96) * 1.5 + 96))));
 
@@ -229,7 +232,12 @@ export class Renderer {
     this.chargeTail = Uint32Array.from(MATERIALS, (d) =>
       d.chargeColour ? pack(d.chargeColour[0] * 0.8, d.chargeColour[1] * 0.8, d.chargeColour[2] * 0.8) : pack(240, 200, 90),
     );
-    this.dimLut = this.lut.map((_, j) => pack(this.lutR[j] * 0.3, this.lutG[j] * 0.3, this.lutB[j] * 0.3));
+    // Heat view draws cells near room temperature as a grey copy of the scene, so its layout stays
+    // readable, in grey so it can't be mistaken for a heat colour.
+    this.dimLut = this.lut.map((_, j) => {
+      const g = (this.lutR[j] * 0.3 + this.lutG[j] * 0.55 + this.lutB[j] * 0.15) * DIM_GREY;
+      return pack(g, g, g);
+    });
     this.heatLut = Uint32Array.from({ length: 256 }, (_, k) => pack(...heatLevelRgb(k)));
     this.background = MATERIALS[M.Empty].colour;
     const air = this.background;
@@ -605,7 +613,7 @@ export class Renderer {
     for (let i = 0; i < size; i++) {
       const t = temp[i];
       const d = t - AMBIENT_TEMP;
-      if (d > -1 && d < 1) {
+      if (d > -ROOM_BAND && d < ROOM_BAND) {
         pixels[i] = dimLut[mat[i] * SHADES + shade[i]];
       } else {
         pixels[i] = heatLut[heatLevel(t)];

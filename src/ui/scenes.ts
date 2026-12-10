@@ -58,9 +58,11 @@ export async function textToScene(text: string): Promise<Scene> {
   return decodeScene(bytes);
 }
 
-/** Save to this browser's localStorage. */
-export async function saveToBrowser(world: World): Promise<void> {
+/** Save to this browser's localStorage (one slot). Returns true if that replaced an earlier save. */
+export async function saveToBrowser(world: World): Promise<boolean> {
+  const replaced = localStorage.getItem(STORAGE_KEY) !== null;
   localStorage.setItem(STORAGE_KEY, await sceneToText(world));
+  return replaced;
 }
 
 /** Load from localStorage. Returns false if nothing is saved. */

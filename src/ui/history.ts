@@ -1,23 +1,23 @@
 /**
- * Undo and redo: snapshots of the grid's materials, taken just before each change you make (a
- * stroke, a shape, Clear, loading a scene). Undo puts the grid back as it was before your last
- * change; like loading a scene, temperatures and lifetimes start afresh. Only materials (and pinned
- * powders) are kept, a byte or two a cell, so even the largest grid costs under 200 KB a snapshot.
+ * Undo and redo: snapshots of the grid, taken just before each change you make (a stroke, a shape,
+ * Clear, loading a scene). Undo puts the grid back as it was before your last change, fires still
+ * burning and warm things still warm (see snapshot.ts). About 8 bytes a cell: some 640 KB a
+ * snapshot at the largest grid, so the undo list is kept to MAX_UNDO.
  */
-import { applyScene, captureScene, type Scene, type World } from '../sim';
+import { applySnapshot, captureSnapshot, type Snapshot, type World } from '../sim';
 
 /** How many changes back you can undo. */
-const MAX_UNDO = 30;
+const MAX_UNDO = 20;
 
 export class History {
-  private readonly undoStack: Scene[] = [];
-  private readonly redoStack: Scene[] = [];
+  private readonly undoStack: Snapshot[] = [];
+  private readonly redoStack: Snapshot[] = [];
 
   constructor(private readonly world: World) {}
 
   /** Remember the grid as it is now, before a change. Clears what could be redone. */
   push(): void {
-    this.undoStack.push(captureScene(this.world));
+    this.undoStack.push(captureSnapshot(this.world));
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
     this.redoStack.length = 0;
   }
@@ -34,7 +34,7 @@ export class History {
   undo(): boolean {
     const snapshot = this.undoStack.pop();
     if (!snapshot) return false;
-    this.redoStack.push(captureScene(this.world));
+    this.redoStack.push(captureSnapshot(this.world));
     this.restore(snapshot);
     return true;
   }
@@ -43,12 +43,12 @@ export class History {
   redo(): boolean {
     const snapshot = this.redoStack.pop();
     if (!snapshot) return false;
-    this.undoStack.push(captureScene(this.world));
+    this.undoStack.push(captureSnapshot(this.world));
     this.restore(snapshot);
     return true;
   }
 
-  private restore(scene: Scene): void {
-    applyScene(this.world, scene);
+  private restore(snapshot: Snapshot): void {
+    applySnapshot(this.world, snapshot);
   }
 }

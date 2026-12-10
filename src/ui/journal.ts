@@ -5,6 +5,19 @@
 import { GOALS, PALETTE, type Discovery, type Goals } from '../sim';
 import { swatchColour } from '../render/renderer';
 
+/**
+ * The toolbar's journal button: in Discovery mode it counts the materials found. In Sandbox mode it
+ * counts goals met, and shows only on a phone (the `goals` class; a laptop's toolbar has no room for
+ * it, and J opens the journal there), as a phone has no J key to reach the goals with.
+ */
+export function syncJournalButton(btn: HTMLElement, sandbox: boolean, discovery: Discovery, goals: Goals): void {
+  btn.hidden = false;
+  btn.classList.toggle('goals', sandbox);
+  btn.innerHTML = sandbox
+    ? `<span class="label">Goals </span>${goals.met.size} / ${goals.total}`
+    : `<span class="label">Journal </span>${discovery.unlocked.size} / ${discovery.total}`;
+}
+
 export class Journal {
   constructor(
     private readonly dialog: HTMLElement,

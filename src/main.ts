@@ -5,7 +5,8 @@ import { PointerInput } from './ui/input';
 import { setupControls, toast } from './ui/controls';
 import { loadFromHash } from './ui/scenes';
 import { createState } from './ui/state';
-import { firstVisit, loadDiscovery, loadMode } from './ui/progress';
+import { firstVisit, loadDiscovery, loadGoals, loadMode } from './ui/progress';
+import { syncJournalButton } from './ui/journal';
 import { Sound } from './ui/sound';
 import { History } from './ui/history';
 import { View } from './ui/view';
@@ -37,11 +38,9 @@ const discovery = loadDiscovery();
 // The palette is built before the grid is measured: its rows take room from the stage, and a grid
 // measured without them comes out too tall for the stage, leaving bars down the sides.
 const palette = new Palette(document.getElementById('palette') as HTMLElement, state, discovery, toast);
-// Likewise the journal button (set up properly by the controls), whose plain "Journal" placeholder
-// would wrap a phone's toolbar onto a second row.
-const journalBtn = document.getElementById('journal-button') as HTMLButtonElement;
-journalBtn.hidden = state.mode !== 'discovery';
-journalBtn.innerHTML = `<span class="label">Journal </span>${discovery.unlocked.size} / ${discovery.total}`;
+// Likewise the journal button, whose plain "Journal" placeholder would wrap a phone's toolbar onto
+// a second row.
+syncJournalButton(document.getElementById('journal-button') as HTMLElement, state.mode !== 'discovery', discovery, loadGoals());
 const [cols, rows] = gridSize();
 const world = new World(cols, rows, (Math.random() * 2 ** 32) >>> 0);
 const renderer = new Renderer(canvas, world);
