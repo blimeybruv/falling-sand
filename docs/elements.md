@@ -735,6 +735,28 @@ earlier save); heat view (cells within 4° of room temperature show the scene in
 brightness, where they were a dark copy in colour for exactly room temperature only, so the layout
 reads and can't be mistaken for heat). Still to do: links remembering the settings.
 
+## Polish round 3 (brainstormed 11 Dec, from playing the build)
+
+Played at 1280×800 and as an iPhone 13, this time by keyboard alone and by touch: Tab order, the
+dialogs, pinch zoom, the phone's toolbar, and a new player's first discoveries. The basics hold up:
+every control has a visible focus ring and a name (the tool icons have labels), Escape closes the
+menus and dialogs, and a naive player trying every pair of the six starters finds 15 materials, then
+20 more from those, with no dead end. These eight are new; with round 1's five open items (phone
+palette, naming by touch, finding a material, goal progress, resizing with the window) and round 2's
+links, the order across all three rounds is: pinch dab, round 1's phone palette, picking up where you
+left off, phone undo, the rest of this table, then round 1's other four and round 2's links.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | Pinching leaves a dab | **Bug.** A pinch starts with one finger, which draws until the second lands. In a test, a pinch whose second finger came 60 ms after the first left 120 cells of sand on an empty canvas, and every zoom on a phone does the same: a blob of whatever is selected (fire sets the scene alight). When the second finger lands, throw away what the first finger's stroke drew if it began within about 250 ms: put back the snapshot `onChange` just took, without leaving it on the redo list | `src/ui/input.ts` (`onDown`), `src/ui/history.ts` (a `discard()` beside `undo`) | F |
+| | Pick up where you left off | Nothing is saved unless you choose "Save in this browser", so a reload, a closed tab, or a phone browser dropping a background tab loses the whole scene; the chosen material, tool and brush size also go back to Sand, the brush and 4. Write the scene to its own key (say `falling-sand.autosave`, apart from the save slot) on `pagehide` and when the page is hidden, and load it at start unless the address has a scene link. Remember the material, tool and brush size alongside it | `src/main.ts`, `src/ui/scenes.ts`, `src/ui/progress.ts` | F |
+| | Undo on a phone | Undo is three taps away on a phone (open the extra controls, Scene, Undo), with Ctrl+Z out of reach, though a slip of the finger is the commonest mistake there is. Put an undo arrow on the phone's top row, beside the counter. At 390 px that row is full (about 10 px between buttons), so make room by showing Pause as its icon alone there (it's 90 px wide with its word). Laptops keep Ctrl+Z and the menu | `index.html`, `src/style.css`, `src/ui/controls.ts` | T |
+| | Closing the journal on a phone | The journal's Close button sits at the foot of the goals and all 194 materials, 9,464 px down the panel on an iPhone 13 (help's is 2,672 px down). Tapping outside does close it, but the panel leaves only a thin strip around its edge. Keep a × in a header that stays put while the list scrolls, in both panels | `index.html` (`#help`, `#journal`), `src/style.css` | T |
+| | Dialogs take the focus | Help and the journal are marked `aria-modal`, but opening one leaves the focus on the toolbar, and Tab carries on through the page behind (Pause, the brush, the mode menu...), so a keyboard or screen-reader user can't reach the panel's buttons. Move the focus into the panel when it opens, keep Tab inside it, and give it back to whatever opened it on closing (Escape already closes it) | `src/ui/controls.ts`, `src/ui/journal.ts` | T |
+| | One Tab stop for the palette | In Discovery mode each of the 188 locked "?" slots is a Tab stop, so walking from the palette back round to the toolbar takes about 200 presses. Make the palette one Tab stop with the arrow keys moving inside it (a roving `tabindex`), or at least take locked slots out of the Tab order: their hints stay in the tooltip and the journal | `src/ui/palette.ts` | T |
+| | Hints answer at once | A hint is a reply to a tap, but it joins the toast queue: tap one "?" and then another, and the second hint waits 2.5 s, during which the panel still shows the first. On a first visit, the welcome that says "tap it for a hint" is itself up front, so the first hint waits too. Let messages the player asked for (hints, "Nothing to undo", saves) replace the one showing at once, and queue only those that arrive on their own (discoveries, goals, captions) | `src/ui/controls.ts` (`toast`), `src/ui/palette.ts` | T |
+| | Icon buttons say what they did | Edges and Collapse are icons whose meaning is only in their tooltip, which a phone never shows: tapping one changes the picture a little and nothing else. Toast a line when either changes ("Edges open: things fall off the bottom and flow out of the sides"), the same words as the tooltip, or give them a text label in the phone's extra controls, where the row has room | `src/ui/controls.ts`, `index.html` | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
