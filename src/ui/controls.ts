@@ -3,6 +3,7 @@
  * keyboard shortcuts. The palette itself is in palette.ts.
  */
 import { EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
+import { hideDialog, showDialog, trapTab } from './dialog';
 import { Journal, syncJournalButton } from './journal';
 import { ERASER_KEY, type Palette } from './palette';
 import { loadGoals, loadHighContrast, saveDiscovery, saveGoals, saveHighContrast, saveMode, type Mode } from './progress';
@@ -28,28 +29,44 @@ const toastQueue: [string, number][] = [];
 let toastTimer = 0;
 let toastShownAt = 0;
 let toastUntil = 0;
+/** The message showing, and whether the player asked for it. */
+let toastText = '';
+let toastAsked = false;
 
 /**
- * Show a short message at the bottom of the canvas (for `ms` milliseconds). A message arriving while
- * another has been up for less than TOAST_MIN waits its turn, so an example's caption or the welcome
- * isn't wiped out by the first discovery.
+ * Show a short message at the bottom of the canvas (for `ms` milliseconds). A message arriving on
+ * its own (a discovery, a goal met) while another has been up for less than TOAST_MIN waits its
+ * turn, so an example's caption or the welcome isn't wiped out by the first discovery. A message the
+ * player asked for (`asked`: a hint for a locked material, what a button just did) shows at once;
+ * one it cuts short goes back to the front of the queue.
  */
-export function toast(message: string, ms = 2600): void {
+export function toast(message: string, ms = 2600, asked = false): void {
   const now = performance.now();
-  if (now < toastUntil && now - toastShownAt < TOAST_MIN) {
+  const showing = now < toastUntil;
+  if (asked) {
+    if (showing && !toastAsked && now - toastShownAt < TOAST_MIN) {
+      toastQueue.unshift([toastText, Math.max(TOAST_MIN, toastUntil - now)]);
+      if (toastQueue.length > TOAST_QUEUE) toastQueue.pop();
+    }
+    showToast(message, ms, true);
+    return;
+  }
+  if (showing && now - toastShownAt < TOAST_MIN) {
     toastQueue.push([message, ms]);
     if (toastQueue.length > TOAST_QUEUE) toastQueue.shift();
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(nextToast, toastShownAt + TOAST_MIN - now);
     return;
   }
-  showToast(message, ms);
+  showToast(message, ms, false);
 }
 
-function showToast(message: string, ms: number): void {
+function showToast(message: string, ms: number, asked: boolean): void {
   const el = byId<HTMLElement>('toast');
   el.textContent = message;
   el.hidden = false;
+  toastText = message;
+  toastAsked = asked;
   toastShownAt = performance.now();
   toastUntil = toastShownAt + ms;
   clearTimeout(toastTimer);
@@ -59,7 +76,7 @@ function showToast(message: string, ms: number): void {
 /** The next waiting message, or, with none, hide this one once its time is up. */
 function nextToast(): void {
   const next = toastQueue.shift();
-  if (next) return showToast(next[0], next[1]);
+  if (next) return showToast(next[0], next[1], false);
   const left = toastUntil - performance.now();
   if (left > 0) toastTimer = window.setTimeout(nextToast, left);
   else byId<HTMLElement>('toast').hidden = true;
@@ -197,6 +214,8 @@ export function setupControls(
   modeSel.addEventListener('change', () => setMode(modeSel.value === 'sandbox' ? 'sandbox' : 'discovery'));
   journalBtn.addEventListener('click', () => journal.setOpen(!journal.open));
   byId<HTMLButtonElement>('journal-close').addEventListener('click', () => journal.setOpen(false));
+  byId<HTMLButtonElement>('journal-x').addEventListener('click', () => journal.setOpen(false));
+  const journalEl = byId<HTMLElement>('journal');
   byId<HTMLElement>('journal').addEventListener('click', (e) => {
     if (e.target === e.currentTarget) journal.setOpen(false);
   });
@@ -236,7 +255,10 @@ export function setupControls(
 
   // --- toolbar
   const syncPlay = (): void => {
-    playBtn.textContent = state.paused ? '▶ Play' : '❚❚ Pause';
+    // On a phone only the icon shows (the label is hidden there, to leave room for undo).
+    playBtn.querySelector('.play-icon')!.textContent = state.paused ? '▶' : '❚❚';
+    playBtn.querySelector('.play-label')!.textContent = state.paused ? ' Play' : ' Pause';
+    playBtn.setAttribute('aria-label', state.paused ? 'Play' : 'Pause');
     playBtn.setAttribute('aria-pressed', String(state.paused));
     stepBtn.disabled = !state.paused;
   };
@@ -244,6 +266,10 @@ export function setupControls(
     state.paused = !state.paused;
     syncPlay();
   };
+  // Phones: undo on the top row (Ctrl+Z is out of reach, and the Scene menu is three taps away).
+  byId<HTMLButtonElement>('undo').addEventListener('click', () => {
+    if (!history.undo()) toast('Nothing to undo', undefined, true);
+  });
   const step = (): void => {
     if (state.paused) state.pendingSteps++;
   };
@@ -350,9 +376,11 @@ export function setupControls(
       ? 'Edges: open (things fall off the bottom and flow out of the sides). Click to make them walls again'
       : 'Edges: walls. Click to open them, so things fall off the bottom and flow out of the sides';
   };
+  // Their icons only hint at what they mean, and a phone shows no tooltips: so say what changed.
   edgesBtn.addEventListener('click', () => {
     world.openEdges = !world.openEdges;
     syncEdges();
+    toast(world.openEdges ? 'Edges open: things fall off the bottom and flow out of the sides' : 'Edges are walls again', undefined, true);
   });
   syncEdges();
 
@@ -366,6 +394,7 @@ export function setupControls(
   collapseBtn.addEventListener('click', () => {
     world.collapse = !world.collapse;
     syncCollapse();
+    toast(world.collapse ? 'Collapse on: unsupported stone, brick, glass and pinned powders give way' : 'Collapse off: nothing gives way', undefined, true);
   });
   syncCollapse();
 
@@ -428,9 +457,9 @@ export function setupControls(
     fold();
     try {
       const message = await action();
-      if (message) toast(message);
+      if (message) toast(message, undefined, true);
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Something went wrong');
+      toast(err instanceof Error ? err.message : 'Something went wrong', undefined, true);
     }
   };
   const actions: Record<string, () => Promise<string | void>> = {
@@ -488,11 +517,13 @@ export function setupControls(
   // --- help
   const helpOpen = (): boolean => !help.hidden;
   const setHelp = (open: boolean): void => {
-    help.hidden = !open;
+    if (open) showDialog(help);
+    else hideDialog(help);
     helpBtn.setAttribute('aria-expanded', String(open));
   };
   helpBtn.addEventListener('click', () => setHelp(!helpOpen()));
   helpClose.addEventListener('click', () => setHelp(false));
+  byId<HTMLButtonElement>('help-x').addEventListener('click', () => setHelp(false));
   help.addEventListener('click', (e) => {
     if (e.target === help) setHelp(false);
   });
@@ -511,7 +542,7 @@ export function setupControls(
 
   const setKeyBrush = (on: boolean): void => {
     state.keyCursor = on ? (state.keyCursor ?? { x: world.width >> 1, y: world.height >> 1 }) : null;
-    toast(on ? 'Keyboard brush: arrows move it (Shift: five cells), Enter draws, Delete erases, Shift+K to stop' : 'Keyboard brush off');
+    toast(on ? 'Keyboard brush: arrows move it (Shift: five cells), Enter draws, Delete erases, Shift+K to stop' : 'Keyboard brush off', undefined, true);
   };
   /** Draw (or erase) with the brush at the keyboard brush's cell; a new change unless the key is held. */
   const keyPaint = (erase: boolean, repeat: boolean): void => {
@@ -539,6 +570,19 @@ export function setupControls(
       return;
     }
     if (e.altKey) return;
+    // With help or the journal open, keys work the panel: Tab stays inside it, Escape (or the key
+    // that opened it) closes it, and the shortcuts for drawing wait until it's closed.
+    const dialog = helpOpen() ? help : journal.open ? journalEl : null;
+    if (dialog) {
+      const k = e.key.toLowerCase();
+      if (k === 'tab') trapTab(dialog, e);
+      else if (k === 'escape' || (dialog === help && (k === '?' || k === 'h')) || (dialog === journalEl && k === 'j')) {
+        e.preventDefault();
+        if (dialog === help) setHelp(false);
+        else journal.setOpen(false);
+      }
+      return;
+    }
     if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) {
       if (e.key !== ' ' && e.key !== 'Escape') return;
     }

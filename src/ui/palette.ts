@@ -4,6 +4,10 @@
  * discovered show as locked "?" slots that give a hint, after the materials found and the eraser. The
  * A-Z button sorts it by name (locked slots stay in their usual order, so the sorting gives nothing
  * away).
+ *
+ * For the keyboard, the materials are one Tab stop (the selected one), and the arrow keys move
+ * between them, Home and End to the first and last; Enter picks one. The tabs work the same way.
+ * Otherwise, in Discovery mode, the hundred and more locked slots would each be a Tab stop.
  */
 import { CATEGORIES, M, MATERIALS, PALETTE, type Category, type Discovery, type MaterialId } from '../sim';
 import { swatchColour } from '../render/renderer';
@@ -52,6 +56,8 @@ export class Palette {
     });
     head.append(tabRow, this.sortBtn, drawTools);
     el.append(head, this.tools);
+    this.tools.addEventListener('keydown', (e) => this.rove(e, [...this.buttons.values()], true));
+    tabRow.addEventListener('keydown', (e) => this.rove(e, [...this.tabs.values()], false));
     for (const [id, label] of [['all', 'All'], ...CATEGORIES] as const) {
       const t = document.createElement('button');
       t.type = 'button';
@@ -70,10 +76,72 @@ export class Palette {
 
   /** Show one category (or all). The eraser is always visible. */
   showTab(tab: Category | 'all'): void {
-    for (const [id, t] of this.tabs) t.setAttribute('aria-selected', String(id === tab));
+    for (const [id, t] of this.tabs) {
+      t.setAttribute('aria-selected', String(id === tab));
+      t.tabIndex = id === tab ? 0 : -1;
+    }
     for (const [id, b] of this.buttons) {
       b.hidden = !(tab === 'all' || id === M.Empty || MATERIALS[id].category === tab);
     }
+    this.syncTabStop();
+  }
+
+  /** The materials' one Tab stop: the selected material, or the first shown if it's on another tab. */
+  private syncTabStop(): void {
+    const selected = this.buttons.get(this.state.tool);
+    const stop = selected && !selected.hidden ? selected : [...this.tools.children].find((b) => !(b as HTMLElement).hidden);
+    for (const b of this.buttons.values()) b.tabIndex = b === stop ? 0 : -1;
+  }
+
+  /**
+   * Arrow keys within a group of buttons: Left and Right step through them in order, and in a grid
+   * (`grid`), Up and Down go to the nearest button in the row above or below. Home and End jump to
+   * either end. The focused button becomes the group's Tab stop.
+   */
+  private rove(e: KeyboardEvent, group: HTMLButtonElement[], grid: boolean): void {
+    if (e.altKey || e.ctrlKey || e.metaKey || !(e.target instanceof HTMLButtonElement)) return;
+    // In the order they're shown (sorting moves the buttons around).
+    const shown = group.filter((b) => !b.hidden).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const at = shown.indexOf(e.target);
+    if (at < 0) return;
+    let to: number;
+    if (e.key === 'ArrowRight' || (!grid && e.key === 'ArrowDown')) to = Math.min(shown.length - 1, at + 1);
+    else if (e.key === 'ArrowLeft' || (!grid && e.key === 'ArrowUp')) to = Math.max(0, at - 1);
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = shown.length - 1;
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') to = this.nearestInRow(shown, at, e.key === 'ArrowDown');
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+    for (const b of group) b.tabIndex = -1;
+    shown[to].tabIndex = 0;
+    shown[to].focus();
+    shown[to].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** The button in the next row down (or up) whose centre is nearest this one's, or this one if there's no such row. */
+  private nearestInRow(shown: HTMLButtonElement[], at: number, down: boolean): number {
+    const here = shown[at].getBoundingClientRect();
+    const cx = here.left + here.width / 2;
+    let rowTop = NaN;
+    let best = at;
+    let bestDx = Infinity;
+    for (let k = 0; k < shown.length; k++) {
+      const r = shown[k].getBoundingClientRect();
+      const beyond = down ? r.top > here.top + here.height / 2 : r.top < here.top - here.height / 2;
+      if (!beyond) continue;
+      // Only the nearest row beyond this one.
+      if (Number.isNaN(rowTop) || (down ? r.top < rowTop - 2 : r.top > rowTop + 2)) {
+        rowTop = r.top;
+        bestDx = Infinity;
+      } else if (Math.abs(r.top - rowTop) > 2) continue;
+      const dx = Math.abs(r.left + r.width / 2 - cx);
+      if (dx < bestDx) {
+        bestDx = dx;
+        best = k;
+      }
+    }
+    return best;
   }
 
   isAvailable(id: MaterialId): boolean {
@@ -90,6 +158,7 @@ export class Palette {
     // Picked by keyboard from another tab: show its tab.
     if (this.buttons.get(id)?.hidden) this.showTab(MATERIALS[id].category);
     for (const [tid, b] of this.buttons) b.setAttribute('aria-pressed', String(tid === id));
+    this.syncTabStop();
     this.buttons.get(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return true;
   }

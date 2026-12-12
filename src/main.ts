@@ -3,9 +3,9 @@ import { World, seasonName } from './sim';
 import { Renderer } from './render/renderer';
 import { PointerInput } from './ui/input';
 import { setupControls, toast } from './ui/controls';
-import { loadFromHash } from './ui/scenes';
+import { autosave, loadFromHash, restoreAutosave } from './ui/scenes';
 import { createState } from './ui/state';
-import { firstVisit, loadDiscovery, loadGoals, loadMode } from './ui/progress';
+import { firstVisit, loadDiscovery, loadGoals, loadMode, loadTools, saveTools } from './ui/progress';
 import { syncJournalButton } from './ui/journal';
 import { Sound } from './ui/sound';
 import { History } from './ui/history';
@@ -33,11 +33,12 @@ function gridSize(): [number, number] {
   return [Math.max(60, Math.floor(w / cell)), Math.max(60, Math.floor(h / cell))];
 }
 
-const state = createState(loadMode());
+const state = createState(loadMode(), loadTools());
 const discovery = loadDiscovery();
 // The palette is built before the grid is measured: its rows take room from the stage, and a grid
 // measured without them comes out too tall for the stage, leaving bars down the sides.
-const palette = new Palette(document.getElementById('palette') as HTMLElement, state, discovery, toast);
+// A hint answers a tap on a locked slot, so it shows at once (see toast).
+const palette = new Palette(document.getElementById('palette') as HTMLElement, state, discovery, (message) => toast(message, 4000, true));
 // Likewise the journal button, whose plain "Journal" placeholder would wrap a phone's toolbar onto
 // a second row.
 syncJournalButton(document.getElementById('journal-button') as HTMLElement, state.mode !== 'discovery', discovery, loadGoals());
@@ -46,14 +47,27 @@ const world = new World(cols, rows, (Math.random() * 2 ** 32) >>> 0);
 const renderer = new Renderer(canvas, world);
 const history = new History(world);
 const view = new View(stage, canvas, cols, rows);
-const input = new PointerInput(canvas, world, state, () => history.push(), view);
+const input = new PointerInput(canvas, world, state, () => history.push(), view, (restore) => history.discard(restore));
 const sound = new Sound();
 const hover = new HoverLabel(stage, canvas, document.getElementById('hover-label') as HTMLElement, world);
 const controls = setupControls(state, world, discovery, sound, history, view, palette);
+const sharedLink = location.hash.includes('scene=');
 // A first-time player gets a word on where to start (unless they came by a shared scene's link).
-if (firstVisit() && !location.hash.includes('scene=')) {
+if (firstVisit() && !sharedLink) {
   toast('Welcome! Draw with the mouse or a finger. Each "?" is a material still to discover: tap it for a hint. The counter at the top (or J) opens the journal, with goals to try.', 12000);
 }
+// Pick up where you left off: the scene as it was when the page was last hidden or closed (unless
+// the page was opened with a scene's link, which wins).
+if (!sharedLink && restoreAutosave(world)) toast('Back where you left off (Clear starts afresh)');
+const keep = (): void => {
+  autosave(world);
+  saveTools(state);
+};
+// Phones may close a hidden page without warning, so keep it as soon as the page is hidden.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') keep();
+});
+window.addEventListener('pagehide', keep);
 loadFromHash(world).then(
   (loaded) => loaded && toast('Loaded shared scene'),
   (err: unknown) => toast(`Couldn't load the shared scene: ${err instanceof Error ? err.message : err}`),

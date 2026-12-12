@@ -695,7 +695,7 @@ button.quiet {
     visibility: hidden;
   }
   .toolbar {
-    gap: 6px 10px;
+    gap: 6px 8px;
     padding: 6px 8px;
   }
   .toolbar h1,
@@ -755,7 +755,7 @@ button.quiet {
     min-height: 44px;
   }
   .brush input {
-    width: 80px;
+    width: 72px;
   }
   #palette {
     padding: 4px 8px;
@@ -796,4 +796,47 @@ body.high-contrast button,
 body.high-contrast select,
 body.high-contrast input {
   border-width: 2px;
+}
+
+/* ---- dialog headers: the title and a × that stays in view while a long panel scrolls */
+.dialog-head {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -16px -20px 10px;
+  padding: 10px 12px 8px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.help-card .dialog-head h2 {
+  margin: 0;
+}
+
+.dialog-x {
+  height: 36px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* ---- undo on the top row: phones only (laptops have Ctrl+Z, and the Scene menu) */
+.undo-button {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .undo-button {
+    display: inline-flex;
+  }
+  /* Pause and Play show their icon alone, to leave room for undo. */
+  #play .play-label {
+    display: none;
+  }
+  #play {
+    min-width: 44px;
+  }
 }

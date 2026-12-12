@@ -2,6 +2,7 @@
  * The journal: the goals, met or still to aim for, then every material, how it was made, or a hint
  * if it's still locked (in Sandbox mode everything is known).
  */
+import { hideDialog, showDialog } from './dialog';
 import { GOALS, PALETTE, type Discovery, type Goals } from '../sim';
 import { swatchColour } from '../render/renderer';
 
@@ -36,8 +37,12 @@ export class Journal {
   }
 
   setOpen(open: boolean): void {
-    if (open) this.refresh();
-    this.dialog.hidden = !open;
+    if (open) {
+      this.refresh();
+      showDialog(this.dialog);
+    } else {
+      hideDialog(this.dialog);
+    }
   }
 
   /** "7 / 20" */

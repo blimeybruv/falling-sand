@@ -1,5 +1,6 @@
 /** Saves the game mode and Discovery progress in localStorage (silently skipped if unavailable). */
-import { Discovery, Goals } from '../sim';
+import { Discovery, Goals, M, PALETTE, type MaterialId } from '../sim';
+import { MAX_BRUSH, MIN_BRUSH, type DrawTool } from './state';
 
 export type Mode = 'discovery' | 'sandbox';
 
@@ -9,6 +10,7 @@ const PROGRESS_KEY = 'falling-sand.discovered';
 const GOALS_KEY = 'falling-sand.goals';
 const CONTRAST_KEY = 'falling-sand.contrast';
 const WELCOMED_KEY = 'falling-sand.welcomed';
+const TOOLS_KEY = 'falling-sand.tools';
 
 function read(key: string): string | null {
   try {
@@ -88,4 +90,33 @@ export function loadHighContrast(): boolean {
 
 export function saveHighContrast(on: boolean): void {
   write(CONTRAST_KEY, on ? 'high' : 'normal');
+}
+
+/** The drawing choices kept between visits: the material, how it's drawn, filled shapes, brush size. */
+export interface ToolChoice {
+  tool: MaterialId;
+  drawTool: DrawTool;
+  fill: boolean;
+  brush: number;
+}
+
+const DRAW_TOOLS: readonly DrawTool[] = ['brush', 'line', 'box', 'circle', 'replace'];
+
+/** The drawing choices from last time, each checked (anything odd is left out, so it takes its default). */
+export function loadTools(): Partial<ToolChoice> {
+  const out: Partial<ToolChoice> = {};
+  try {
+    const saved = JSON.parse(read(TOOLS_KEY) ?? '{}') as Record<string, unknown>;
+    if (typeof saved.tool === 'number' && (saved.tool === M.Empty || PALETTE.some((d) => d.id === saved.tool))) out.tool = saved.tool as MaterialId;
+    if (typeof saved.drawTool === 'string' && DRAW_TOOLS.includes(saved.drawTool as DrawTool)) out.drawTool = saved.drawTool as DrawTool;
+    if (typeof saved.fill === 'boolean') out.fill = saved.fill;
+    if (typeof saved.brush === 'number' && Number.isInteger(saved.brush) && saved.brush >= MIN_BRUSH && saved.brush <= MAX_BRUSH) out.brush = saved.brush;
+  } catch {
+    // Not JSON: start with the defaults.
+  }
+  return out;
+}
+
+export function saveTools(choice: ToolChoice): void {
+  write(TOOLS_KEY, JSON.stringify({ tool: choice.tool, drawTool: choice.drawTool, fill: choice.fill, brush: choice.brush }));
 }

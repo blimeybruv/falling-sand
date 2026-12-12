@@ -48,6 +48,16 @@ export class History {
     return true;
   }
 
+  /**
+   * Take back the change just begun, as if it never happened: drop the snapshot taken before it,
+   * and, with `restore`, put the grid back as it was then. Nothing goes on the redo list. Used when
+   * a finger that began drawing turns out to be the start of a pinch.
+   */
+  discard(restore: boolean): void {
+    const snapshot = this.undoStack.pop();
+    if (snapshot && restore) this.restore(snapshot);
+  }
+
   private restore(snapshot: Snapshot): void {
     applySnapshot(this.world, snapshot);
   }

@@ -53,13 +53,13 @@ Discovery progress is kept for when you switch back.
 | Left-drag, or a finger | Draw the selected material (an outline shows the brush) |
 | Right-drag | Erase (on a touch screen, pick the eraser) |
 | Rest the mouse pointer | A small label beside it names the material underneath (and gives its temperature in heat view). It appears after a moment's pause and keeps out of the way while you draw |
-| Mouse wheel, or pinch | Zoom in (up to 8×) and out, around the pointer; `=` / `+` and `_` too. Drag with the middle button or two fingers, or use the arrow keys, to look around. While zoomed, a readout in the corner shows the zoom: click it to see the whole grid again. Only the view changes, so the simulation runs as fast as ever |
+| Mouse wheel, or pinch | Zoom in (up to 8×) and out, around the pointer; `=` / `+` and `_` too. Drag with the middle button or two fingers, or use the arrow keys, to look around. A pinch never leaves a dab where the first finger landed. While zoomed, a readout in the corner shows the zoom: click it to see the whole grid again. Only the view changes, so the simulation runs as fast as ever |
 | Number and letter keys | Pick a material (the key is shown on its palette button; a few have none) |
 | A–Z button (beside the material tabs) | Sort the materials by name; press again for the usual order, grouped by kind. Remembered next time. In Discovery mode, materials not yet found stay after the rest, so it gives nothing away |
 | `E` | Eraser |
 | `[` and `]` | Smaller / bigger brush (or the Brush slider) |
 | Drawing tools (beside the material tabs) | Brush (`Shift+B`), line (`Shift+L`), box (`Shift+R`), circle (`Shift+O`) and replace (`Shift+X`). Drag a line, box or circle out, with a preview, and let go to draw it; the brush size sets how thick it is, and the square button (`Shift+F`) fills boxes and circles, and the pin (`Shift+P`) draws powders fixed: sand, earth or gunpowder drawn with it on stay exactly where you put them (they still burn and react; a blast knocks them loose), for building shapes out of them. Creatures and seeds can't be pinned. Pins are kept in saves, share links and undo. A circle is centred where you start. Replace swaps the material you start on for the selected one (water for oil, say, leaving the tank alone). Right-drag erases with any tool |
-| `Ctrl+Z` / `Ctrl+Y` | Undo / redo your last changes (strokes, shapes, Clear, loading a scene), up to 20 back; also in the Scene menu. Undo keeps fires burning and warm things warm |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo your last changes (strokes, shapes, Clear, loading a scene), up to 20 back; also in the Scene menu, and on a phone the arrow at the top. Undo keeps fires burning and warm things warm |
 | `Space` | Pause / play |
 | `.` | Step one frame while paused (or the Step button) |
 | `T` | Heat view: colour everything by temperature, with a scale in the corner (or the Heat view button). Anything within a few degrees of room temperature shows in grey, so you can still see the scene |
@@ -74,13 +74,19 @@ Discovery progress is kept for when you switch back.
 | `Shift+K` | Keyboard brush, for drawing without a mouse: the arrow keys move it (`Shift`+arrows five cells at a time), `Enter` draws with the selected material and brush size, `Delete` or `Backspace` erases. `Shift+K` again to stop |
 | `Shift+C` | High contrast: stronger, more saturated colours on the canvas on a black background, and brighter text and bolder outlines on the controls; also a button in the help panel. Remembered between visits |
 | Mode menu | Discovery or Sandbox |
-| Clear button | Empty the whole grid |
+| Clear button | Empty the whole grid. Otherwise your scene is kept when you leave, even if the tab is closed, and comes back next time, with the material, drawing tool and brush size you had (a share link opens its own scene instead) |
 | `?` or `H` | Show or hide the controls panel |
 
 The palette has tabs (All, Ground, Liquids & gases, Fire & blasts, Life). Picking a material by its
 key jumps to its tab. On a phone, the palette is a single row you can scroll sideways, and the
 less-used controls fold away: the downward arrow in the top bar opens them, and the upward
-arrow along the bottom of the open bar folds them away again.
+arrow along the bottom of the open bar folds them away again. The Edges and Collapse buttons say
+what they've done when pressed, as a phone shows no tooltips.
+
+From the keyboard, the palette is a single Tab stop: the arrow keys move around it (`Home` and `End`
+to either end) and `Enter` picks a material, so Discovery mode's locked slots don't each take a Tab.
+The help and journal panels take the focus when they open, keep `Tab` inside, and hand it back when
+they close; on a phone their × stays at the top while the long journal scrolls.
 
 A share link holds the whole scene in the part of the URL after `#`, so it works wherever the game is
 hosted and nothing is uploaded anywhere. Scenes keep their materials; fires, temperatures and moving

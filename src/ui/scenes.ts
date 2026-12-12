@@ -9,6 +9,8 @@
 import { applyScene, captureScene, decodeScene, encodeScene, type Scene, type World } from '../sim';
 
 const STORAGE_KEY = 'falling-sand.scene';
+/** The scene as it was when the page was last hidden or closed: apart from the save slot. */
+const AUTOSAVE_KEY = 'falling-sand.autosave';
 const HASH_PREFIX = '#scene=';
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
@@ -103,4 +105,34 @@ export async function loadFromHash(world: World): Promise<boolean> {
   if (!location.hash.startsWith(HASH_PREFIX)) return false;
   applyScene(world, await textToScene(location.hash.slice(HASH_PREFIX.length)));
   return true;
+}
+
+/**
+ * Keep the scene for next time: called when the page is hidden or closed, so a reload, a closed tab
+ * or a phone browser dropping a background tab doesn't lose it. Synchronous (uncompressed: the
+ * browser may not wait for a compression stream as the page goes), and an empty grid is stored as
+ * nothing at all.
+ */
+export function autosave(world: World): void {
+  try {
+    if (world.figures.length === 0 && !world.mat.some((m) => m !== 0)) {
+      localStorage.removeItem(AUTOSAVE_KEY);
+      return;
+    }
+    localStorage.setItem(AUTOSAVE_KEY, 'r' + toBase64Url(encodeScene(captureScene(world))));
+  } catch {
+    // Storage blocked or full: the scene just won't come back.
+  }
+}
+
+/** Put back the scene autosaved last time, if there is one. Returns true if it did. */
+export function restoreAutosave(world: World): boolean {
+  try {
+    const text = localStorage.getItem(AUTOSAVE_KEY);
+    if (!text || text[0] !== 'r') return false;
+    applyScene(world, decodeScene(fromBase64Url(text.slice(1))));
+    return true;
+  } catch {
+    return false;
+  }
 }

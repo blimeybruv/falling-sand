@@ -61,6 +61,7 @@ export interface GameState {
   highContrast: boolean;
 }
 
-export function createState(mode: Mode): GameState {
-  return { tool: M.Sand, drawTool: 'brush', fill: false, brush: 4, paused: false, speed: 1, pendingSteps: 0, heatView: false, mode, keyCursor: null, highContrast: false };
+/** A fresh state, with the drawing choices kept from last time (`saved`) where there are any. */
+export function createState(mode: Mode, saved: Partial<Pick<GameState, 'tool' | 'drawTool' | 'fill' | 'brush'>> = {}): GameState {
+  return { tool: M.Sand, drawTool: 'brush', fill: false, brush: 4, paused: false, speed: 1, pendingSteps: 0, heatView: false, mode, keyCursor: null, highContrast: false, ...saved };
 }

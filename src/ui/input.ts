@@ -5,13 +5,20 @@
  * - Brush and replace strokes are applied once per animation frame (see `apply`), so holding still
  *   keeps pouring. Line, box and circle are dragged out with a preview and drawn when let go.
  * - Zoom and pan (see View): the mouse wheel zooms at the pointer, the middle button drags the view,
- *   and two fingers pinch to zoom and drag to pan (a stroke the first finger began is dropped).
+ *   and two fingers pinch to zoom and drag to pan (a stroke the first finger began is dropped, and
+ *   if it began only just before the second finger landed, what it drew is taken back).
  * Before each change it asks for an undo snapshot (`onChange`).
  * Also tracks where the pointer is, so the renderer can show the brush outline or the preview.
  */
 import { M, rasterShape, type MaterialId, type Shape, type World } from '../sim';
 import type { GameState } from './state';
 import type { View } from './view';
+
+/**
+ * A second finger landing within this long (ms) of the first makes a pinch, not a stroke: what the
+ * first finger drew in the meantime is taken back. A real pinch's fingers land some 30–150 ms apart.
+ */
+const PINCH_GRACE = 250;
 
 interface Stroke {
   x: number;
@@ -27,6 +34,9 @@ interface Stroke {
   shape: Shape | null;
   /** Replace stroke: the material it swaps out (picked up where the stroke began; Empty: anything). */
   replace: MaterialId | null;
+  /** When it began (the event's timeStamp), and whether it took the undo snapshot. */
+  began: number;
+  snapshot: boolean;
 }
 
 export class PointerInput {
@@ -46,6 +56,8 @@ export class PointerInput {
     private readonly state: GameState,
     private readonly onChange: () => void,
     private readonly view: View,
+    /** Take back the change just begun (restoring the grid if `restore`), with no redo: see History.discard. */
+    private readonly onAbandon: (restore: boolean) => void = () => {},
   ) {
     this.mark = new Uint8Array(world.size);
     this.cells = new Int32Array(world.size);
@@ -129,6 +141,9 @@ export class PointerInput {
         if (!s.touch) continue;
         if (s.shape) this.previewCount = 0;
         this.strokes.delete(id);
+        // Only just begun: it was the pinch's first finger, so undo its dab (a shape drew nothing
+        // yet, so only its snapshot goes). Not if another stroke (a mouse, say) is still drawing.
+        if (s.snapshot && e.timeStamp - s.began < PINCH_GRACE && this.strokes.size === 0) this.onAbandon(!s.shape);
       }
       this.panning.clear();
       for (const id of this.touches) this.panning.set(id, id === e.pointerId ? { x: e.clientX, y: e.clientY } : (this.lastTouch.get(id) ?? { x: e.clientX, y: e.clientY }));
@@ -138,14 +153,15 @@ export class PointerInput {
     if (this.panning.size > 0) return;
     const [x, y] = this.toGrid(e);
     // One snapshot per change: when the first pointer goes down.
-    if (this.strokes.size === 0) this.onChange();
+    const snapshot = this.strokes.size === 0;
+    if (snapshot) this.onChange();
     const tool = this.state.drawTool;
     const shape: Shape | null = tool === 'line' || tool === 'box' || tool === 'circle' ? tool : null;
     let replace: MaterialId | null = null;
     if (tool === 'replace') {
       replace = this.world.inBounds(x, y) ? (this.world.mat[this.world.idx(x, y)] as MaterialId) : M.Empty;
     }
-    this.strokes.set(e.pointerId, { x, y, lastX: x, lastY: y, startX: x, startY: y, erase: e.button === 2, touch, shape, replace });
+    this.strokes.set(e.pointerId, { x, y, lastX: x, lastY: y, startX: x, startY: y, erase: e.button === 2, touch, shape, replace, began: e.timeStamp, snapshot });
     this.hover = { x, y };
   };
 
