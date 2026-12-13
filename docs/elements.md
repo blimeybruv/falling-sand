@@ -771,6 +771,25 @@ category tabs work the same way: a full Tab loop through the page is now 11 stop
 hints, "Nothing to undo" and other replies to the player show at once, and a discovery or caption
 they cut short comes back after; Edges and Collapse say what they did.
 
+## Polish round 4 (brainstormed 13 Dec, from playing the build)
+
+Played at 1280×800 and as an iPhone 13: every example scene at both sizes, a shared link opened by a
+new player, the toast queue, the expanded phone toolbar, and the README against the game. All seven
+examples load without errors, and round 3's changes hold up (the phone's top row stays one row at
+390 px; the 320 px iPhone SE wrapped before them too). Round 1 still has five open items, so this
+round adds five and re-ranks. Across all four rounds, most valuable first: the volcano island, shared
+links in Discovery mode, round 1's phone palette, the toast queue, the hover label, round 1's naming
+by touch, goal progress and finding a material, round 2's links remembering the settings, round 1's
+resizing with the window, then the README's tab list (a two-minute fix, whenever convenient).
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | The volcano island erupts | **Bug, in effect.** At 1280×800 the example does nothing you can see for 90 s: a few lava cells sit on the summit and crust there, and nothing runs down the slopes to the sea, though its caption promises lava hissing into the water. Measured in the sim: the vent's plug blows at 5–8 s, but each burst is 15–30 cells every 5 s (`emits` on Volcanic vent), and in 90 s the lava grows by only 120 cells at 414×192 (300 at 373×214, 70 at phone size) while the basalt grows by 25–95. Let the example's eruption show at any grid size: scale its burst with the grid, give the example its own stronger vent, or feed the crater from the 1,200-cell lava chamber already under it. Then check that lava reaches the sea within about 20 s, and add that to the "volcano erupts" test | `src/sim/examples.ts` (volcano), `src/sim/materials.ts` (Volcanic vent `emits`), `src/sim/examples.test.ts` | F |
+| | Shared links in Discovery mode | Examples are hidden in Discovery mode because running one hands out discoveries, but a shared link does the same. In a test, a new player opening a link to the Thunderstorm went from 6 materials to 23 in 20 s, and met a goal, without doing anything. When a link (or a scene file) holds materials the player hasn't discovered, say so as it opens and offer Sandbox mode ("This scene uses 11 materials you haven't found: switch to Sandbox to play with it?"). If they stay in Discovery, either let what it makes count or don't, but decide on purpose | `src/main.ts` (`loadFromHash`), `src/ui/controls.ts` (open file), `src/ui/scenes.ts` | F |
+| | The toast queue keeps order | **Bug.** `toast()` only waits while the message showing has been up for less than 3 s, so a message arriving after that is shown at once, ahead of any still waiting. In the same test, "Discovered Fish! (20 / 194)" came before "Discovered Ball lightning! (19 / 194)". And with only four waiting, a burst of discoveries loses most of its messages: 17 discoveries in 20 s showed about 7. Queue a new message whenever others are waiting, and merge waiting discovery messages into one ("Discovered Steam, Ice and Fish!"), so none are lost | `src/ui/controls.ts` (`toast`, `checkDiscoveries`) | T |
+| | The hover label gives names away | In Discovery mode the hover label names whatever is under the pointer, including materials not yet discovered (which a shared link or an autosaved Sandbox scene can put on the grid), while the palette and journal show them as "???". Show "???" (or "Something undiscovered") for palette materials the player hasn't found yet | `src/ui/hover.ts` | T |
+| | The README's tabs | "The palette has tabs (All, Ground, Liquids & gases, Fire & blasts, Life)" leaves out Anomalies, Eldritch and Divine, which the game has had for a while. List all eight | `README.md` | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
