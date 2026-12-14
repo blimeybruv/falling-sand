@@ -1,5 +1,5 @@
 /** Entry point: wires the simulation, renderer and UI together and runs the frame loop. */
-import { World, seasonName } from './sim';
+import { PALETTE, World, seasonName } from './sim';
 import { Renderer } from './render/renderer';
 import { PointerInput } from './ui/input';
 import { setupControls, toast } from './ui/controls';
@@ -49,7 +49,10 @@ const history = new History(world);
 const view = new View(stage, canvas, cols, rows);
 const input = new PointerInput(canvas, world, state, () => history.push(), view, (restore) => history.discard(restore));
 const sound = new Sound();
-const hover = new HoverLabel(stage, canvas, document.getElementById('hover-label') as HTMLElement, world);
+// The hover label won't name a palette material the player hasn't discovered yet (others, like
+// leaves and sparks, have no slot to give away).
+const inPalette = new Set<number>(PALETTE.map((d) => d.id));
+const hover = new HoverLabel(stage, canvas, document.getElementById('hover-label') as HTMLElement, world, (m) => !inPalette.has(m) || palette.isAvailable(m));
 const controls = setupControls(state, world, discovery, sound, history, view, palette);
 const sharedLink = location.hash.includes('scene=');
 // A first-time player gets a word on where to start (unless they came by a shared scene's link).
@@ -69,7 +72,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', keep);
 loadFromHash(world).then(
-  (loaded) => loaded && toast('Loaded shared scene'),
+  (loaded) => loaded && toast(controls.opened('Loaded shared scene'), 8000),
   (err: unknown) => toast(`Couldn't load the shared scene: ${err instanceof Error ? err.message : err}`),
 );
 

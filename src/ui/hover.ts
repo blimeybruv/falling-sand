@@ -3,9 +3,10 @@
  * the pointer has rested for a moment, and in heat view it gives the temperature too. Mouse and pen
  * only (a finger is always drawing), never while a button is held, and never over empty space.
  * It follows the grid as it changes: water boiling away under a still pointer relabels itself.
- * Over a figure, it says how the figure is doing.
+ * Over a figure, it says how the figure is doing. In Discovery mode it doesn't name a material still
+ * to be discovered (a shared link can put one on the grid): `known` says which may be named.
  */
-import { FEELS_COLD, figureAt, GROWN_AT, HUNGRY, M, MATERIALS, STARVING, type Figure, type World } from '../sim';
+import { FEELS_COLD, figureAt, GROWN_AT, HUNGRY, M, MATERIALS, STARVING, type Figure, type MaterialId, type World } from '../sim';
 
 /** How long the pointer rests before the label appears, in ms. */
 const REST_MS = 350;
@@ -26,6 +27,7 @@ export class HoverLabel {
     private readonly canvas: HTMLCanvasElement,
     private readonly el: HTMLElement,
     private readonly world: World,
+    private readonly known: (m: MaterialId) => boolean = () => true,
   ) {
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
@@ -71,7 +73,7 @@ export class HoverLabel {
     if (figure) {
       text = describe(figure, world.temp[Math.max(0, figure.y - 3) * world.width + figure.x] < FEELS_COLD);
     } else if (m !== M.Empty) {
-      text = MATERIALS[m].name;
+      text = this.known(m as MaterialId) ? MATERIALS[m].name : 'Something undiscovered';
       if (heatView) text += ` · ${Math.round(world.temp[world.idx(gx, gy)])}°`;
     }
     if (text === this.text) return;

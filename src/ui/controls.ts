@@ -51,14 +51,43 @@ export function toast(message: string, ms = 2600, asked = false): void {
     showToast(message, ms, true);
     return;
   }
-  if (showing && now - toastShownAt < TOAST_MIN) {
+  // Wait while the one showing is new, and always behind any already waiting, so they keep their order.
+  if (showing && (now - toastShownAt < TOAST_MIN || toastQueue.length > 0)) {
     toastQueue.push([message, ms]);
     if (toastQueue.length > TOAST_QUEUE) toastQueue.shift();
     clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(nextToast, toastShownAt + TOAST_MIN - now);
+    toastTimer = window.setTimeout(nextToast, Math.max(0, toastShownAt + TOAST_MIN - now));
     return;
   }
   showToast(message, ms, false);
+}
+
+const REWARD_WORDS = ' Reward unlocked!';
+
+/** The waiting "Discovered ..." message and the names in it, so later discoveries join it. */
+let waitingDiscovery: { entry: [string, number]; names: string[] } | null = null;
+
+/** "Steam", "Steam and Ice", "Steam, Ice and Fish". */
+function listNames(names: readonly string[]): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * Announce discoveries. If an earlier discovery message is still waiting its turn, these join it
+ * (with the count brought up to date) rather than queueing another, so a burst of discoveries, as
+ * when a busy scene opens, isn't cut down to the last four messages.
+ */
+function toastDiscoveries(names: readonly string[], tail: string): void {
+  if (waitingDiscovery && toastQueue.includes(waitingDiscovery.entry)) {
+    waitingDiscovery.names.push(...names);
+    // Keep the reward's word if an earlier discovery in it was the reward.
+    const reward = waitingDiscovery.entry[0].includes(REWARD_WORDS) && !tail.includes(REWARD_WORDS) ? REWARD_WORDS : '';
+    waitingDiscovery.entry[0] = `Discovered ${listNames(waitingDiscovery.names)}! ${tail}${reward}`;
+    return;
+  }
+  toast(`Discovered ${listNames(names)}! ${tail}`);
+  const last = toastQueue[toastQueue.length - 1];
+  waitingDiscovery = last && last[0].startsWith('Discovered ') ? { entry: last, names: [...names] } : null;
 }
 
 function showToast(message: string, ms: number, asked: boolean): void {
@@ -87,6 +116,8 @@ export interface Controls {
   checkDiscoveries(): void;
   /** Call now and then (about once a second): announces goals newly met, in either mode. */
   checkGoals(): void;
+  /** Call when a scene has been opened (a link, a file, a save): see `opened` below. Returns what to say. */
+  opened(what: string): string;
 }
 
 export function setupControls(
@@ -212,6 +243,23 @@ export function setupControls(
     syncDiscovery();
   };
   modeSel.addEventListener('change', () => setMode(modeSel.value === 'sandbox' ? 'sandbox' : 'discovery'));
+  /**
+   * A scene just opened (a shared link, a file, a save). In Discovery mode, one holding materials not
+   * yet discovered would hand them out (whatever it makes would count, as the examples' would), so it
+   * opens in Sandbox mode instead, discoveries kept, and says so. `what` is the message to start with.
+   */
+  const opened = (what: string): string => {
+    if (state.mode !== 'discovery') return what;
+    const unknown = new Set<number>();
+    for (let i = 0; i < world.size; i++) {
+      const m = world.mat[i] as MaterialId;
+      if (m !== M.Empty && !unknown.has(m) && !palette.isAvailable(m) && PALETTE.some((d) => d.id === m)) unknown.add(m);
+    }
+    if (unknown.size === 0) return what;
+    setMode('sandbox');
+    const n = unknown.size === 1 ? 'a material' : `${unknown.size} materials`;
+    return `${what}. It uses ${n} you haven't discovered, so it's open in Sandbox mode (your discoveries are kept: the Mode menu switches back)`;
+  };
   journalBtn.addEventListener('click', () => journal.setOpen(!journal.open));
   byId<HTMLButtonElement>('journal-close').addEventListener('click', () => journal.setOpen(false));
   byId<HTMLButtonElement>('journal-x').addEventListener('click', () => journal.setOpen(false));
@@ -238,8 +286,8 @@ export function setupControls(
     syncDiscovery();
     for (const id of fresh) palette.flash(id);
     const names = fresh.map((id) => PALETTE.find((d) => d.id === id)?.name ?? '?');
-    const reward = fresh.includes(discovery.rewardMaterial) ? ' Reward unlocked!' : '';
-    toast(`Discovered ${names.join(', ')}! (${journal.summary()})${reward}`);
+    const reward = fresh.includes(discovery.rewardMaterial) ? REWARD_WORDS : '';
+    toastDiscoveries(names, `(${journal.summary()})${reward}`);
     if (reward) sound.reward();
     else sound.discovery();
   };
@@ -457,7 +505,8 @@ export function setupControls(
     fold();
     try {
       const message = await action();
-      if (message) toast(message, undefined, true);
+      // Long messages (a scene opened in Sandbox mode, say why) stay long enough to read.
+      if (message) toast(message, message.length > 60 ? 8000 : undefined, true);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Something went wrong', undefined, true);
     }
@@ -469,7 +518,7 @@ export function setupControls(
     redo: async () => (history.redo() ? undefined : 'Nothing to redo'),
     load: async () => {
       history.push();
-      return (await loadFromBrowser(world)) ? 'Scene loaded' : 'No saved scene yet';
+      return (await loadFromBrowser(world)) ? opened('Scene loaded') : 'No saved scene yet';
     },
     download: async () => downloadScene(world),
     open: async () => sceneFile.click(),
@@ -510,7 +559,7 @@ export function setupControls(
     if (file) void run(async () => {
       history.push();
       await loadFromFile(world, file);
-      return 'Scene loaded';
+      return opened('Scene loaded');
     });
   });
 
@@ -641,5 +690,5 @@ export function setupControls(
     e.preventDefault();
   });
 
-  return { checkDiscoveries, checkGoals };
+  return { checkDiscoveries, checkGoals, opened };
 }

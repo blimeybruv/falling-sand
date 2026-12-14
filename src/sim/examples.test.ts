@@ -71,15 +71,30 @@ describe('example scenes', () => {
     expect(differ).toBeGreaterThan(a.size * 0.05);
   });
 
-  it('volcano island erupts: whole bursts of lava and ash, from phone to wide sizes', { timeout: 60000 }, () => {
+  it('volcano island erupts: lava runs down into the sea within 20 s, from phone to wide sizes', { timeout: 60000 }, () => {
     for (const [width, height] of [[130, 190], [373, 214], [420, 110]]) {
       const w = new World(width, height, 3);
       (EXAMPLES.find((e) => e.id === 'volcano') as Example).build(w);
-      const vent = w.mat.indexOf(M.VolcanicVent);
+      // A row of vents under the crater, more on a wider grid.
+      const vents: number[] = [];
+      for (let i = 0; i < w.size; i++) if (w.mat[i] === M.VolcanicVent) vents.push(i);
+      expect(vents.length).toBeGreaterThanOrEqual(width >= 300 ? 6 : 3);
       run(w, 1200);
-      // Its 700-cell reservoir is being spent in bursts of 15 to 30 (a few in 20 s), and some is ash.
-      expect(701 - w.life[vent]).toBeGreaterThan(40);
+      // Their 700-cell reservoirs are being spent in bursts of 15 to 30, and some of it is ash.
+      const spent = vents.reduce((n, i) => n + (w.mat[i] === M.VolcanicVent ? 701 - w.life[i] : 700), 0);
+      expect(spent).toBeGreaterThan(vents.length * 40);
       expect(w.created[M.Ash]).toBeGreaterThan(5);
+      // Lava (or the basalt it crusts into) down the flanks and in the sea, well away from the throat.
+      let flows = 0;
+      for (let y = Math.round(0.45 * height); y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (Math.abs(x - width / 2) < 0.08 * width) continue;
+          const m = w.mat[y * width + x];
+          if (m === M.Lava || (m === M.Basalt && Math.abs(x - width / 2) > 0.13 * width)) flows++;
+        }
+      }
+      expect(flows, `${width}×${height}`).toBeGreaterThan(15);
+      expect(w.created[M.Steam]).toBeGreaterThan(100);
     }
   });
 

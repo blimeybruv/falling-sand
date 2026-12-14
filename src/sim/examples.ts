@@ -7,6 +7,18 @@ import { M, type MaterialId } from './ids';
 import type { World } from './world';
 import { oakCrown, PINE_SEED, treeGirth } from './behaviours';
 
+/**
+ * The volcano island: one vent under its crater per this many columns of grid (at least three). One
+ * vent's bursts (15 to 30 cells every 5 s or so) are lost at this scale; seven, at a laptop's size,
+ * send lava down the flanks into the sea within about 15 s.
+ */
+const VOLCANO_VENT_SPACING = 60;
+/**
+ * Where the volcano island's sea starts, as a fraction of the height from the top: deep enough that
+ * the lava pouring in (and the steam it raises) leaves about half of it after 90 s on a laptop.
+ */
+const VOLCANO_SEA = 0.76;
+
 export interface Example {
   id: string;
   name: string;
@@ -238,20 +250,24 @@ export const EXAMPLES: readonly Example[] = [
   {
     id: 'volcano',
     name: 'Volcano island',
-    hint: 'A volcano in the sea: lava wells up from the vent, hisses into steam where it meets the water and crusts into basalt.',
+    hint: 'A volcano in the sea: lava bursts from the crater and runs down into the water, hissing into steam and crusting into basalt.',
     build(w) {
-      box(w, 0, 0.82, 1, 1, M.SaltWater);
+      box(w, 0, VOLCANO_SEA, 1, 1, M.SaltWater);
       box(w, 0, 0.95, 1, 1, M.Sand);
       mound(w, 0.5, 0.3, 0.42, 0.95, M.Sand);
       mound(w, 0.5, 0.22, 0.38, 0.95, M.Stone);
       mound(w, 0.5, 0.12, 0.36, 0.95, M.Basalt);
-      // A lava chamber in the heart of the cone, a throat up to the crater, and the vent just under
-      // the crater's pool (a vent releases into open air only a little way above it).
+      // A lava chamber in the heart of the cone, a throat up to the crater, and a row of vents just
+      // under the crater's pool, across the crater (a vent releases into open air only a little way
+      // above it), more of them on a wider grid: see VOLCANO_VENT_SPACING.
       box(w, 0.47, 0.62, 0.53, 0.8, M.Lava);
       box(w, 0.49, 0.4, 0.51, 0.62, M.Lava);
       box(w, 0.48, 0.33, 0.52, 0.4, M.Empty);
       box(w, 0.49, 0.38, 0.51, 0.4, M.Lava);
-      cell(w, Math.round(0.5 * w.width), Math.round(0.41 * w.height), M.VolcanicVent);
+      const vents = Math.max(3, Math.round(w.width / VOLCANO_VENT_SPACING));
+      const x0 = 0.48 * w.width;
+      const span = 0.04 * w.width;
+      for (let k = 0; k < vents; k++) cell(w, Math.round(x0 + ((k + 0.5) * span) / vents), Math.round(0.41 * w.height), M.VolcanicVent);
       for (let x = 0.05; x < 0.3; x += 0.04) cell(w, Math.round(x * w.width), Math.round(0.94 * w.height), M.Seaweed);
     },
   },
