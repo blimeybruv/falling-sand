@@ -548,7 +548,7 @@ input:focus-visible {
 
 .journal-list li {
   display: grid;
-  grid-template-columns: 16px 8.5em 1fr;
+  grid-template-columns: 16px 8.5em minmax(0, 1fr);
   gap: 4px 10px;
   align-items: start;
   line-height: 1.35;
@@ -872,7 +872,6 @@ body.high-contrast input {
 .goal-progress {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 /* ---- the palette's find box */

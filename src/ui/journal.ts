@@ -86,7 +86,8 @@ export class Journal {
       if (near) {
         const p = document.createElement('span');
         p.className = 'goal-progress';
-        p.textContent = ` ${near}`;
+        // A count and the word after it stay on one line ("0 / 5 trees"); the rest may wrap.
+        p.textContent = ` ${near.replace(/(\S+) \/ (\S+)( \S+)?/g, (_, a: string, b: string, unit = '') => `${a}\u00a0/\u00a0${b}${unit.replace(' ', '\u00a0')}`)}`;
         text.append(p);
       }
       li.append(mark, name, text);
