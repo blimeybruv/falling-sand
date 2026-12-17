@@ -822,6 +822,28 @@ Algae, Lightning, Steam and Ozone! (14 / 194)", then 18, 20, 21... in order). Th
 "Something undiscovered" for palette materials not yet found, in Discovery mode. The README lists
 all eight tabs.
 
+## Polish round 5 (brainstormed 17 Dec, from playing the build)
+
+Played at 1280×800, 800×600, as an iPhone 13, an iPhone SE (320×568) and an iPad mini: every
+example for 12 s, the find box, the journal, Tab through the controls, a resize, and Clear. No errors
+anywhere, 58–60 fps throughout. The find box and the two-row phone palette work as meant (Tab reaches
+the find box after the tabs; Enter leaves the keyboard free for shortcuts again). Fixed on the spot,
+as part of the 16 Dec work: the journal's new goal counts were kept on one line, which pushed the
+goals list wider than the journal (by 80 px on an iPhone 13, so it scrolled sideways; on a laptop the
+text ran up to the card's edge). Round 1 still has naming by touch and resizing with the window. Most
+valuable first, across all rounds: the examples giving goals away, example captions waiting their
+turn, the hidden tabs, the iPhone SE layout, round 1's naming by touch, counts for the last four goals,
+round 1's resizing with the window, then Clear's wording.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | Examples give goals away | Goals count in either mode, so an example left alone meets them for you. Measured in the sim (414×192, 60 s, nothing touched): the Volcano island meets Salt of the earth at 9 s, Boil a pond dry at 29 s and Fresh land at 54 s; Pond life meets Food chain at 26 s; the Thunderstorm and the Primordial wilderness meet Thunderstruck at 5 and 8 s; the Forest meets A forest at once, and Five kinds of tree at 14 s. That's six of the sixteen goals, from the Scene menu. Don't count goals while an example is running unchanged: start counting from the player's first stroke after loading one (`totals` and `created` measured from then), or skip goals until the scene has been drawn on. Add a test that each example, left alone for a minute, meets none | `src/ui/controls.ts` (example buttons, `checkGoals`), `src/sim/goals.ts` | F |
+| | Example captions wait their turn | Picking an example queues its caption behind whatever is showing, as an unasked message. Choosing Pond life just after the page opened showed its caption 5 s later, behind the welcome; choosing Fuse and charges after the volcano showed "Goal met: Salt of the earth!" first. A caption answers a click, so show it at once (`toast(example.hint, 8000, true)`), as the Edges and Collapse messages do. Switching mode is the same: the Discovery welcome, all about "?" materials, stays up for seconds after switching to Sandbox | `src/ui/controls.ts` (example buttons, mode select) | T |
+| | Tabs out of sight | The tab row scrolls sideways, but nothing shows that it does. On an iPad mini it stops at Fire & blasts, so Life, Anomalies, Eldritch and Divine are out of sight with room to spare at the row's end; on an iPhone 13 it shows three tabs and the edge of "Fi". Fade the clipped edge (a `mask-image` gradient, only while there's more to scroll to), and at tablet widths let the tabs take the whole row, with the find box and tools on the next | `src/style.css` (`.palette-tabs`, `.palette-head`), `src/ui/palette.ts` | T |
+| | iPhone SE layout | At 320×568 the top bar wraps to two rows (83 px), the find box takes a row of its own under the tabs, and the canvas is left 290×296 (a 106×108 grid) under a welcome message that covers half of it. Under 360 px, hide the brush size number (the slider shows it), narrow the find box to fit beside the tabs or fold it into an icon that opens it, and keep the top bar to one row | `src/style.css` (phone rules), `index.html` | T |
+| | Counts for the last four goals | Anomaly hunter, Something wrong, To the top and Out of the spirit show no count. To the top can show how high the tallest worldtree has grown ("62% of the way"), and Out of the spirit the most spirit gathered in one place against what a figure needs. The first two are one-off events, so they're fine without | `src/sim/goals.ts` (`progress`) | T |
+| | Clear's wording | Clear empties the grid but keeps Wind, Sun, Edges and Collapse (now that scenes keep them), and the autosave toast and help say "Clear starts afresh". Either Clear resets the settings too, or the text says "Clear empties the scene". The second is simpler, and setting up the weather before drawing is a fair thing to want kept | `src/ui/controls.ts`, `src/main.ts`, `index.html` | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
