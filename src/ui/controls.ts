@@ -118,6 +118,8 @@ export interface Controls {
   checkGoals(): void;
   /** Call when a scene has been opened (a link, a file, a save): see `opened` below. Returns what to say. */
   opened(what: string): string;
+  /** Show the world's settings in the toolbar (after restoring the autosave, which brings its own). */
+  syncSettings(): void;
 }
 
 export function setupControls(
@@ -222,7 +224,7 @@ export function setupControls(
   const modeSel = byId<HTMLSelectElement>('mode');
   const journalBtn = byId<HTMLButtonElement>('journal-button');
   const goals = loadGoals();
-  const journal = new Journal(byId('journal'), byId('journal-list'), byId('journal-progress'), discovery, goals, byId('goal-list'), byId('goal-progress'), () => state.mode !== 'discovery');
+  const journal = new Journal(byId('journal'), byId('journal-list'), byId('journal-progress'), discovery, goals, byId('goal-list'), byId('goal-progress'), () => state.mode !== 'discovery', world);
   // The example scenes (listed in the Scene menu below): in Discovery mode they're hidden, as running
   // one would hand over dozens of discoveries for nothing.
   const exampleButtons: HTMLButtonElement[] = [];
@@ -249,6 +251,7 @@ export function setupControls(
    * opens in Sandbox mode instead, discoveries kept, and says so. `what` is the message to start with.
    */
   const opened = (what: string): string => {
+    syncSettings();
     if (state.mode !== 'discovery') return what;
     const unknown = new Set<number>();
     for (let i = 0; i < world.size; i++) {
@@ -293,6 +296,7 @@ export function setupControls(
   };
 
   const checkGoals = (): void => {
+    journal.tick();
     const fresh = goals.check(world);
     if (fresh.length === 0) return;
     saveGoals(goals);
@@ -445,6 +449,16 @@ export function setupControls(
     toast(world.collapse ? 'Collapse on: unsupported stone, brick, glass and pinned powders give way' : 'Collapse off: nothing gives way', undefined, true);
   });
   syncCollapse();
+
+  /** Show the world's Wind, Sun, Edges and Collapse in their controls (after a scene brings its own). */
+  const syncSettings = (): void => {
+    const nearest = (list: readonly (readonly [string, number])[], v: number): number =>
+      list.filter(([, x]) => Number.isFinite(x)).reduce((best, [, x]) => (Math.abs(x - v) < Math.abs(best - v) ? x : best), 0);
+    windSel.value = world.gusty ? 'NaN' : String(nearest(WINDS, world.wind));
+    sunSel.value = world.yearLength > 0 ? 'Infinity' : world.dayLength > 0 ? 'NaN' : String(nearest(SUNS, world.sun));
+    syncEdges();
+    syncCollapse();
+  };
 
   const volume = byId<HTMLInputElement>('volume');
   volume.value = String(Math.round(sound.volume * 100));
@@ -609,7 +623,8 @@ export function setupControls(
 
   window.addEventListener('keydown', (e) => {
     // Undo and redo: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z (Cmd on a Mac).
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !(e.target instanceof HTMLInputElement && e.target.type === 'text')) {
+    const typing = e.target instanceof HTMLInputElement && (e.target.type === 'text' || e.target.type === 'search');
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !typing) {
       const k = e.key.toLowerCase();
       if (k === 'z' || k === 'y') {
         e.preventDefault();
@@ -632,6 +647,8 @@ export function setupControls(
       }
       return;
     }
+    // Typing in the find box: every key is for the box (it handles Enter and Escape itself).
+    if (typing) return;
     if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) {
       if (e.key !== ' ' && e.key !== 'Escape') return;
     }
@@ -678,6 +695,10 @@ export function setupControls(
       toggleHeat();
     } else if (key === 'j') {
       journal.setOpen(!journal.open);
+    } else if (key === '/') {
+      // The palette's find box.
+      palette.find.focus();
+      palette.find.select();
     } else if (key === '?' || key === 'h') {
       setHelp(!helpOpen());
     } else if (key === 'escape') {
@@ -690,5 +711,5 @@ export function setupControls(
     e.preventDefault();
   });
 
-  return { checkDiscoveries, checkGoals, opened };
+  return { checkDiscoveries, checkGoals, opened, syncSettings };
 }

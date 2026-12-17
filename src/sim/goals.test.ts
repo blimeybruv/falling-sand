@@ -111,3 +111,31 @@ describe('goals', () => {
     expect(w.totals.blasts).toBe(2);
   });
 });
+
+describe('goal progress (for the journal)', () => {
+  const goal = (id: string) => GOALS.find((g) => g.id === id)!;
+
+  it('counts towards a goal, and never past it', () => {
+    const w = new World(60, 40, 1);
+    w.created[M.Glass] = 37;
+    expect(goal('glass').progress!(w)).toBe('37 / 100');
+    w.created[M.Steam] = 2400;
+    expect(goal('boil').progress!(w)).toBe('1,500 / 1,500');
+  });
+
+  it('says what each part of a two-part goal still needs', () => {
+    const w = new World(60, 40, 1);
+    fill(w, 0, 30, 60, 10, M.Water);
+    for (let x = 2; x < 20; x += 6) w.set(x, 34, M.Fish);
+    expect(goal('food').progress!(w)).toBe('3 / 8 fish, 0 / 1 seagull');
+    fill(w, 0, 20, 2, 3, M.Earth);
+    for (let x = 5; x < 30; x += 10) fill(w, x, 22, 1, 8, M.Wood);
+    expect(goal('forest').progress!(w)).toMatch(/^[0-5] \/ 5 trees$/);
+  });
+
+  it('is given for every count-based goal', () => {
+    for (const id of ['forest', 'boil', 'glass', 'storm', 'blast', 'land', 'food', 'night', 'glacier', 'salt', 'glow', 'family']) {
+      expect(goal(id).progress, id).toBeTypeOf('function');
+    }
+  });
+});

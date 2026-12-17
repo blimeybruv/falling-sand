@@ -6,7 +6,7 @@
  *
  * Text format: one prefix character, then base64url. 'z' = deflate-raw compressed, 'r' = raw.
  */
-import { applyScene, captureScene, decodeScene, encodeScene, type Scene, type World } from '../sim';
+import { applyScene, applySettings, captureScene, captureSettings, decodeScene, encodeScene, type Scene, type World } from '../sim';
 
 const STORAGE_KEY = 'falling-sand.scene';
 /** The scene as it was when the page was last hidden or closed: apart from the save slot. */
@@ -30,8 +30,22 @@ function fromBase64Url(text: string): Uint8Array {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 }
 
+/** The scene to save or share: its materials, pins and figures, and the Wind, Sun, Edges and Collapse settings. */
+function sceneToKeep(world: World): Scene {
+  const scene = captureScene(world);
+  const settings = captureSettings(world);
+  if (settings) scene.settings = settings;
+  return scene;
+}
+
+/** Put a loaded scene in the world, settings and all (an older scene, saved without them, gets the defaults). */
+function place(world: World, scene: Scene): void {
+  applyScene(world, scene);
+  applySettings(world, scene.settings);
+}
+
 export async function sceneToText(world: World): Promise<string> {
-  const raw = encodeScene(captureScene(world));
+  const raw = encodeScene(sceneToKeep(world));
   if (typeof CompressionStream !== 'undefined') {
     const packed = await transform(raw, new CompressionStream('deflate-raw'));
     if (packed.length < raw.length) return 'z' + toBase64Url(packed);
@@ -71,7 +85,7 @@ export async function saveToBrowser(world: World): Promise<boolean> {
 export async function loadFromBrowser(world: World): Promise<boolean> {
   const text = localStorage.getItem(STORAGE_KEY);
   if (!text) return false;
-  applyScene(world, await textToScene(text));
+  place(world, await textToScene(text));
   return true;
 }
 
@@ -87,7 +101,7 @@ export async function downloadScene(world: World): Promise<void> {
 }
 
 export async function loadFromFile(world: World, file: File): Promise<void> {
-  applyScene(world, await textToScene(await file.text()));
+  place(world, await textToScene(await file.text()));
 }
 
 /**
@@ -103,7 +117,7 @@ export async function shareLink(world: World): Promise<string> {
 /** If the page was opened with a #scene= link, load it. Returns true if a scene was loaded. */
 export async function loadFromHash(world: World): Promise<boolean> {
   if (!location.hash.startsWith(HASH_PREFIX)) return false;
-  applyScene(world, await textToScene(location.hash.slice(HASH_PREFIX.length)));
+  place(world, await textToScene(location.hash.slice(HASH_PREFIX.length)));
   return true;
 }
 
@@ -115,11 +129,11 @@ export async function loadFromHash(world: World): Promise<boolean> {
  */
 export function autosave(world: World): void {
   try {
-    if (world.figures.length === 0 && !world.mat.some((m) => m !== 0)) {
+    if (world.figures.length === 0 && !world.mat.some((m) => m !== 0) && !captureSettings(world)) {
       localStorage.removeItem(AUTOSAVE_KEY);
       return;
     }
-    localStorage.setItem(AUTOSAVE_KEY, 'r' + toBase64Url(encodeScene(captureScene(world))));
+    localStorage.setItem(AUTOSAVE_KEY, 'r' + toBase64Url(encodeScene(sceneToKeep(world))));
   } catch {
     // Storage blocked or full: the scene just won't come back.
   }
@@ -130,7 +144,7 @@ export function restoreAutosave(world: World): boolean {
   try {
     const text = localStorage.getItem(AUTOSAVE_KEY);
     if (!text || text[0] !== 'r') return false;
-    applyScene(world, decodeScene(fromBase64Url(text.slice(1))));
+    place(world, decodeScene(fromBase64Url(text.slice(1))));
     return true;
   } catch {
     return false;

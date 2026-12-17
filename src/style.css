@@ -761,15 +761,42 @@ button.quiet {
     padding: 4px 8px;
     padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
+  /* Two rows that scroll sideways together: half the swiping of one long row. */
   .palette-tools {
-    flex-wrap: nowrap;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-columns: max-content;
     overflow-x: auto;
     max-height: none;
     scrollbar-width: none;
   }
+  /* A handful of matches found: just one row. */
+  .palette-tools.finding {
+    grid-template-rows: auto;
+  }
   .tool {
     flex: none;
     min-height: 40px;
+  }
+  /* The tabs and the find box get a row of their own; the drawing tools and A-Z the next. */
+  .palette-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .palette-tabs {
+    flex: 1 1 60%;
+  }
+  .palette-find {
+    flex: 0 1 96px;
+    width: 96px;
+  }
+  .sort-toggle {
+    order: 3;
+  }
+  .draw-tools {
+    order: 4;
+    margin-left: auto;
   }
   .tool kbd {
     display: none;
@@ -839,4 +866,34 @@ body.high-contrast input {
   #play {
     min-width: 44px;
   }
+}
+
+/* ---- journal: how near an unmet goal is ("37 / 100") */
+.goal-progress {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- the palette's find box */
+.palette-find {
+  flex: none;
+  width: 120px;
+  min-height: 26px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.palette-find::placeholder {
+  color: var(--muted);
+}
+
+.palette-find:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }

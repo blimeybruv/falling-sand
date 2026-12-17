@@ -8,6 +8,10 @@
  * For the keyboard, the materials are one Tab stop (the selected one), and the arrow keys move
  * between them, Home and End to the first and last; Enter picks one. The tabs work the same way.
  * Otherwise, in Discovery mode, the hundred and more locked slots would each be a Tab stop.
+ *
+ * The find box (`/` to reach it) narrows the palette to the materials whose names match what's typed,
+ * across every tab; Enter picks the first match and Escape clears it. It only finds what you have:
+ * locked slots are hidden while it's in use, so it gives no names away.
  */
 import { CATEGORIES, M, MATERIALS, PALETTE, type Category, type Discovery, type MaterialId } from '../sim';
 import { swatchColour } from '../render/renderer';
@@ -23,6 +27,11 @@ export class Palette {
   private readonly tools: HTMLElement;
   private readonly sortBtn: HTMLButtonElement;
   private sortAZ = loadSortAZ();
+  /** The tab showing, and what the find box holds (lower case, trimmed; '' when not in use). */
+  private tab: Category | 'all' = 'all';
+  private filter = '';
+  /** The find box. */
+  readonly find: HTMLInputElement;
 
   constructor(
     el: HTMLElement,
@@ -54,7 +63,39 @@ export class Palette {
       saveSortAZ(this.sortAZ);
       this.arrange();
     });
-    head.append(tabRow, this.sortBtn, drawTools);
+    this.find = document.createElement('input');
+    this.find.type = 'search';
+    this.find.className = 'palette-find';
+    this.find.placeholder = 'Find…';
+    this.find.setAttribute('aria-label', 'Find a material (/)');
+    this.find.title = 'Find a material by name (/). Enter picks the first match, Escape clears it';
+    this.find.autocomplete = 'off';
+    this.find.spellcheck = false;
+    this.find.addEventListener('input', () => {
+      this.filter = this.find.value.trim().toLowerCase();
+      this.applyVisibility();
+      this.tools.scrollTop = 0;
+      this.tools.scrollLeft = 0;
+    });
+    this.find.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const first = this.shown()[0];
+        if (first) first.click();
+        this.clearFind();
+        this.find.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.clearFind();
+        this.find.blur();
+      } else if (e.key === 'ArrowDown') {
+        // Down into the matches, to pick one with the arrow keys.
+        e.preventDefault();
+        this.shown()[0]?.focus();
+      }
+    });
+    head.append(tabRow, this.find, this.sortBtn, drawTools);
     el.append(head, this.tools);
     this.tools.addEventListener('keydown', (e) => this.rove(e, [...this.buttons.values()], true));
     tabRow.addEventListener('keydown', (e) => this.rove(e, [...this.tabs.values()], false));
@@ -74,16 +115,44 @@ export class Palette {
     this.refresh();
   }
 
-  /** Show one category (or all). The eraser is always visible. */
+  /** Show one category (or all). The eraser is always visible. Choosing a tab clears the find box. */
   showTab(tab: Category | 'all'): void {
+    this.tab = tab;
     for (const [id, t] of this.tabs) {
       t.setAttribute('aria-selected', String(id === tab));
       t.tabIndex = id === tab ? 0 : -1;
     }
+    if (this.filter) this.clearFind();
+    else this.applyVisibility();
+  }
+
+  /** Empty the find box, showing the tab again. */
+  clearFind(): void {
+    this.find.value = '';
+    this.filter = '';
+    this.applyVisibility();
+  }
+
+  /**
+   * Which buttons show: those on the current tab (and the eraser), or, while the find box is in use,
+   * the materials you have whose names contain what's typed, from every tab.
+   */
+  private applyVisibility(): void {
     for (const [id, b] of this.buttons) {
-      b.hidden = !(tab === 'all' || id === M.Empty || MATERIALS[id].category === tab);
+      if (this.filter) {
+        const name = id === M.Empty ? 'eraser' : MATERIALS[id].name.toLowerCase();
+        b.hidden = !(this.isAvailable(id) && name.includes(this.filter));
+      } else {
+        b.hidden = !(this.tab === 'all' || id === M.Empty || MATERIALS[id].category === this.tab);
+      }
     }
+    this.tools.classList.toggle('finding', this.filter !== '');
     this.syncTabStop();
+  }
+
+  /** The buttons showing, in the order they're shown. */
+  private shown(): HTMLButtonElement[] {
+    return [...this.tools.children].filter((b): b is HTMLButtonElement => b instanceof HTMLButtonElement && !b.hidden);
   }
 
   /** The materials' one Tab stop: the selected material, or the first shown if it's on another tab. */
@@ -155,8 +224,8 @@ export class Palette {
       return false;
     }
     this.state.tool = id;
-    // Picked by keyboard from another tab: show its tab.
-    if (this.buttons.get(id)?.hidden) this.showTab(MATERIALS[id].category);
+    // Picked by keyboard from another tab: show its tab (unless it's showing among matches found).
+    if (this.buttons.get(id)?.hidden && !this.filter) this.showTab(MATERIALS[id].category);
     for (const [tid, b] of this.buttons) b.setAttribute('aria-pressed', String(tid === id));
     this.syncTabStop();
     this.buttons.get(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -181,6 +250,7 @@ export class Palette {
         : `Not discovered yet. Hint: ${this.discovery.describe(id)}`;
     }
     this.arrange();
+    this.applyVisibility();
     if (!this.isAvailable(this.state.tool)) this.select(M.Sand);
     else this.select(this.state.tool);
   }

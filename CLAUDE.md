@@ -165,7 +165,7 @@ does not melt sand into glass").
 `src/sim/scene.ts` defines the save format used by browser saves, files and share links. People will
 have saved scenes and posted links, so keep old ones loading: if you change the format, bump
 `VERSION` and keep decoding the old version. Scenes store only material ids, plus which cells are pinned (version 2, written only when something is),
-plus the figures (version 3, written only when there are any: position, spirit, age, hunger, health).
+plus the figures (version 3, written only when there are any: position, spirit, age, hunger, health), plus the Wind, Sun, Edges and Collapse settings (version 4, written only when one isn't the default; kept out of `captureScene`/`applyScene`, so undo doesn't touch them).
 
 ## Before committing
 

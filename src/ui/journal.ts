@@ -3,7 +3,7 @@
  * if it's still locked (in Sandbox mode everything is known).
  */
 import { hideDialog, showDialog } from './dialog';
-import { GOALS, PALETTE, type Discovery, type Goals } from '../sim';
+import { GOALS, PALETTE, type Discovery, type Goals, type World } from '../sim';
 import { swatchColour } from '../render/renderer';
 
 /**
@@ -30,7 +30,14 @@ export class Journal {
     private readonly goalProgress: HTMLElement,
     /** Whether every material is known (Sandbox mode). */
     private readonly allKnown: () => boolean,
+    /** The world the goals are checked against, for how near each is. */
+    private readonly world: World,
   ) {}
+
+  /** While it's open, bring the goals' progress up to date (called about once a second). */
+  tick(): void {
+    if (this.open) this.refreshGoals();
+  }
 
   get open(): boolean {
     return !this.dialog.hidden;
@@ -56,6 +63,11 @@ export class Journal {
   }
 
   refresh(): void {
+    this.refreshGoals();
+    this.refreshMaterials();
+  }
+
+  private refreshGoals(): void {
     this.goalProgress.textContent = `${this.goalSummary()} goals met`;
     this.goalList.replaceChildren();
     for (const g of GOALS) {
@@ -69,9 +81,20 @@ export class Journal {
       name.textContent = g.name;
       const text = document.createElement('span');
       text.textContent = g.hint;
+      // How near an unmet goal is, where it has a count ("37 / 100").
+      const near = !met && g.progress ? g.progress(this.world) : '';
+      if (near) {
+        const p = document.createElement('span');
+        p.className = 'goal-progress';
+        p.textContent = ` ${near}`;
+        text.append(p);
+      }
       li.append(mark, name, text);
       this.goalList.append(li);
     }
+  }
+
+  private refreshMaterials(): void {
     this.progress.textContent = this.allKnown() ? 'Every material, in Sandbox mode' : `${this.summary()} materials discovered`;
     this.list.replaceChildren();
     for (const def of PALETTE) {

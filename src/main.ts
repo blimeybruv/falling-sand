@@ -61,7 +61,10 @@ if (firstVisit() && !sharedLink) {
 }
 // Pick up where you left off: the scene as it was when the page was last hidden or closed (unless
 // the page was opened with a scene's link, which wins).
-if (!sharedLink && restoreAutosave(world)) toast('Back where you left off (Clear starts afresh)');
+if (!sharedLink && restoreAutosave(world)) {
+  controls.syncSettings();
+  toast('Back where you left off (Clear starts afresh)');
+}
 const keep = (): void => {
   autosave(world);
   saveTools(state);

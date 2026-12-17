@@ -9,13 +9,18 @@
  *   runs     repeated [u8 material id][varint run length], covering width * height cells row by row
  *   pins     version 2 and up: varint run lengths covering the cells again, alternately loose and
  *            pinned (powders drawn "fixed", which stay put), starting with loose
- *   figures  version 3 only: varint count, then for each figure varints x, y (its feet), spirit,
+ *   figures  version 3 and up: varint count, then for each figure varints x, y (its feet), spirit,
  *            age, hunger and health
+ *   settings version 4 only: u8 flags (1 open edges, 2 collapse, 4 gusty wind), then varints
+ *            wind and sun (each as 100 + a hundredth part, so -1 is 0 and 1 is 200), day length,
+ *            time of day, year length and time of year (frames)
  *
  * Only materials and pins are stored. Lifetimes, shades and temperatures are regenerated when the
  * scene is placed, as if every particle had just been drawn. Unknown material ids load as Empty, so
  * scenes saved by a newer version with extra materials still open. A scene with nothing pinned and
- * no figures is written as version 1, which older copies of the game can still read.
+ * no figures is written as version 1, which older copies of the game can still read. The settings
+ * (wind, sun, edges, collapse) are written, as version 4, only when one isn't the default; they're
+ * kept apart from captureScene and applyScene (see captureSettings), so undo leaves them alone.
  */
 import { addFigure } from './figures';
 import { M, type MaterialId } from './ids';
@@ -23,7 +28,7 @@ import { MATERIALS } from './materials';
 import type { World } from './world';
 
 /** The newest version written; decodeScene reads every version up to it. */
-const VERSION = 3;
+const VERSION = 4;
 const MAX_SIDE = 4096;
 
 export interface Scene {
@@ -35,6 +40,55 @@ export interface Scene {
   pinned?: Uint8Array;
   /** The figures (see figures.ts); absent when there are none. */
   figures?: SavedFigure[];
+  /** The world's settings (see captureSettings); absent when all are the defaults, or in older scenes. */
+  settings?: SceneSettings;
+}
+
+/** The settings a scene file or link keeps: the Wind, Sun, Edges and Collapse controls. */
+export interface SceneSettings {
+  wind: number;
+  gusty: boolean;
+  sun: number;
+  dayLength: number;
+  dayClock: number;
+  yearLength: number;
+  yearClock: number;
+  openEdges: boolean;
+  collapse: boolean;
+}
+
+const DEFAULT_SETTINGS: SceneSettings = { wind: 0, gusty: false, sun: 0, dayLength: 0, dayClock: 0, yearLength: 0, yearClock: 0, openEdges: false, collapse: false };
+
+/** The world's settings, or undefined if they're all the defaults (so nothing need be written). */
+export function captureSettings(world: World): SceneSettings | undefined {
+  const s: SceneSettings = {
+    wind: world.gusty ? 0 : world.wind,
+    gusty: world.gusty,
+    sun: world.dayLength > 0 ? 0 : world.sun,
+    dayLength: world.dayLength,
+    dayClock: world.dayLength > 0 ? world.dayClock : 0,
+    yearLength: world.yearLength,
+    yearClock: world.yearLength > 0 ? world.yearClock : 0,
+    openEdges: world.openEdges,
+    collapse: world.collapse,
+  };
+  const plain = (Object.keys(s) as (keyof SceneSettings)[]).every((k) => s[k] === DEFAULT_SETTINGS[k]);
+  return plain ? undefined : s;
+}
+
+/** Set the world's settings from a scene's (the defaults if it has none: an older scene, or one with none changed). */
+export function applySettings(world: World, settings: SceneSettings | undefined): void {
+  const s = settings ?? DEFAULT_SETTINGS;
+  world.gusty = s.gusty;
+  world.wind = s.gusty ? 0 : Math.max(-1, Math.min(1, s.wind));
+  world.dayLength = s.dayLength;
+  world.dayClock = s.dayLength > 0 ? s.dayClock % s.dayLength : 0;
+  world.yearLength = s.yearLength;
+  world.yearClock = s.yearLength > 0 ? s.yearClock % s.yearLength : 0;
+  world.sun = Math.max(-1, Math.min(1, s.sun));
+  world.openEdges = s.openEdges;
+  world.collapse = s.collapse;
+  world.resetAmbient();
 }
 
 /** What a scene keeps of a figure; the rest starts afresh when it's placed. */
@@ -68,9 +122,10 @@ function pushVarint(out: number[], n: number): void {
 
 export function encodeScene(scene: Scene): Uint8Array {
   const figures = scene.figures && scene.figures.length > 0 ? scene.figures : null;
-  // Version 3 always has a pins section (all loose, if nothing is pinned).
-  const pinned = scene.pinned && scene.pinned.includes(1) ? scene.pinned : figures ? new Uint8Array(scene.mat.length) : null;
-  const out: number[] = [0x46, 0x53, figures ? 3 : pinned ? 2 : 1];
+  // Versions 3 and 4 always have a pins section (all loose, if nothing is pinned).
+  const pinned = scene.pinned && scene.pinned.includes(1) ? scene.pinned : figures || scene.settings ? new Uint8Array(scene.mat.length) : null;
+  const settings = scene.settings;
+  const out: number[] = [0x46, 0x53, settings ? 4 : figures ? 3 : pinned ? 2 : 1];
   out.push(scene.width & 0xff, scene.width >> 8, scene.height & 0xff, scene.height >> 8);
   const { mat } = scene;
   let i = 0;
@@ -93,10 +148,18 @@ export function encodeScene(scene: Scene): Uint8Array {
       state ^= 1;
     }
   }
-  if (figures) {
-    pushVarint(out, figures.length);
-    for (const f of figures) {
+  // Version 4 always has a figures section (perhaps none).
+  if (figures || settings) {
+    const list = figures ?? [];
+    pushVarint(out, list.length);
+    for (const f of list) {
       for (const n of [f.x, f.y, f.spirit, f.age, f.hunger, f.health]) pushVarint(out, Math.max(0, Math.round(n)));
+    }
+  }
+  if (settings) {
+    out.push((settings.openEdges ? 1 : 0) | (settings.collapse ? 2 : 0) | (settings.gusty ? 4 : 0));
+    for (const n of [100 + settings.wind * 100, 100 + settings.sun * 100, settings.dayLength, settings.dayClock, settings.yearLength, settings.yearClock]) {
+      pushVarint(out, Math.max(0, Math.round(n)));
     }
   }
   return Uint8Array.from(out);
@@ -152,11 +215,27 @@ export function decodeScene(bytes: Uint8Array): Scene {
   if (version < 3) return scene;
   const count = varint();
   if (count > 1000) throw new Error('Scene data is corrupt');
-  scene.figures = [];
+  const figures: SavedFigure[] = [];
   for (let k = 0; k < count; k++) {
     const [x, y, spirit, age, hunger, health] = [varint(), varint(), varint(), varint(), varint(), varint()];
-    scene.figures.push({ x, y, spirit, age, hunger, health });
+    figures.push({ x, y, spirit, age, hunger, health });
   }
+  if (figures.length > 0 || version === 3) scene.figures = figures;
+  if (version < 4) return scene;
+  if (p >= bytes.length) throw new Error('Scene data is truncated');
+  const flags = bytes[p++];
+  const [wind, sun, dayLength, dayClock, yearLength, yearClock] = [varint(), varint(), varint(), varint(), varint(), varint()];
+  scene.settings = {
+    wind: (wind - 100) / 100,
+    gusty: (flags & 4) !== 0,
+    sun: (sun - 100) / 100,
+    dayLength,
+    dayClock,
+    yearLength,
+    yearClock,
+    openEdges: (flags & 1) !== 0,
+    collapse: (flags & 2) !== 0,
+  };
   return scene;
 }
 

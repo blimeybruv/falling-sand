@@ -679,12 +679,12 @@ checked with throwaway scripts; the numbers are what actually happened.
 | ✅ | Fill the screen | At 1280×800 the grid is 373×214 and the canvas is letterboxed, with about 120 px of empty page on each side: the grid is measured before the palette's rows are laid out, when the stage is still taller. It is never resized either: shrinking the window to 800×1000 left it 373×214 in a wide band. Measure after the first layout (in a `requestAnimationFrame`, or once the palette is built). On a big change in window shape, resize the grid when Clear is pressed or the scene is empty, never under a scene in progress | `src/main.ts` (`gridSize`, `fit`) | F |
 | ✅ | Examples give discoveries away | In Discovery mode the Scene menu still offers the examples, and running one unlocks materials as fast as the scene makes them: Primordial wilderness took a fresh player from 6 to 44 of 194 in 20 s. The README says loading a scene never unlocks anything, which is true only to the letter. Either hide the examples in Discovery mode, or don't count what an example scene creates until it's cleared (with a toast saying so). The first is simpler and keeps the rule plain | `src/ui/controls.ts` (scene menu), README "Discovery mode" | T |
 | ✅ | Discovered first | In Discovery mode, the All tab keeps table order, so the few materials found are scattered among about 190 "???" buttons (at 800 px wide: Ice, Snow and Salt in row one, Basalt in row two, Volcanic vent in row three). Show found materials first and the locked ones after them, in every tab (A–Z already does this). Perhaps collapse the locked ones into a single "+150 to discover" chip that opens the journal | `src/ui/palette.ts` | T |
-| | Phone palette | As an iPhone 13, the material tabs get an 81 px strip beside the tools, so only "All" and "Grou…" show, and the palette is one row 12,665 px long to swipe through. On narrow screens, give the tabs their own row (or a select), and let the palette wrap to two rows that scroll | `index.html` styles, `src/ui/palette.ts` | F |
+| ✅ | Phone palette | As an iPhone 13, the material tabs get an 81 px strip beside the tools, so only "All" and "Grou…" show, and the palette is one row 12,665 px long to swipe through. On narrow screens, give the tabs their own row (or a select), and let the palette wrap to two rows that scroll | `index.html` styles, `src/ui/palette.ts` | F |
 | ✅ | Phone toolbar closes itself | On a phone the expanded toolbar (the downward arrow) stays open after choosing a scene or mode. It takes a third of the screen, and the canvas, sized for the collapsed bar, shrinks into a narrow column. Collapse it after a choice, and when drawing starts | `src/ui/controls.ts` | T |
 | | Naming things by touch | The hover label is mouse and pen only, so on a phone there's no way to find out what a cell is (or how a figure is doing). A finger resting still for about half a second before it moves could show the label instead of drawing, or there could be a small "what's this?" tool | `src/ui/hover.ts`, `src/ui/input.ts` | F |
-| | Find a material | With 194 materials, a type-to-find box in the palette (`/` to focus it, Escape to leave, so the letter shortcuts still work) would beat scrolling and tabs. It should filter the visible buttons by name, and Enter should pick the first match | `src/ui/palette.ts` | F |
+| ✅ | Find a material | With 194 materials, a type-to-find box in the palette (`/` to focus it, Escape to leave, so the letter shortcuts still work) would beat scrolling and tabs. It should filter the visible buttons by name, and Enter should pick the first match | `src/ui/palette.ts` | F |
 | ✅ | First visit | A new player gets a blank black canvas and a palette of "???" buttons, with nothing to say where to start. A one-time toast or card (stored under a `falling-sand.*` key): draw with the mouse or a finger, rest on a "?" for its hint, and J for the journal and its goals | `src/ui/controls.ts`, `src/ui/progress.ts` | T |
-| | Goal progress | Journal goals show only a box to tick: "Make a hundred cells of glass" gives no hint of how near you are. Count-based goals could show "37 / 100" | `src/sim/goals.ts` (a `progress` beside each check), `src/ui/journal.ts` | F |
+| ✅ | Goal progress | Journal goals show only a box to tick: "Make a hundred cells of glass" gives no hint of how near you are. Count-based goals could show "37 / 100" | `src/sim/goals.ts` (a `progress` beside each check), `src/ui/journal.ts` | F |
 
 **Built 5 Dec (six of ten)**: the volcano (vents that launch what they release at 3 or faster,
 the volcanic vent and the gusher, now blow out a plug of their own spent rock and stack a whole burst
@@ -702,6 +702,17 @@ progress or a mode saved from before, or arriving by a shared scene's link). Sti
 palette, naming things by touch, finding a material, goal progress, and resizing the grid with the
 window (on Clear, or while the scene is empty).
 
+**Built 17 Dec (three more)**: the phone palette (under 641 px the tabs and the find box share a
+row, with room for four tabs on an iPhone 13 where one and a half showed, the drawing tools and A-Z
+take the next, and the materials wrap to two rows that scroll sideways together; the grid there is
+130×153, from 130×178, for the extra rows); finding a material (a find box beside the tabs, `/` to
+reach it, filtering every tab by name as you type; Enter picks the first match, Escape clears it,
+Down arrow goes into the matches, and choosing a tab clears it; it finds only materials you have, so
+locked slots hide while it's in use; typing in it never sets off a shortcut); goal progress (count
+goals show how near they are in the journal, such as "37 / 100" or "3 / 8 fish, 0 / 1 seagull",
+brought up to date each second while it's open). Naming things by touch and resizing with the
+window are still open.
+
 ## Polish round 2 (brainstormed 6 Dec, from playing the build)
 
 Played at 1280×800 and as an iPhone 13. This time: saving and share links, undo, zoom, heat view,
@@ -716,7 +727,7 @@ a material, goal progress) still stand; these come after them, most valuable fir
 |---|---|---|---|---|
 | ✅ | Undo keeps the fire going | **Bug.** Undo snapshots keep only materials, so undoing anything restores every cell with its burn timer and temperature reset. In a test, a wood fire with 99 cells burning had none burning after a capture and restore, and 5 s later just one: undoing a stray stroke puts out every fire in the scene and cools whatever was warm. Keep `burn` and temperature in undo snapshots: temperature rounded to whole degrees in an `Int16Array` costs 2 bytes a cell, about 160 KB at 80,000 cells, so 30 steps stay under 10 MB. Scene files and links can stay as they are | `src/ui/history.ts` (its own snapshot type, not `Scene`), `src/sim/world.ts` | F |
 | ✅ | The journal on a phone in Sandbox | The journal (goals in both modes) opens with J or with the counter button, and the button is hidden in Sandbox mode, where it wouldn't fit a laptop's toolbar. A phone has no J key, so Sandbox players there can't reach the goals at all. Show a Journal button among the phone's extra controls in both modes (or add it to the Scene menu) | `src/ui/controls.ts` (`syncDiscovery`), `index.html` | T |
-| | Links remember the settings | A saved or shared scene keeps its materials, pins and figures, but not Wind, Sun (day/night, seasons and the time of day), Edges or Collapse. So a shared storm arrives without its gusts, and a winter scene in summer. Add a small settings block (a version 4, written only when a setting isn't the default), applied when the scene loads | `src/sim/scene.ts`, `src/ui/scenes.ts`, `src/ui/controls.ts` | F |
+| ✅ | Links remember the settings | A saved or shared scene keeps its materials, pins and figures, but not Wind, Sun (day/night, seasons and the time of day), Edges or Collapse. So a shared storm arrives without its gusts, and a winter scene in summer. Add a small settings block (a version 4, written only when a setting isn't the default), applied when the scene loads | `src/sim/scene.ts`, `src/ui/scenes.ts`, `src/ui/controls.ts` | F |
 | ✅ | Help that covers the toolbar | The help panel has no rows for the Mode, Speed, Wind and Sun menus, and its Discovery paragraph doesn't say the examples are in Sandbox mode. One row each: what Speed does, what the Wind and Sun choices are (gusty, day/night, seasons, a clear night), and that examples are in Sandbox | `index.html` (`#help`) | T |
 | ✅ | Toasts wait their turn | There's one toast, and each new message replaces the last. The example's 8-second caption, or the first-visit welcome, vanishes as soon as something is discovered. Queue them: a message waits until the one showing has had about 3 s, and discoveries arriving together are merged into one | `src/ui/controls.ts` (`toast`) | T |
 | ✅ | Readable readout | The frame rate, grid size, season and volcanic-winter readout is small, low-contrast text sitting on the scene, so it can't be read over sand, snow or cloud (on a phone over the Volcano island's beach it all but vanished). Give it a faint dark backdrop, like the zoom box | `src/style.css` (`#fps`) | T |
@@ -734,6 +745,13 @@ met", then "Scene saved", in turn); the readout (a faint backdrop); saving (says
 earlier save); heat view (cells within 4° of room temperature show the scene in grey, at 0.42 of its
 brightness, where they were a dark copy in colour for exactly room temperature only, so the layout
 reads and can't be mistaken for heat). Still to do: links remembering the settings.
+
+**Built 17 Dec (the last one)**: links remember the settings. Scene format version 4 adds a settings
+block (Wind, gusts, Sun, the day and year lengths and the time of each, Edges, Collapse), written only
+when one isn't the default, so plain scenes stay version 1 to 3 for older copies; an older scene
+opens with the settings at their defaults. The settings are kept apart from `captureScene` and
+`applyScene`, so undo doesn't touch them, and they come back with the autosave too. A shared Pond
+life with gusts, seasons, open edges and collapse arrives with all four (a 348-character link).
 
 ## Polish round 3 (brainstormed 11 Dec, from playing the build)
 
