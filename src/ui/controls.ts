@@ -32,6 +32,8 @@ let toastUntil = 0;
 /** The message showing, and whether the player asked for it. */
 let toastText = '';
 let toastAsked = false;
+/** The message showing is the welcome, which a message the player asks for replaces for good. */
+let toastWelcome = false;
 
 /**
  * Show a short message at the bottom of the canvas (for `ms` milliseconds). A message arriving on
@@ -44,7 +46,7 @@ export function toast(message: string, ms = 2600, asked = false): void {
   const now = performance.now();
   const showing = now < toastUntil;
   if (asked) {
-    if (showing && !toastAsked && now - toastShownAt < TOAST_MIN) {
+    if (showing && !toastAsked && !toastWelcome && now - toastShownAt < TOAST_MIN) {
       toastQueue.unshift([toastText, Math.max(TOAST_MIN, toastUntil - now)]);
       if (toastQueue.length > TOAST_QUEUE) toastQueue.pop();
     }
@@ -90,8 +92,18 @@ function toastDiscoveries(names: readonly string[], tail: string): void {
   waitingDiscovery = last && last[0].startsWith('Discovered ') ? { entry: last, names: [...names] } : null;
 }
 
+/**
+ * The first-time welcome: shown like any message, but one the player asks for (an example's caption,
+ * a mode switched) replaces it for good, as it's then out of date.
+ */
+export function welcome(message: string, ms: number): void {
+  toast(message, ms);
+  toastWelcome = toastText === message;
+}
+
 function showToast(message: string, ms: number, asked: boolean): void {
   const el = byId<HTMLElement>('toast');
+  toastWelcome = false;
   el.textContent = message;
   el.hidden = false;
   toastText = message;
@@ -244,13 +256,24 @@ export function setupControls(
     if (mode === 'discovery') world.created.fill(0);
     syncDiscovery();
   };
-  modeSel.addEventListener('change', () => setMode(modeSel.value === 'sandbox' ? 'sandbox' : 'discovery'));
+  modeSel.addEventListener('change', () => {
+    const mode = modeSel.value === 'sandbox' ? 'sandbox' : 'discovery';
+    setMode(mode);
+    toast(
+      mode === 'sandbox'
+        ? 'Sandbox: every material, and the example scenes in the Scene menu. Your discoveries are kept for Discovery mode'
+        : 'Discovery: unlock materials by making them (what happens from now on counts)',
+      6000,
+      true,
+    );
+  });
   /**
    * A scene just opened (a shared link, a file, a save). In Discovery mode, one holding materials not
    * yet discovered would hand them out (whatever it makes would count, as the examples' would), so it
    * opens in Sandbox mode instead, discoveries kept, and says so. `what` is the message to start with.
    */
   const opened = (what: string): string => {
+    state.example = false;
     syncSettings();
     if (state.mode !== 'discovery') return what;
     const unknown = new Set<number>();
@@ -295,8 +318,20 @@ export function setupControls(
     else sound.discovery();
   };
 
+  /** Goals were resting at the last check (see below). */
+  let wasResting = state.example;
   const checkGoals = (): void => {
+    journal.resting = state.example;
+    // An example scene would meet goals for you (the volcano boils its sea dry), so they rest. When
+    // they start again, what the example made doesn't count either: counts of things made start afresh.
+    if (wasResting && !state.example) {
+      world.created.fill(0);
+      world.totals.blasts = 0;
+      world.totals.strikes = 0;
+    }
+    wasResting = state.example;
     journal.tick();
+    if (state.example) return;
     const fresh = goals.check(world);
     if (fresh.length === 0) return;
     saveGoals(goals);
@@ -355,6 +390,7 @@ export function setupControls(
   clearBtn.addEventListener('click', () => {
     history.push();
     world.clear();
+    state.example = false;
   });
   heatBtn.addEventListener('click', toggleHeat);
   // Phones: the downward chevron opens the extra controls, the upward one folds them away again.
@@ -559,7 +595,8 @@ export function setupControls(
       history.push();
       world.clear();
       example.build(world);
-      toast(example.hint, 8000);
+      state.example = true;
+      toast(example.hint, 8000, true);
     });
     examplesHeading.after(b);
   }

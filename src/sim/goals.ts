@@ -6,6 +6,7 @@
  */
 import { M, type MaterialId } from './ids';
 import { MATERIALS } from './materials';
+import { mostSpiritGathered, SPIRIT_PER_FIGURE } from './figures';
 import type { World } from './world';
 
 export interface Goal {
@@ -45,6 +46,12 @@ function trees(w: World): number {
     }
   }
   return n;
+}
+
+/** The highest row a worldtree reaches (w.height if there's none). */
+function worldtreeTop(w: World): number {
+  for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Worldwood || w.mat[i] === M.WorldTip) return Math.floor(i / w.width);
+  return w.height;
 }
 
 function createdOfCategory(w: World, category: string): number {
@@ -93,13 +100,20 @@ export const GOALS: readonly Goal[] = [
     id: 'worldtree',
     name: 'To the top',
     hint: 'Grow a worldtree all the way to the top of the map.',
-    done: (w) => {
-      for (let i = 0; i < w.width * 4; i++) if (w.mat[i] === M.Worldwood || w.mat[i] === M.WorldTip) return true;
-      return false;
+    done: (w) => worldtreeTop(w) < 4,
+    progress: (w) => {
+      const top = worldtreeTop(w);
+      return top < w.height ? `${Math.floor((100 * (w.height - top)) / (w.height - 4))}% of the way` : '';
     },
   },
   // Figures can't be drawn: they only come from gathered spirit, or two figures having a child.
-  { id: 'figure', name: 'Out of the spirit', hint: 'Gather enough spirit in one place to see what comes of it.', done: (w) => w.figures.length > 0 },
+  {
+    id: 'figure',
+    name: 'Out of the spirit',
+    hint: 'Gather enough spirit in one place to see what comes of it.',
+    done: (w) => w.figures.length > 0,
+    progress: (w) => `${of(mostSpiritGathered(w), SPIRIT_PER_FIGURE)} spirit together`,
+  },
   { id: 'family', name: 'A family', hint: 'Keep three figures alive at once.', done: (w) => w.figures.length >= 3, progress: (w) => of(w.figures.length, 3) },
 ];
 

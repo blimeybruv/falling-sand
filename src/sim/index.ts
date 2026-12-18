@@ -14,7 +14,7 @@ export {
   type Kind,
 } from './materials';
 export { World, SHADES, SUB, CHARGE_ACTIVE, sunAt, gustAt, seasonAt, seasonName, daylightAt } from './world';
-export { addFigure, figureAt, FEELS_COLD, FIGURE_HEIGHT, GROWN_AT, HUNGRY, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, type Figure } from './figures';
+export { addFigure, figureAt, FEELS_COLD, mostSpiritGathered, FIGURE_HEIGHT, GROWN_AT, HUNGRY, MAX_FIGURES, SPIRIT_PER_FIGURE, STARVING, type Figure } from './figures';
 export { captureScene, captureSettings, encodeScene, decodeScene, applyScene, applySettings, type Scene, type SceneSettings } from './scene';
 export { applySnapshot, captureSnapshot, type Snapshot } from './snapshot';
 export { Rng } from './rng';

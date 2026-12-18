@@ -239,6 +239,8 @@ input:focus-visible {
 
 .toast {
   z-index: 2;
+  /* max-content: centred from the middle, it would otherwise wrap at half the canvas's width. */
+  width: max-content;
   max-width: min(560px, 90%);
   text-align: center;
 }
@@ -787,10 +789,6 @@ button.quiet {
   .palette-tabs {
     flex: 1 1 60%;
   }
-  .palette-find {
-    flex: 0 1 96px;
-    width: 96px;
-  }
   .sort-toggle {
     order: 3;
   }
@@ -895,4 +893,54 @@ body.high-contrast input {
 .palette-find:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* ---- tabs out of sight: the tab row fades out at an edge with more tabs past it (see syncTabFade) */
+.palette-tabs.more-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.palette-tabs.more-left {
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+.palette-tabs.more-left.more-right {
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+
+/* Tablets (and narrow windows): the tabs get the whole row, the find box and tools the next. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .palette-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .palette-tabs {
+    flex: 1 1 100%;
+  }
+  .palette-find {
+    flex: 1 1 120px;
+    max-width: 240px;
+  }
+  .draw-tools {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .palette-find {
+    flex: 0 1 96px;
+    width: 96px;
+  }
+}
+
+/* The smallest phones (an iPhone SE is 320 px): the slider shows the brush size without its number,
+   and the toolbar's gaps close up, to keep the top bar to one row. */
+@media (max-width: 360px) {
+  #brush-value {
+    display: none;
+  }
+  .toolbar {
+    gap: 5px;
+  }
+  .toolbar .brush input {
+    width: 50px;
+  }
 }

@@ -2,7 +2,7 @@
 import { PALETTE, World, seasonName } from './sim';
 import { Renderer } from './render/renderer';
 import { PointerInput } from './ui/input';
-import { setupControls, toast } from './ui/controls';
+import { setupControls, toast, welcome } from './ui/controls';
 import { autosave, loadFromHash, restoreAutosave } from './ui/scenes';
 import { createState } from './ui/state';
 import { firstVisit, loadDiscovery, loadGoals, loadMode, loadTools, saveTools } from './ui/progress';
@@ -45,7 +45,7 @@ syncJournalButton(document.getElementById('journal-button') as HTMLElement, stat
 const [cols, rows] = gridSize();
 const world = new World(cols, rows, (Math.random() * 2 ** 32) >>> 0);
 const renderer = new Renderer(canvas, world);
-const history = new History(world);
+const history = new History(world, { get: () => state.example, set: (v) => (state.example = v) });
 const view = new View(stage, canvas, cols, rows);
 const input = new PointerInput(canvas, world, state, () => history.push(), view, (restore) => history.discard(restore));
 const sound = new Sound();
@@ -57,16 +57,18 @@ const controls = setupControls(state, world, discovery, sound, history, view, pa
 const sharedLink = location.hash.includes('scene=');
 // A first-time player gets a word on where to start (unless they came by a shared scene's link).
 if (firstVisit() && !sharedLink) {
-  toast('Welcome! Draw with the mouse or a finger. Each "?" is a material still to discover: tap it for a hint. The counter at the top (or J) opens the journal, with goals to try.', 12000);
+  welcome('Welcome! Draw with the mouse or a finger. Each "?" is a material still to discover: tap it for a hint. The counter at the top (or J) opens the journal, with goals to try.', 12000);
 }
 // Pick up where you left off: the scene as it was when the page was last hidden or closed (unless
 // the page was opened with a scene's link, which wins).
-if (!sharedLink && restoreAutosave(world)) {
+const restored = sharedLink ? null : restoreAutosave(world);
+if (restored) {
+  state.example = restored.example;
   controls.syncSettings();
-  toast('Back where you left off (Clear starts afresh)');
+  toast('Back where you left off (Clear empties the scene)');
 }
 const keep = (): void => {
-  autosave(world);
+  autosave(world, state.example);
   saveTools(state);
 };
 // Phones may close a hidden page without warning, so keep it as soon as the page is hidden.

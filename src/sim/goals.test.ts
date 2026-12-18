@@ -134,8 +134,26 @@ describe('goal progress (for the journal)', () => {
   });
 
   it('is given for every count-based goal', () => {
-    for (const id of ['forest', 'boil', 'glass', 'storm', 'blast', 'land', 'food', 'night', 'glacier', 'salt', 'glow', 'family']) {
+    for (const id of ['forest', 'boil', 'glass', 'storm', 'blast', 'land', 'food', 'night', 'glacier', 'salt', 'glow', 'worldtree', 'figure', 'family']) {
       expect(goal(id).progress, id).toBeTypeOf('function');
     }
+  });
+
+  it('tells how high the tallest worldtree has grown, and nothing before there is one', () => {
+    const w = new World(60, 40, 1);
+    expect(goal('worldtree').progress!(w)).toBe('');
+    fill(w, 30, 22, 1, 18, M.Worldwood); // 18 of the 36 rows it must climb
+    expect(goal('worldtree').progress!(w)).toBe('50% of the way');
+    expect(goal('worldtree').done(w)).toBe(false);
+    fill(w, 30, 2, 1, 20, M.Worldwood);
+    expect(goal('worldtree').done(w)).toBe(true);
+  });
+
+  it('counts the most spirit gathered in one place, not spirit spread about', () => {
+    const w = new World(60, 40, 1);
+    for (let x = 2; x < 60; x += 8) w.set(x, 5, M.Spirit); // scattered: one apiece
+    expect(goal('figure').progress!(w)).toBe(`1 / ${SPIRIT_PER_FIGURE} spirit together`);
+    fill(w, 20, 30, 3, 3, M.Spirit); // nine in a clump
+    expect(goal('figure').progress!(w)).toBe(`9 / ${SPIRIT_PER_FIGURE} spirit together`);
   });
 });

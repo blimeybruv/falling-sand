@@ -24,6 +24,7 @@ const ERASER_SWATCH = 'repeating-conic-gradient(#444 0 25%, #222 0 50%) 0 0 / 8p
 export class Palette {
   private readonly buttons = new Map<MaterialId, HTMLButtonElement>();
   private readonly tabs = new Map<Category | 'all', HTMLButtonElement>();
+  private readonly tabRow: HTMLElement;
   private readonly tools: HTMLElement;
   private readonly sortBtn: HTMLButtonElement;
   private sortAZ = loadSortAZ();
@@ -109,9 +110,14 @@ export class Palette {
       tabRow.append(t);
       this.tabs.set(id, t);
     }
+    // Fade the tab row at an edge with more tabs past it, so it's plain that it scrolls.
+    this.tabRow = tabRow;
+    tabRow.addEventListener('scroll', () => this.syncTabFade(), { passive: true });
+    window.addEventListener('resize', () => this.syncTabFade());
     for (const def of PALETTE) this.add(def.id);
     this.add(M.Empty);
     this.showTab('all');
+    requestAnimationFrame(() => this.syncTabFade());
     this.refresh();
   }
 
@@ -121,9 +127,22 @@ export class Palette {
     for (const [id, t] of this.tabs) {
       t.setAttribute('aria-selected', String(id === tab));
       t.tabIndex = id === tab ? 0 : -1;
+      // A tab chosen by its key (or the arrows) scrolls into sight.
+      if (id === tab && this.tabRow.scrollWidth > this.tabRow.clientWidth) {
+        const l = t.offsetLeft - this.tabRow.offsetLeft;
+        if (l < this.tabRow.scrollLeft || l + t.offsetWidth > this.tabRow.scrollLeft + this.tabRow.clientWidth) {
+          this.tabRow.scrollLeft = l - (this.tabRow.clientWidth - t.offsetWidth) / 2;
+        }
+      }
     }
     if (this.filter) this.clearFind();
     else this.applyVisibility();
+  }
+
+  private syncTabFade(): void {
+    const row = this.tabRow;
+    row.classList.toggle('more-left', row.scrollLeft > 1);
+    row.classList.toggle('more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
   }
 
   /** Empty the find box, showing the tab again. */

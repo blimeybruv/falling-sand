@@ -34,6 +34,9 @@ export class Journal {
     private readonly world: World,
   ) {}
 
+  /** Goals are resting, as the grid holds an example scene (see GameState.example). */
+  resting = false;
+
   /** While it's open, bring the goals' progress up to date (called about once a second). */
   tick(): void {
     if (this.open) this.refreshGoals();
@@ -68,7 +71,9 @@ export class Journal {
   }
 
   private refreshGoals(): void {
-    this.goalProgress.textContent = `${this.goalSummary()} goals met`;
+    this.goalProgress.textContent = this.resting
+      ? `${this.goalSummary()} goals met. They rest while an example scene is on the grid (it would meet them for you): Clear starts your own`
+      : `${this.goalSummary()} goals met`;
     this.goalList.replaceChildren();
     for (const g of GOALS) {
       const met = this.goals.met.has(g.id);
@@ -81,8 +86,8 @@ export class Journal {
       name.textContent = g.name;
       const text = document.createElement('span');
       text.textContent = g.hint;
-      // How near an unmet goal is, where it has a count ("37 / 100").
-      const near = !met && g.progress ? g.progress(this.world) : '';
+      // How near an unmet goal is, where it has a count ("37 / 100"). None while goals rest: the example's counts wouldn't carry over.
+      const near = !met && !this.resting && g.progress ? g.progress(this.world) : '';
       if (near) {
         const p = document.createElement('span');
         p.className = 'goal-progress';

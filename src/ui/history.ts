@@ -9,15 +9,36 @@ import { applySnapshot, captureSnapshot, type Snapshot, type World } from '../si
 /** How many changes back you can undo. */
 const MAX_UNDO = 20;
 
-export class History {
-  private readonly undoStack: Snapshot[] = [];
-  private readonly redoStack: Snapshot[] = [];
+/**
+ * Something outside the grid that goes back and forth with it (whether the grid holds an example
+ * scene): read with each snapshot and put back with it.
+ */
+export interface Tag {
+  get(): boolean;
+  set(value: boolean): void;
+}
 
-  constructor(private readonly world: World) {}
+interface Entry {
+  snapshot: Snapshot;
+  tag: boolean;
+}
+
+export class History {
+  private readonly undoStack: Entry[] = [];
+  private readonly redoStack: Entry[] = [];
+
+  constructor(
+    private readonly world: World,
+    private readonly tag?: Tag,
+  ) {}
+
+  private capture(): Entry {
+    return { snapshot: captureSnapshot(this.world), tag: this.tag?.get() ?? false };
+  }
 
   /** Remember the grid as it is now, before a change. Clears what could be redone. */
   push(): void {
-    this.undoStack.push(captureSnapshot(this.world));
+    this.undoStack.push(this.capture());
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
     this.redoStack.length = 0;
   }
@@ -32,19 +53,19 @@ export class History {
 
   /** Go back to before the last change. Returns false if there's nothing to undo. */
   undo(): boolean {
-    const snapshot = this.undoStack.pop();
-    if (!snapshot) return false;
-    this.redoStack.push(captureSnapshot(this.world));
-    this.restore(snapshot);
+    const entry = this.undoStack.pop();
+    if (!entry) return false;
+    this.redoStack.push(this.capture());
+    this.restore(entry);
     return true;
   }
 
   /** Put back the last change undone. Returns false if there's nothing to redo. */
   redo(): boolean {
-    const snapshot = this.redoStack.pop();
-    if (!snapshot) return false;
-    this.undoStack.push(captureSnapshot(this.world));
-    this.restore(snapshot);
+    const entry = this.redoStack.pop();
+    if (!entry) return false;
+    this.undoStack.push(this.capture());
+    this.restore(entry);
     return true;
   }
 
@@ -54,11 +75,12 @@ export class History {
    * a finger that began drawing turns out to be the start of a pinch.
    */
   discard(restore: boolean): void {
-    const snapshot = this.undoStack.pop();
-    if (snapshot && restore) this.restore(snapshot);
+    const entry = this.undoStack.pop();
+    if (entry && restore) this.restore(entry);
   }
 
-  private restore(snapshot: Snapshot): void {
-    applySnapshot(this.world, snapshot);
+  private restore(entry: Entry): void {
+    applySnapshot(this.world, entry.snapshot);
+    this.tag?.set(entry.tag);
   }
 }

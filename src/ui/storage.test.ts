@@ -53,14 +53,42 @@ describe('History.discard (a pinch that began as a stroke)', () => {
   });
 });
 
+describe('History and the example flag', () => {
+  it('undo and redo carry whether the grid held an example scene', () => {
+    const w = new World(40, 30, 1);
+    const flag = { example: false };
+    const h = new History(w, { get: () => flag.example, set: (v) => (flag.example = v) });
+    w.paint(10, 28, 3, M.Stone); // the player's own scene
+    h.push(); // loading an example
+    w.clear();
+    w.paint(20, 20, 4, M.Water);
+    flag.example = true;
+    h.undo();
+    expect(flag.example).toBe(false);
+    expect(count(w, M.Stone)).toBeGreaterThan(0);
+    h.redo();
+    expect(flag.example).toBe(true);
+    expect(count(w, M.Water)).toBeGreaterThan(0);
+  });
+});
+
 describe('autosave', () => {
+  it('remembers that the scene was an example, so goals still rest', () => {
+    const a = new World(60, 40, 1);
+    a.paint(20, 35, 4, M.Stone);
+    autosave(a, true);
+    expect(restoreAutosave(new World(60, 40, 2))).toEqual({ example: true });
+    autosave(a);
+    expect(restoreAutosave(new World(60, 40, 2))).toEqual({ example: false });
+  });
+
   it('brings the scene back next time', () => {
     const a = new World(60, 40, 1);
     a.paint(20, 35, 4, M.Stone);
     a.paint(40, 30, 3, M.Water);
     autosave(a);
     const b = new World(60, 40, 2);
-    expect(restoreAutosave(b)).toBe(true);
+    expect(restoreAutosave(b)).toEqual({ example: false });
     expect(Array.from(b.mat)).toEqual(Array.from(a.mat));
   });
 
@@ -71,13 +99,13 @@ describe('autosave', () => {
     a.clear();
     autosave(a);
     expect(store.has('falling-sand.autosave')).toBe(false);
-    expect(restoreAutosave(new World(60, 40, 2))).toBe(false);
+    expect(restoreAutosave(new World(60, 40, 2))).toBeNull();
   });
 
   it('ignores a damaged autosave', () => {
     store.set('falling-sand.autosave', 'rnot-a-scene!');
     const w = new World(60, 40, 2);
-    expect(restoreAutosave(w)).toBe(false);
+    expect(restoreAutosave(w)).toBeNull();
     expect(count(w, M.Empty)).toBe(w.size);
   });
 });

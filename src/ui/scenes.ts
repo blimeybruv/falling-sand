@@ -125,28 +125,32 @@ export async function loadFromHash(world: World): Promise<boolean> {
  * Keep the scene for next time: called when the page is hidden or closed, so a reload, a closed tab
  * or a phone browser dropping a background tab doesn't lose it. Synchronous (uncompressed: the
  * browser may not wait for a compression stream as the page goes), and an empty grid is stored as
- * nothing at all.
+ * nothing at all. `example`: the grid holds an example scene (stored with an 'x' in place of the
+ * 'r', so goals still rest when it comes back).
  */
-export function autosave(world: World): void {
+export function autosave(world: World, example = false): void {
   try {
     if (world.figures.length === 0 && !world.mat.some((m) => m !== 0) && !captureSettings(world)) {
       localStorage.removeItem(AUTOSAVE_KEY);
       return;
     }
-    localStorage.setItem(AUTOSAVE_KEY, 'r' + toBase64Url(encodeScene(sceneToKeep(world))));
+    localStorage.setItem(AUTOSAVE_KEY, (example ? 'x' : 'r') + toBase64Url(encodeScene(sceneToKeep(world))));
   } catch {
     // Storage blocked or full: the scene just won't come back.
   }
 }
 
-/** Put back the scene autosaved last time, if there is one. Returns true if it did. */
-export function restoreAutosave(world: World): boolean {
+/**
+ * Put back the scene autosaved last time, if there is one. Returns null if there was none, or
+ * whether it was an example scene.
+ */
+export function restoreAutosave(world: World): { example: boolean } | null {
   try {
     const text = localStorage.getItem(AUTOSAVE_KEY);
-    if (!text || text[0] !== 'r') return false;
+    if (!text || (text[0] !== 'r' && text[0] !== 'x')) return null;
     place(world, decodeScene(fromBase64Url(text.slice(1))));
-    return true;
+    return { example: text[0] === 'x' };
   } catch {
-    return false;
+    return null;
   }
 }

@@ -408,6 +408,29 @@ function ready(f: Figure): boolean {
   return f.age >= GROWN_AT && f.childCooldown <= 0 && f.hunger < WELL_FED && f.health > 60 && !f.airborne;
 }
 
+/**
+ * The most spirit gathered close enough to count towards one figure: the spirit within reach of the
+ * best-placed spirit cell (the journal shows it against SPIRIT_PER_FIGURE). Not for hot paths.
+ */
+export function mostSpiritGathered(w: World): number {
+  const { width, size, mat } = w;
+  const cells: number[] = [];
+  for (let i = 0; i < size && cells.length < MAX_SPIRIT_SCAN; i++) if (mat[i] === M.Spirit) cells.push(i);
+  let best = 0;
+  for (const s of cells) {
+    const sx = s % width;
+    const sy = (s - sx) / width;
+    let near = 0;
+    for (const t of cells) {
+      const dx = (t % width) - sx;
+      const dy = (t - (t % width)) / width - sy;
+      if (dx * dx + dy * dy <= GATHER_RADIUS * GATHER_RADIUS) near++;
+    }
+    if (near > best) best = near;
+  }
+  return best;
+}
+
 /** Remove the SPIRIT_PER_FIGURE spirit cells nearest (x, y), if that many lie within r. */
 function takeSpirit(w: World, x: number, y: number, r: number): boolean {
   const width = w.width;

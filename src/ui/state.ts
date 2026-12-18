@@ -59,9 +59,14 @@ export interface GameState {
   keyCursor: { x: number; y: number } | null;
   /** Stronger colours and contrast, on the canvas and in the controls (Shift+C). */
   highContrast: boolean;
+  /**
+   * The grid holds an example scene from the Scene menu, which would meet goals on its own, so goals
+   * rest until Clear or another scene is opened. Undo, redo and the autosave keep it with the grid.
+   */
+  example: boolean;
 }
 
 /** A fresh state, with the drawing choices kept from last time (`saved`) where there are any. */
 export function createState(mode: Mode, saved: Partial<Pick<GameState, 'tool' | 'drawTool' | 'fill' | 'brush'>> = {}): GameState {
-  return { tool: M.Sand, drawTool: 'brush', fill: false, brush: 4, paused: false, speed: 1, pendingSteps: 0, heatView: false, mode, keyCursor: null, highContrast: false, ...saved };
+  return { tool: M.Sand, drawTool: 'brush', fill: false, brush: 4, paused: false, speed: 1, pendingSteps: 0, heatView: false, mode, keyCursor: null, highContrast: false, example: false, ...saved };
 }
