@@ -863,6 +863,29 @@ the most spirit within reach of one spot ("9 / 12 spirit together"). Clear's too
 the restore message say it empties the scene, as Wind, Sun, Edges and Collapse stay.
 
 
+## Polish round 6 (brainstormed 19 Dec, from playing the build)
+
+Played at 1280×800, as an iPhone 13 and a Pixel 7: Discovery mode from a fresh start (earth, water,
+fire, the hints), saving twice and loading, wheel zoom and panning, heat view, high contrast, the
+keyboard brush, the help panel, sound and volume, every keyboard toggle, and the phone's extra
+controls. No console errors and no external requests. Round 5's changes hold up: goals rest during
+examples, captions come at once, the tabs fade where they're clipped. Earth and water make mud within
+2 s, as meant. (A tap on the palette straight after very fast synthetic swipes was swallowed, but that
+was Chromium treating the swipes as flings, not the game: with ordinary strokes, or a second later,
+the tap works.) Round 1 still has naming by touch and resizing with the window. Most valuable first,
+across all rounds: the phone's extra controls shrinking the scene, round 1's naming by touch, the
+help panel, the keyboard toggles, the locked slots within reach, round 1's resizing with the window,
+the corner readout on phones, then the speed labels.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | The phone's extra controls shrink the scene | Opening the extra controls (the downward arrow) makes the toolbar 195 px tall, and the canvas is refitted into what's left, keeping its shape: on an iPhone 13 the scene shrinks from 390×459 to 263×310 px and moves in from both sides, on a Pixel 7 from 395 to 302 px wide, then jumps back when they fold away. Open them as a sheet over the top of the canvas instead (the canvas keeps its size and place), closing when you tap the canvas or pick a setting | `src/style.css` (`.toolbar.expanded`), `src/ui/controls.ts` (`setExpanded`), `src/main.ts` (fitting the canvas) | F |
+| | The help panel is one long column | 29 rows in a single 440 px wide table, 2,167 px tall on a laptop, with mouse actions, keys, menus and buttons mixed in one list (Leaving sits between the Scene menu and J). Group it under headings (Drawing, Materials, The world: speed, wind, sun, edges, collapse; Scenes; Seeing and hearing; Accessibility), and on a laptop widen it to about 720 px with two columns, so it fits in about one screen. Phones keep one column, with the touch gestures first | `index.html` (`#help`), `src/style.css` | F |
+| | Keyboard toggles say nothing | Shift+F (filled shapes), Shift+P (the pin), Shift+C (high contrast), T (heat view) and Space (pause) change state without a word. On a laptop the buttons show it, but the pin and fill buttons are small icons, and a screen reader hears nothing, though the message line is `role="status"` and would read a message out. Answer each with a short asked message ("Filled shapes", "Outlined shapes", "Pin on: powders stay where you draw them", "High contrast on", "Heat view on", "Paused"), as Edges and Collapse already do | `src/ui/controls.ts` (the key handler and the toggles) | T |
+| | Locked slots within reach | Discovery lists the locked slots in palette order, so the first hints a new player reads include Fertiliser ("What's left of a fire, mixed with a fiery salt", which needs Saltpetre, still locked) and Glass ("Sand, but much, much hotter", which needs lava, a reward). Mark the slots whose ingredients you already have (a dot on the slot, and "within reach" in the hint), and list them first among the locked. Needs a `needs` list on each recipe in `RECIPES`, with a test that each list matches what the recipe's discovery test uses | `src/sim/discovery.ts` (`RECIPES`, a `needs` field), `src/sim/discovery.test.ts`, `src/ui/palette.ts` | S |
+| | The corner readout on phones | "60 fps · 130×153" sits over the bottom right of the canvas on phones, on a dark plate over the ground in most scenes, telling a player nothing they need. On phones, show it only when it has news (the season, the air temperature, a volcanic winter), without the frame rate and grid size | `src/style.css` (`#fps`), `src/main.ts` (the readout's text) | T |
+| | Speed labels | The Speed menu says 0.25× and 0.5×, the help ¼× and ½×, and the README 0.25×. Use ¼× and ½× in the menu (shorter on a phone, too) and the README | `src/ui/state.ts` (`SPEEDS` labels), `src/ui/controls.ts`, `README.md` | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
