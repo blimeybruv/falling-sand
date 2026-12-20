@@ -408,12 +408,27 @@ export function setupControls(
     toolbar.classList.remove('expanded');
     moreBtn.setAttribute('aria-expanded', 'false');
   };
-  byId<HTMLCanvasElement>('canvas').addEventListener('pointerdown', fold);
+  // On a phone the open controls are a sheet over the canvas: a tap on the canvas only folds them
+  // away (a capturing listener, so it comes before the drawing's), rather than drawing under them.
+  byId<HTMLCanvasElement>('canvas').addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!toolbar.classList.contains('expanded')) return;
+      fold();
+      if (getComputedStyle(moreBtn).display !== 'none') {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    },
+    { capture: true },
+  );
 
+  /** The slow speeds as fractions, as the help gives them (and shorter on a phone). */
+  const SPEED_WORDS: Record<number, string> = { 0.25: '¼', 0.5: '½' };
   for (const s of SPEEDS) {
     const opt = document.createElement('option');
     opt.value = String(s);
-    opt.textContent = `${s}×`;
+    opt.textContent = `${SPEED_WORDS[s] ?? s}×`;
     opt.selected = s === state.speed;
     speedSel.append(opt);
   }
@@ -657,6 +672,19 @@ export function setupControls(
   keyToTool.set(ERASER_KEY, M.Empty);
 
   const shiftKeys: Record<string, DrawTool> = { b: 'brush', l: 'line', r: 'box', o: 'circle', x: 'replace' };
+  /** What a drawing tool picked by its key says (its button shows it too, but not to a screen reader). */
+  const toolWords: Record<DrawTool, string> = {
+    brush: 'Brush: draw freehand',
+    line: 'Line: drag it out and let go',
+    box: 'Box: drag it out and let go',
+    circle: 'Circle: drag it out and let go',
+    replace: 'Replace: swaps the material you start on for the selected one',
+  };
+  /**
+   * A toggle changed from the keyboard says what it did: its button shows it, but small icons are
+   * easy to miss, and the message line is read out by screen readers.
+   */
+  const say = (message: string): void => toast(message, 1600, true);
 
   window.addEventListener('keydown', (e) => {
     // Undo and redo: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z (Cmd on a Mac).
@@ -705,6 +733,7 @@ export function setupControls(
       setKeyBrush(state.keyCursor === null);
     } else if (e.shiftKey && key === 'c') {
       setHighContrast(!state.highContrast);
+      say(state.highContrast ? 'High contrast on' : 'High contrast off');
     } else if (key === '=' || key === '+') {
       view.zoomIn();
     } else if (key === '_') {
@@ -714,14 +743,18 @@ export function setupControls(
       view.panBy(key === 'arrowleft' ? d : key === 'arrowright' ? -d : 0, key === 'arrowup' ? d : key === 'arrowdown' ? -d : 0);
     } else if (e.shiftKey && shiftKeys[key]) {
       setDrawTool(shiftKeys[key]);
+      say(toolWords[shiftKeys[key]]);
     } else if (e.shiftKey && key === 'f') {
       setFill(!state.fill);
+      say(state.fill ? 'Filled boxes and circles' : 'Outlined boxes and circles');
     } else if (e.shiftKey && key === 'p') {
       setFixed(!world.drawFixed);
+      say(world.drawFixed ? 'Fixed on: powders you draw stay where you put them' : 'Fixed off: powders you draw fall');
     } else if (tool !== undefined) {
       selectTool(tool);
     } else if (key === ' ') {
       togglePause();
+      say(state.paused ? 'Paused (. steps one frame)' : 'Playing');
     } else if (key === '.') {
       step();
     } else if (key === '[') {
@@ -730,6 +763,7 @@ export function setupControls(
       setBrush(state.brush + 1);
     } else if (key === 't') {
       toggleHeat();
+      say(state.heatView ? 'Heat view on: colours show temperature' : 'Heat view off');
     } else if (key === 'j') {
       journal.setOpen(!journal.open);
     } else if (key === '/') {

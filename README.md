@@ -65,7 +65,7 @@ your discoveries; and the hover label calls such materials "Something undiscover
 | `Space` | Pause / play |
 | `.` | Step one frame while paused (or the Step button) |
 | `T` | Heat view: colour everything by temperature, with a scale in the corner (or the Heat view button). Anything within a few degrees of room temperature shows in grey, so you can still see the scene |
-| Speed menu | 0.25× to 3× simulation speed |
+| Speed menu | ¼× to 3× simulation speed |
 | Wind menu | Blow smoke, fire, steam and falling particles left or right; it sweeps loose powders up off the ground (snow and ash heaps are stripped grain by grain; sawdust flies; sand only rolls along the surface). Clouds sail along; in a strong wind, dunes creep and snow piles into drifts, fire races downwind, and flowers send seeds off on the breeze. Gusty swells and drops and now and then turns round |
 | Edges button | Walls (the default: things pile up against the edges) or open: sand, liquids and creatures fall off the bottom, liquids and gases flow out of the sides and rise out of the top, and clouds sail off with the wind. Solid things you draw stay put, so you can build a floor |
 | Collapse button | Structural collapse, off by default. When on, stone and basalt reach 10 cells sideways (or hanging) from support, concrete and obsidian 8, brick 6, ice 5, glass 3, and powders drawn with the pin only 2; past that they crumble (stone into gravel, glass into sand) and fall, a cell further each frame, so a bridge comes down in a ripple when you blast out its pillar. Columns stand at any height, a slab rests on a sand pile, and metal and wood never collapse, so an iron girder bridges any gap. Floors and bridges have a weight limit too: a glass floor over a gap holds a little sand but a deep pile crushes it, and a pinned sand bridge gives way under a heap; stone takes a lot |
@@ -77,7 +77,7 @@ your discoveries; and the hover label calls such materials "Something undiscover
 | `Shift+C` | High contrast: stronger, more saturated colours on the canvas on a black background, and brighter text and bolder outlines on the controls; also a button in the help panel. Remembered between visits |
 | Mode menu | Discovery or Sandbox (it says which you've chosen, and what that means) |
 | Clear button | Empty the whole grid (Wind, Sun, Edges and Collapse stay as they are). Otherwise your scene is kept when you leave, even if the tab is closed, and comes back next time, with the material, drawing tool and brush size you had (a share link opens its own scene instead) |
-| `?` or `H` | Show or hide the controls panel |
+| `?` or `H` | Show or hide the controls panel, grouped under Drawing, Materials, The world, Looking and listening, Scenes and Accessibility (two columns on a laptop) |
 
 The palette has tabs (All, Ground, Liquids & gases, Fire & blasts, Life, Anomalies, Eldritch, Divine). Picking a material by its
 key jumps to its tab. The find box beside the tabs (`/` to reach it) narrows the palette to the
@@ -86,9 +86,14 @@ materials whose names match what you type, from every tab; `Enter` picks the fir
 scrolls sideways and fades out at an edge with more tabs past it; on a tablet the tabs get a row of
 their own. On a phone, the tabs and the find box share a row, the palette is two rows you can scroll
 sideways (an iPhone SE's top bar fits on one row too), and the
-less-used controls fold away: the downward arrow in the top bar opens them, and the upward
-arrow along the bottom of the open bar folds them away again. The Edges and Collapse buttons say
-what they've done when pressed, as a phone shows no tooltips.
+less-used controls fold away: the downward arrow in the top bar opens them as a sheet over the top
+of the scene (which keeps its size), and the upward arrow along the sheet's bottom, or a tap on the
+scene, folds them away again. The Edges and Collapse buttons say what they've done when pressed, as
+a phone shows no tooltips, and so do the keys that switch something on or off (`Space`, `T`,
+`Shift+F`, `Shift+P`, `Shift+C` and the drawing tools' `Shift` keys), for screen readers and for
+the small icon buttons. The readout in the corner gives the frame rate and grid size, then the season
+and temperature or a volcanic winter; a phone shows only those last, and nothing when there are
+none.
 
 From the keyboard, the palette is a single Tab stop: the arrow keys move around it (`Home` and `End`
 to either end) and `Enter` picks a material, so Discovery mode's locked slots don't each take a Tab.

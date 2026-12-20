@@ -65,10 +65,10 @@
             </div>
             <input id="scene-file" type="file" accept=".txt,text/plain" hidden />
           </div>
+          <button id="less" class="less" type="button" aria-controls="toolbar" aria-label="Fold the controls away" title="Fewer controls"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
         </div>
         <button id="more" class="more" type="button" aria-expanded="false" aria-controls="toolbar" aria-label="Show more controls" title="More controls"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
         <button id="help-button" class="help-button" type="button" aria-expanded="false" aria-controls="help" title="Controls (?)">?</button>
-        <button id="less" class="less" type="button" aria-controls="toolbar" aria-label="Fold the controls away" title="Fewer controls"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
       </header>
 
       <main id="stage">
@@ -93,39 +93,79 @@
           <h2 id="help-title">Controls</h2>
           <button id="help-x" class="dialog-x icon-button" type="button" aria-label="Close" title="Close (Esc)">×</button>
         </div>
-        <table>
-          <tbody>
-            <tr><th>Left-drag / finger</th><td>Draw the selected material</td></tr>
-            <tr><th>Right-drag</th><td>Erase (on a touch screen, pick the eraser)</td></tr>
-            <tr><th>Rest the pointer</th><td>A label names whatever is under it (with its temperature in heat view)</td></tr>
-            <tr><th>Mouse wheel / pinch</th><td>Zoom in and out (also = and _); drag with the middle button or two fingers, or use the arrow keys, to look around</td></tr>
-            <tr><th>Number and letter keys</th><td>Pick a material (the key is shown on each button)</td></tr>
-            <tr><th>/</th><td>Find a material by name (the box beside the tabs): Enter picks the first match, Escape clears it</td></tr>
-            <tr><th>A–Z button</th><td>Sort the materials by name; press again for the usual order</td></tr>
-            <tr><th>E</th><td>Eraser</td></tr>
-            <tr><th>[ and ]</th><td>Smaller / bigger brush</td></tr>
-            <tr><th>Shift+B, L, R, O, X</th><td>Draw with the brush, a line, a box, a circle, or the replace brush (the buttons beside the material tabs). Drag a line, box or circle out and let go; the brush size sets how thick it is. Replace swaps the material you start on for the selected one</td></tr>
-            <tr><th>Shift+F</th><td>Filled or outlined boxes and circles</td></tr>
-            <tr><th>Shift+P</th><td>Fixed: powders you draw stay where you put them (the pin button)</td></tr>
-            <tr><th>Ctrl+Z / Ctrl+Y</th><td>Undo / redo (also in the Scene menu; on a phone, the arrow at the top undoes)</td></tr>
-            <tr><th>Space</th><td>Pause / play</td></tr>
-            <tr><th>.</th><td>Step one frame while paused</td></tr>
-            <tr><th>T</th><td>Heat view: show temperatures</td></tr>
-            <tr><th>Mode menu</th><td>Discovery (unlock materials by making them) or Sandbox (everything at once, and the example scenes)</td></tr>
-            <tr><th>Speed menu</th><td>Run the simulation slower (¼×, ½×) or faster (2×, 3×)</td></tr>
-            <tr><th>Wind menu</th><td>A light or strong wind either way, or gusty weather that comes and goes: it blows clouds, smoke, leaves and loose powders along</td></tr>
-            <tr><th>Sun menu</th><td>Sunlight from above, weak or strong (it warms, dries, melts and grows plants); a clear night; a three-minute day and night; or Seasons, day and night through an eighteen-minute year</td></tr>
-            <tr><th>Edges button</th><td>Walls (things pile up against the edges) or open (they fall off the bottom, flow out of the sides and rise out of the top)</td></tr>
-            <tr><th>Collapse button</th><td>Structural collapse: stone, brick and glass reach only so far from support, and pinned powders only a couple of cells; past that they crumble and fall. Columns stand at any height; metal and wood never collapse. Floors and bridges over a gap also have a weight limit</td></tr>
-            <tr><th>Speaker button</th><td>Sound on or off: wind, fire, explosions, thunder, rain and more, and a chime for each discovery</td></tr>
-            <tr><th>Scene menu</th><td>Undo, redo, save, load, download, open, or copy a link to your scene (with its Wind, Sun, Edges and Collapse settings); or load one of the example scenes</td></tr>
-            <tr><th>Leaving</th><td>Your scene, its settings, your material and brush are kept for next time, even if the page is closed (Clear empties the scene)</td></tr>
-            <tr><th>J</th><td>Journal: goals to aim for, with how near you are, and the materials found (on a phone, the counter at the top)</td></tr>
-            <tr><th>Shift+K</th><td>Keyboard brush: arrows move it (Shift+arrows five cells), Enter draws, Delete or Backspace erases</td></tr>
-            <tr><th>Shift+C</th><td>High contrast: stronger colours on the canvas and bolder controls (or the button below)</td></tr>
-            <tr><th>? or H</th><td>Show / hide this panel</td></tr>
-          </tbody>
-        </table>
+        <div class="help-sections">
+          <section>
+            <h3>Drawing</h3>
+            <table>
+              <tbody>
+                <tr><th>Left-drag / finger</th><td>Draw the selected material</td></tr>
+                <tr><th>Right-drag</th><td>Erase (on a touch screen, pick the eraser)</td></tr>
+                <tr><th>Shift+B, L, R, O, X</th><td>Draw with the brush, a line, a box, a circle, or the replace brush (the buttons beside the material tabs). Drag a line, box or circle out and let go; the brush size sets how thick it is. Replace swaps the material you start on for the selected one</td></tr>
+                <tr><th>Shift+F</th><td>Filled or outlined boxes and circles</td></tr>
+                <tr><th>Shift+P</th><td>Fixed: powders you draw stay where you put them (the pin button)</td></tr>
+                <tr><th>[ and ]</th><td>Smaller / bigger brush</td></tr>
+                <tr><th>E</th><td>Eraser</td></tr>
+                <tr><th>Ctrl+Z / Ctrl+Y</th><td>Undo / redo (also in the Scene menu; on a phone, the arrow at the top undoes)</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h3>Materials</h3>
+            <table>
+              <tbody>
+                <tr><th>Number and letter keys</th><td>Pick a material (the key is shown on each button)</td></tr>
+                <tr><th>/</th><td>Find a material by name (the box beside the tabs): Enter picks the first match, Escape clears it</td></tr>
+                <tr><th>A–Z button</th><td>Sort the materials by name; press again for the usual order</td></tr>
+                <tr><th>Rest the pointer</th><td>A label names whatever is under it (with its temperature in heat view)</td></tr>
+                <tr><th>J</th><td>Journal: goals to aim for, with how near you are, and the materials found (on a phone, the counter at the top)</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h3>The world</h3>
+            <table>
+              <tbody>
+                <tr><th>Space</th><td>Pause / play</td></tr>
+                <tr><th>.</th><td>Step one frame while paused</td></tr>
+                <tr><th>Speed menu</th><td>Run the simulation slower (¼×, ½×) or faster (2×, 3×)</td></tr>
+                <tr><th>Mode menu</th><td>Discovery (unlock materials by making them) or Sandbox (everything at once, and the example scenes)</td></tr>
+                <tr><th>Wind menu</th><td>A light or strong wind either way, or gusty weather that comes and goes: it blows clouds, smoke, leaves and loose powders along</td></tr>
+                <tr><th>Sun menu</th><td>Sunlight from above, weak or strong (it warms, dries, melts and grows plants); a clear night; a three-minute day and night; or Seasons, day and night through an eighteen-minute year</td></tr>
+                <tr><th>Edges button</th><td>Walls (things pile up against the edges) or open (they fall off the bottom, flow out of the sides and rise out of the top)</td></tr>
+                <tr><th>Collapse button</th><td>Structural collapse: stone, brick and glass reach only so far from support, and pinned powders only a couple of cells; past that they crumble and fall. Columns stand at any height; metal and wood never collapse. Floors and bridges over a gap also have a weight limit</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h3>Looking and listening</h3>
+            <table>
+              <tbody>
+                <tr><th>Mouse wheel / pinch</th><td>Zoom in and out (also = and _); drag with the middle button or two fingers, or use the arrow keys, to look around</td></tr>
+                <tr><th>T</th><td>Heat view: show temperatures</td></tr>
+                <tr><th>Speaker button</th><td>Sound on or off: wind, fire, explosions, thunder, rain and more, and a chime for each discovery</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h3>Scenes</h3>
+            <table>
+              <tbody>
+                <tr><th>Scene menu</th><td>Undo, redo, save, load, download, open, or copy a link to your scene (with its Wind, Sun, Edges and Collapse settings); or load one of the example scenes</td></tr>
+                <tr><th>Leaving</th><td>Your scene, its settings, your material and brush are kept for next time, even if the page is closed (Clear empties the scene)</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h3>Accessibility</h3>
+            <table>
+              <tbody>
+                <tr><th>Shift+K</th><td>Keyboard brush: arrows move it (Shift+arrows five cells), Enter draws, Delete or Backspace erases</td></tr>
+                <tr><th>Shift+C</th><td>High contrast: stronger colours on the canvas and bolder controls (or the button below)</td></tr>
+                <tr><th>? or H</th><td>Show / hide this panel</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
         <p><strong>Discovery mode:</strong> you start with a few materials. Make new ones happen in the sandbox (fire meets water…) to unlock them. Locked "?" buttons give a hint, and the journal keeps track. Switch to Sandbox mode (on a phone, open the extra controls with the downward arrow) to have everything, and the example scenes.</p>
         <p>Tips: plant seeds near water. Pour oil onto water and set it alight. Drop nitroglycerin from a height. Lay a gunpowder fuse. Pour lava into a pond. Heat a stone pot of water from below, and watch it in heat view.</p>
         <p class="help-about">Falling Sand Almanac is inspired by the classic Falling Sand Game and its many successors; it is not affiliated with them.</p>

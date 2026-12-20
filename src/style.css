@@ -321,6 +321,24 @@ input:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+#fps .fps-news:not(:empty)::before {
+  content: ' · ';
+}
+
+/* Phones: only the news (the season, a volcanic winter), and nothing at all when there's none, as
+   the readout sits over the scene. */
+@media (max-width: 640px) {
+  #fps .fps-rate {
+    display: none;
+  }
+  #fps .fps-news:not(:empty)::before {
+    content: none;
+  }
+  #fps.quiet {
+    display: none;
+  }
+}
+
 .zoom {
   position: absolute;
   top: 8px;
@@ -659,6 +677,53 @@ button.quiet {
   font-size: 12px;
 }
 
+/* The controls, grouped under headings: one column, or two side by side on a laptop, so the panel
+   fits in about one screen there instead of a 2,000 px column. */
+.help-sections h3 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.help-sections section:first-child h3 {
+  margin-top: 0;
+}
+
+/* The same key column in every section, so the descriptions line up. */
+.help-sections table {
+  table-layout: fixed;
+}
+
+.help-sections th {
+  width: 36%;
+  white-space: normal;
+}
+
+.help-sections td {
+  vertical-align: top;
+}
+
+@media (min-width: 900px) {
+  #help .help-card {
+    max-width: 860px;
+  }
+  .help-sections {
+    columns: 2;
+    column-gap: 28px;
+  }
+  .help-sections section {
+    break-inside: avoid;
+  }
+  .help-sections section:nth-child(n) h3 {
+    margin-top: 0;
+  }
+  .help-sections section {
+    margin-bottom: 12px;
+  }
+}
+
 /* ---- medium screens: drop the title so the toolbar stays on one row */
 @media (max-width: 1400px) {
   /* Room for everything on one row at laptop widths: the journal button shows just its count
@@ -745,13 +810,26 @@ button.quiet {
   .secondary {
     display: none;
   }
+  /* Opened, they're a sheet over the top of the canvas, which keeps its size and place (refitted
+     into what was left, the scene shrank by a third and jumped back on folding). Tapping the canvas
+     folds them away, as does the upward arrow along the sheet's bottom. */
+  .toolbar {
+    position: relative;
+    z-index: 4;
+  }
   .toolbar.expanded .secondary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
-    width: 100%;
-    order: 10;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 6px 8px 8px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
   }
   .tool {
     min-height: 44px;

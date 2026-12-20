@@ -25,6 +25,13 @@ const MAX_STEPS_PER_FRAME = 4;
 const stage = document.getElementById('stage') as HTMLElement;
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
 const fps = document.getElementById('fps') as HTMLElement;
+// The readout in the corner: the frame rate and grid size, then any news (the season, a volcanic
+// winter). Phones show only the news, and nothing when there's none (see #fps in style.css).
+const fpsRate = document.createElement('span');
+fpsRate.className = 'fps-rate';
+const fpsNews = document.createElement('span');
+fpsNews.className = 'fps-news';
+fps.append(fpsRate, fpsNews);
 
 function gridSize(): [number, number] {
   const w = Math.max(200, stage.clientWidth);
@@ -136,9 +143,12 @@ function frame(now: number): void {
 
   frames++;
   if (now - fpsTime >= 500) {
-    const season = world.yearLength > 0 ? ` · ${seasonName((world.yearClock % world.yearLength) / world.yearLength)}, ${world.ambient}°` : '';
-    const veil = world.chill > 0 ? ` · volcanic winter (−${world.chill}°)` : '';
-    fps.textContent = `${Math.round((frames * 1000) / (now - fpsTime))} fps · ${cols}×${rows}${season}${veil}`;
+    const news: string[] = [];
+    if (world.yearLength > 0) news.push(`${seasonName((world.yearClock % world.yearLength) / world.yearLength)}, ${world.ambient}°`);
+    if (world.chill > 0) news.push(`volcanic winter (−${world.chill}°)`);
+    fpsRate.textContent = `${Math.round((frames * 1000) / (now - fpsTime))} fps · ${cols}×${rows}`;
+    fpsNews.textContent = news.join(' · ');
+    fps.classList.toggle('quiet', news.length === 0);
     frames = 0;
     fpsTime = now;
   }
