@@ -59,12 +59,19 @@ const sound = new Sound();
 // The hover label won't name a palette material the player hasn't discovered yet (others, like
 // leaves and sparks, have no slot to give away).
 const inPalette = new Set<number>(PALETTE.map((d) => d.id));
-const hover = new HoverLabel(stage, canvas, document.getElementById('hover-label') as HTMLElement, world, (m) => !inPalette.has(m) || palette.isAvailable(m));
+const hover = new HoverLabel(
+  stage,
+  canvas,
+  document.getElementById('hover-label') as HTMLElement,
+  world,
+  (m) => !inPalette.has(m) || palette.isAvailable(m),
+  () => state.drawTool === 'look',
+);
 const controls = setupControls(state, world, discovery, sound, history, view, palette);
 const sharedLink = location.hash.includes('scene=');
 // A first-time player gets a word on where to start (unless they came by a shared scene's link).
 if (firstVisit() && !sharedLink) {
-  welcome('Welcome! Draw with the mouse or a finger. Each "?" is a material still to discover: tap it for a hint. The counter at the top (or J) opens the journal, with goals to try.', 12000);
+  welcome('Welcome! Draw with the mouse or a finger. Each "?" is a material still to discover: tap it for a hint (a lit "?" is one you can already make). The counter at the top (or J) opens the journal, with goals to try.', 12000);
 }
 // Pick up where you left off: the scene as it was when the page was last hidden or closed (unless
 // the page was opened with a scene's link, which wins).
@@ -137,7 +144,7 @@ function frame(now: number): void {
   }
   sound.update(world, !state.paused);
 
-  renderer.render(world, { heatView: state.heatView, cursor: c && { x: c.x, y: c.y, radius: state.brush }, preview: input.preview(), highContrast: state.highContrast });
+  renderer.render(world, { heatView: state.heatView, cursor: c && { x: c.x, y: c.y, radius: state.drawTool === 'look' ? 0 : state.brush }, preview: input.preview(), highContrast: state.highContrast });
 
   hover.update(now, state.heatView);
 

@@ -45,6 +45,8 @@ export class PointerInput {
   private readonly panning = new Map<number, { x: number; y: number }>();
   /** Touch pointers currently down (to spot a second finger). */
   private readonly touches = new Set<number>();
+  /** Pointers down with the "What's this?" tool: they move the cursor and draw nothing. */
+  private readonly looking = new Set<number>();
   private hover: { x: number; y: number } | null = null;
   private readonly mark: Uint8Array;
   private readonly cells: Int32Array;
@@ -145,6 +147,7 @@ export class PointerInput {
         // yet, so only its snapshot goes). Not if another stroke (a mouse, say) is still drawing.
         if (s.snapshot && e.timeStamp - s.began < PINCH_GRACE && this.strokes.size === 0) this.onAbandon(!s.shape);
       }
+      this.looking.clear();
       this.panning.clear();
       for (const id of this.touches) this.panning.set(id, id === e.pointerId ? { x: e.clientX, y: e.clientY } : (this.lastTouch.get(id) ?? { x: e.clientX, y: e.clientY }));
       this.hover = null;
@@ -152,6 +155,14 @@ export class PointerInput {
     }
     if (this.panning.size > 0) return;
     const [x, y] = this.toGrid(e);
+    // "What's this?": the pointer only shows where it is (the hover label names what's there).
+    if (this.state.drawTool === 'look') {
+      if (e.button === 0) {
+        this.looking.add(e.pointerId);
+        this.hover = { x, y };
+      }
+      return;
+    }
     // One snapshot per change: when the first pointer goes down.
     const snapshot = this.strokes.size === 0;
     if (snapshot) this.onChange();
@@ -195,7 +206,7 @@ export class PointerInput {
     const [x, y] = this.toGrid(e);
     const s = this.strokes.get(e.pointerId);
     if (!s) {
-      if (e.pointerType !== 'touch') this.hover = { x, y };
+      if (e.pointerType !== 'touch' || this.looking.has(e.pointerId)) this.hover = { x, y };
       return;
     }
     // Fast strokes: paint the intermediate points the browser coalesced into this event.
@@ -240,6 +251,7 @@ export class PointerInput {
 
   /** A pointer lifted: it stops panning (when one finger of a pinch lifts, the other can go on dragging the view). */
   private releaseTouch(e: PointerEvent): void {
+    this.looking.delete(e.pointerId);
     this.touches.delete(e.pointerId);
     this.lastTouch.delete(e.pointerId);
     this.panning.delete(e.pointerId);

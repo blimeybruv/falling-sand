@@ -34,9 +34,10 @@ export const MAX_BRUSH = 30;
 /**
  * How the pointer draws: freehand with the brush, a straight line, a box or a circle (dragged out
  * with a preview, drawn when let go), or the replace brush (swaps the material under it for the
- * selected one).
+ * selected one). Or 'look' ("What's this?"), which draws nothing: touching or pointing at something
+ * names it, the way a resting mouse does, so a phone can find out what a cell is.
  */
-export type DrawTool = 'brush' | 'line' | 'box' | 'circle' | 'replace';
+export type DrawTool = 'brush' | 'line' | 'box' | 'circle' | 'replace' | 'look';
 
 /** Everything the controls change and the main loop reads. (Wind and sun live on the World.) */
 export interface GameState {

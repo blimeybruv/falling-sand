@@ -2,7 +2,7 @@
  * Toolbar, scene menu, Discovery mode (journal, mode switch, unlock messages), help panel and
  * keyboard shortcuts. The palette itself is in palette.ts.
  */
-import { EXAMPLES, M, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
+import { EXAMPLES, M, NEEDS, PALETTE, type Discovery, type MaterialId, type World } from '../sim';
 import { hideDialog, showDialog, trapTab } from './dialog';
 import { Journal, syncJournalButton } from './journal';
 import { ERASER_KEY, type Palette } from './palette';
@@ -187,6 +187,8 @@ export function setupControls(
     ['box', 'R', 'Box: drag out a rectangle', svg('<rect x="4.5" y="6" width="15" height="12" rx="1" />')],
     ['circle', 'O', 'Circle: drag out from the centre', svg('<circle cx="12" cy="12" r="7.5" />')],
     ['replace', 'X', 'Replace: swap the material you start on for the selected one', svg('<path d="M5 8h12l-3-3M19 16H7l3 3" />')],
+    // Draws nothing: names what's under the finger, for phones, which have no resting pointer.
+    ['look', 'I', "What's this? Touch or point at something to name it", svg('<circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /><path d="M8.8 8.9a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1" stroke-width="1.8" /><path d="M10.5 13.4h.01" stroke-width="2.4" />')],
   ];
   const toolRow = byId<HTMLDivElement>('draw-tools');
   const toolButtons = new Map<DrawTool, HTMLButtonElement>();
@@ -229,6 +231,10 @@ export function setupControls(
     fillBtn.setAttribute('aria-pressed', String(fill));
   };
   setDrawTool(state.drawTool);
+  // Picking a material means drawing with it: "What's this?" gives way to the brush.
+  palette.onPicked = () => {
+    if (state.drawTool === 'look') setDrawTool('brush');
+  };
   setFill(state.fill);
   setFixed(world.drawFixed);
 
@@ -313,7 +319,11 @@ export function setupControls(
     for (const id of fresh) palette.flash(id);
     const names = fresh.map((id) => PALETTE.find((d) => d.id === id)?.name ?? '?');
     const reward = fresh.includes(discovery.rewardMaterial) ? REWARD_WORDS : '';
-    toastDiscoveries(names, `(${journal.summary()})${reward}`);
+    // What these bring within reach: anything now makeable that needed one of them.
+    let lit = 0;
+    for (const d of PALETTE) if (discovery.withinReach(d.id) && NEEDS[d.id]?.some((n) => fresh.includes(n))) lit++;
+    const near = lit > 0 ? `, and ${lit} more within reach` : '';
+    toastDiscoveries(names, `(${journal.summary()}${near})${reward}`);
     if (reward) sound.reward();
     else sound.discovery();
   };
@@ -671,7 +681,7 @@ export function setupControls(
   const keyToTool = new Map<string, MaterialId>(PALETTE.filter((d) => d.key).map((d) => [d.key, d.id]));
   keyToTool.set(ERASER_KEY, M.Empty);
 
-  const shiftKeys: Record<string, DrawTool> = { b: 'brush', l: 'line', r: 'box', o: 'circle', x: 'replace' };
+  const shiftKeys: Record<string, DrawTool> = { b: 'brush', l: 'line', r: 'box', o: 'circle', x: 'replace', i: 'look' };
   /** What a drawing tool picked by its key says (its button shows it too, but not to a screen reader). */
   const toolWords: Record<DrawTool, string> = {
     brush: 'Brush: draw freehand',
@@ -679,6 +689,7 @@ export function setupControls(
     box: 'Box: drag it out and let go',
     circle: 'Circle: drag it out and let go',
     replace: 'Replace: swaps the material you start on for the selected one',
+    look: "What's this? Touch or point at something to name it",
   };
   /**
    * A toggle changed from the keyboard says what it did: its button shows it, but small icons are

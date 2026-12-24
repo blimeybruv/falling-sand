@@ -49,8 +49,8 @@
             <button id="sound" class="icon-button" type="button" aria-pressed="true" aria-label="Sound" title="Sound on or off"><svg class="icon-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg><svg class="icon-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
             <div class="volume-pop"><input id="volume" class="volume" type="range" min="0" max="100" step="1" aria-label="Volume" title="Volume" /></div>
           </div>
-          <button id="edges" class="icon-button" type="button" aria-pressed="false" aria-label="Open edges" title="Edges: walls. Click to open them, so things fall off the bottom and flow out of the sides"><svg class="icon-walls" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.4" /><path d="M8 16h8M9 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg><svg class="icon-open" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M4 15v5M20 15v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M12 9v11M8.5 16.5 12 20l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
-          <button id="collapse" class="icon-button" type="button" aria-pressed="false" aria-label="Structural collapse" title="Collapse: off. Click to turn it on, so unsupported stone, brick and glass give way"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20V9h18v11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /><path d="M8 20v-5a4 4 0 0 1 3-3.9M16 20v-5a4 4 0 0 0-2.2-3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M13 9l-1.5 3 2 1.5-1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+          <button id="edges" class="icon-button" type="button" aria-pressed="false" aria-label="Open edges" title="Edges: walls. Click to open them, so things fall off the bottom and flow out of the sides"><svg class="icon-walls" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.4" /><path d="M8 16h8M9 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg><svg class="icon-open" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M4 15v5M20 15v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M12 9v11M8.5 16.5 12 20l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="icon-label">Edges</span></button>
+          <button id="collapse" class="icon-button" type="button" aria-pressed="false" aria-label="Structural collapse" title="Collapse: off. Click to turn it on, so unsupported stone, brick and glass give way"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20V9h18v11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /><path d="M8 20v-5a4 4 0 0 1 3-3.9M16 20v-5a4 4 0 0 0-2.2-3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M13 9l-1.5 3 2 1.5-1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="icon-label">Collapse</span></button>
           <div class="menu-wrap">
             <button id="scene-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="scene-menu">Scene ▾</button>
             <div id="scene-menu" class="menu" hidden>
@@ -101,6 +101,7 @@
                 <tr><th>Left-drag / finger</th><td>Draw the selected material</td></tr>
                 <tr><th>Right-drag</th><td>Erase (on a touch screen, pick the eraser)</td></tr>
                 <tr><th>Shift+B, L, R, O, X</th><td>Draw with the brush, a line, a box, a circle, or the replace brush (the buttons beside the material tabs). Drag a line, box or circle out and let go; the brush size sets how thick it is. Replace swaps the material you start on for the selected one</td></tr>
+                <tr><th>Shift+I</th><td>What's this? (the magnifying glass): touch or point at something to name it. It draws nothing; picking a material goes back to the brush</td></tr>
                 <tr><th>Shift+F</th><td>Filled or outlined boxes and circles</td></tr>
                 <tr><th>Shift+P</th><td>Fixed: powders you draw stay where you put them (the pin button)</td></tr>
                 <tr><th>[ and ]</th><td>Smaller / bigger brush</td></tr>
@@ -116,7 +117,7 @@
                 <tr><th>Number and letter keys</th><td>Pick a material (the key is shown on each button)</td></tr>
                 <tr><th>/</th><td>Find a material by name (the box beside the tabs): Enter picks the first match, Escape clears it</td></tr>
                 <tr><th>A–Z button</th><td>Sort the materials by name; press again for the usual order</td></tr>
-                <tr><th>Rest the pointer</th><td>A label names whatever is under it (with its temperature in heat view)</td></tr>
+                <tr><th>Rest the pointer</th><td>A label names whatever is under it (with its temperature in heat view). On a phone, use What's this? (Shift+I)</td></tr>
                 <tr><th>J</th><td>Journal: goals to aim for, with how near you are, and the materials found (on a phone, the counter at the top)</td></tr>
               </tbody>
             </table>
@@ -166,7 +167,7 @@
             </table>
           </section>
         </div>
-        <p><strong>Discovery mode:</strong> you start with a few materials. Make new ones happen in the sandbox (fire meets water…) to unlock them. Locked "?" buttons give a hint, and the journal keeps track. Switch to Sandbox mode (on a phone, open the extra controls with the downward arrow) to have everything, and the example scenes.</p>
+        <p><strong>Discovery mode:</strong> you start with a few materials. Make new ones happen in the sandbox (fire meets water…) to unlock them. Locked "?" buttons give a hint (a lit "?" is one you can already make), and the journal keeps track. Switch to Sandbox mode (on a phone, open the extra controls with the downward arrow) to have everything, and the example scenes.</p>
         <p>Tips: plant seeds near water. Pour oil onto water and set it alight. Drop nitroglycerin from a height. Lay a gunpowder fuse. Pour lava into a pond. Heat a stone pot of water from below, and watch it in heat view.</p>
         <p class="help-about">Falling Sand Almanac is inspired by the classic Falling Sand Game and its many successors; it is not affiliated with them.</p>
         <div class="help-actions">

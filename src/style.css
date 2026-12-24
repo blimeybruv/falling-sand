@@ -157,6 +157,23 @@ input:focus-visible {
   padding: 0;
 }
 
+/* Words beside an icon whose meaning isn't obvious: only on phones, which show no tooltips. */
+.icon-label {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .icon-button:has(.icon-label) {
+    width: auto;
+    gap: 6px;
+    padding: 0 10px 0 8px;
+  }
+
+  .icon-label {
+    display: inline;
+  }
+}
+
 #sound[aria-pressed='false'] .icon-on,
 #sound[aria-pressed='true'] .icon-off,
 #edges[aria-pressed='false'] .icon-open,
@@ -525,6 +542,17 @@ input:focus-visible {
   background: var(--panel);
 }
 
+.tool.locked.near {
+  opacity: 0.85;
+  border-style: solid;
+}
+
+/* Within reach: everything it needs is already unlocked. */
+.tool.locked.near .swatch {
+  color: var(--bg);
+  background: var(--accent);
+}
+
 .tool.new {
   animation: discovered 1.6s ease-out;
 }
@@ -588,6 +616,11 @@ input:focus-visible {
   font-size: 11px;
   font-weight: 700;
   background: var(--panel-2);
+}
+
+.journal-list li.unknown.near .swatch {
+  color: var(--bg);
+  background: var(--accent);
 }
 
 .journal-card h3 {

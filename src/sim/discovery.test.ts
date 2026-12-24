@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANOMALY_REWARD, CHARGE_ACTIVE, Discovery, M, MATERIALS, PALETTE, RECIPES, REWARD, STARTERS, World, type MaterialId } from './index';
+import { ANOMALY_REWARD, CHARGE_ACTIVE, Discovery, M, MATERIALS, NEEDS, PALETTE, RECIPES, REWARD, STARTERS, World, type MaterialId } from './index';
 
 function run(world: World, frames: number): void {
   for (let f = 0; f < frames; f++) world.step();
@@ -60,6 +60,45 @@ describe('discovery rules', () => {
     const d = new Discovery([M.Acid, 999, -1]);
     expect(d.isUnlocked(M.Acid)).toBe(true);
     expect(new Discovery(d.toJSON()).unlocked).toEqual(d.unlocked);
+  });
+
+  it('lists what each recipe needs, all of it discoverable first, with no loops', () => {
+    const palette = new Set<number>(PALETTE.map((d) => d.id));
+    for (const key of Object.keys(RECIPES)) {
+      const id = Number(key) as MaterialId;
+      const needs = NEEDS[id];
+      expect(needs, MATERIALS[id].name).toBeDefined();
+      for (const n of needs!) {
+        expect(palette.has(n) && !STARTERS.includes(n) && n !== id, `${MATERIALS[id].name} needs ${MATERIALS[n].name}`).toBe(true);
+      }
+    }
+    // Following the needs from the starters (and the rewards) reaches every recipe.
+    const d = new Discovery();
+    d.unlocked.add(REWARD.material);
+    d.unlocked.add(ANOMALY_REWARD.material);
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const key of Object.keys(RECIPES)) {
+        const id = Number(key) as MaterialId;
+        if (d.withinReach(id)) {
+          d.unlocked.add(id);
+          changed = true;
+        }
+      }
+    }
+    expect(Object.keys(RECIPES).filter((k) => !d.isUnlocked(Number(k) as MaterialId)).map((k) => MATERIALS[Number(k)].name)).toEqual([]);
+  });
+
+  it('says what is within reach: a locked recipe whose ingredients are all unlocked', () => {
+    const d = new Discovery();
+    expect(d.withinReach(M.Mud)).toBe(true); // earth and water
+    expect(d.withinReach(M.Fertiliser)).toBe(false); // needs saltpetre and ash
+    expect(d.withinReach(M.Sand)).toBe(false); // a starter, not a recipe
+    d.unlocked.add(M.Mud);
+    expect(d.withinReach(M.Mud)).toBe(false); // already found
+    d.unlocked.add(M.Saltpetre);
+    d.unlocked.add(M.Ash);
+    expect(d.withinReach(M.Fertiliser)).toBe(true);
   });
 
   it('gives hints before and recipes after', () => {
@@ -895,6 +934,38 @@ describe('every recipe works in the simulation', () => {
       fillRect(w, 21, 26, 1, 10, M.Lightning);
     }],
   ];
+  // NEEDS lists what each recipe takes: check it against what that recipe's test puts on the grid
+  // (one of its tests, where there are several). Some tests use lava or burning charcoal as a handy
+  // heat source where a fire would do, and internal materials (leaves, vapour) aren't in NEEDS.
+  const HEAT_SHORTCUTS: Partial<Record<MaterialId, readonly MaterialId[]>> = {
+    [M.Salt]: [M.Lava], [M.Tar]: [M.Lava], [M.Sugar]: [M.Lava], [M.Caramel]: [M.Lava], [M.Paper]: [M.Lava],
+    [M.Glaze]: [M.Lava], [M.Brimstone]: [M.Lava], [M.Popcorn]: [M.Lava], [M.Coal]: [M.Lava],
+  };
+  it('each recipe needs what its test uses', () => {
+    const palette = new Set<number>(PALETTE.map((d) => d.id));
+    const wrong: string[] = [];
+    const used = new Map<MaterialId, string[]>();
+    for (const [, target, , setup] of cases) {
+      const w = new World(40, 40, 7);
+      const placed = new Set<number>();
+      const set = w.set.bind(w);
+      const paint = w.paint.bind(w);
+      w.set = (x, y, m) => (placed.add(m), set(x, y, m));
+      w.paint = (x, y, r, m) => (placed.add(m), paint(x, y, r, m));
+      setup(w);
+      const shortcut = HEAT_SHORTCUTS[target] ?? [];
+      const got = [...placed].filter((m) => palette.has(m) && !STARTERS.includes(m as MaterialId) && !shortcut.includes(m as MaterialId)).sort((a, b) => a - b);
+      const list = used.get(target) ?? [];
+      list.push(got.map((m) => MATERIALS[m].name).join(', '));
+      used.set(target, list);
+    }
+    for (const [target, lists] of used) {
+      const want = [...(NEEDS[target] ?? [])].sort((a, b) => a - b).map((m) => MATERIALS[m].name).join(', ');
+      if (!lists.includes(want)) wrong.push(`${MATERIALS[target].name}: NEEDS [${want}], its tests use [${lists.join('] or [')}]`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
   for (const [name, target, frames, setup] of cases) {
     it(name, () => {
       const w = new World(40, 40, 7);

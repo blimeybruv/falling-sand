@@ -681,7 +681,7 @@ checked with throwaway scripts; the numbers are what actually happened.
 | ✅ | Discovered first | In Discovery mode, the All tab keeps table order, so the few materials found are scattered among about 190 "???" buttons (at 800 px wide: Ice, Snow and Salt in row one, Basalt in row two, Volcanic vent in row three). Show found materials first and the locked ones after them, in every tab (A–Z already does this). Perhaps collapse the locked ones into a single "+150 to discover" chip that opens the journal | `src/ui/palette.ts` | T |
 | ✅ | Phone palette | As an iPhone 13, the material tabs get an 81 px strip beside the tools, so only "All" and "Grou…" show, and the palette is one row 12,665 px long to swipe through. On narrow screens, give the tabs their own row (or a select), and let the palette wrap to two rows that scroll | `index.html` styles, `src/ui/palette.ts` | F |
 | ✅ | Phone toolbar closes itself | On a phone the expanded toolbar (the downward arrow) stays open after choosing a scene or mode. It takes a third of the screen, and the canvas, sized for the collapsed bar, shrinks into a narrow column. Collapse it after a choice, and when drawing starts | `src/ui/controls.ts` | T |
-| | Naming things by touch | The hover label is mouse and pen only, so on a phone there's no way to find out what a cell is (or how a figure is doing). A finger resting still for about half a second before it moves could show the label instead of drawing, or there could be a small "what's this?" tool | `src/ui/hover.ts`, `src/ui/input.ts` | F |
+| ✅ | Naming things by touch | The hover label is mouse and pen only, so on a phone there's no way to find out what a cell is (or how a figure is doing). A finger resting still for about half a second before it moves could show the label instead of drawing, or there could be a small "what's this?" tool | `src/ui/hover.ts`, `src/ui/input.ts` | F |
 | ✅ | Find a material | With 194 materials, a type-to-find box in the palette (`/` to focus it, Escape to leave, so the letter shortcuts still work) would beat scrolling and tabs. It should filter the visible buttons by name, and Enter should pick the first match | `src/ui/palette.ts` | F |
 | ✅ | First visit | A new player gets a blank black canvas and a palette of "???" buttons, with nothing to say where to start. A one-time toast or card (stored under a `falling-sand.*` key): draw with the mouse or a finger, rest on a "?" for its hint, and J for the journal and its goals | `src/ui/controls.ts`, `src/ui/progress.ts` | T |
 | ✅ | Goal progress | Journal goals show only a box to tick: "Make a hundred cells of glass" gives no hint of how near you are. Count-based goals could show "37 / 100" | `src/sim/goals.ts` (a `progress` beside each check), `src/ui/journal.ts` | F |
@@ -882,7 +882,7 @@ the corner readout on phones, then the speed labels.
 | ✅ | The phone's extra controls shrink the scene | Opening the extra controls (the downward arrow) makes the toolbar 195 px tall, and the canvas is refitted into what's left, keeping its shape: on an iPhone 13 the scene shrinks from 390×459 to 263×310 px and moves in from both sides, on a Pixel 7 from 395 to 302 px wide, then jumps back when they fold away. Open them as a sheet over the top of the canvas instead (the canvas keeps its size and place), closing when you tap the canvas or pick a setting | `src/style.css` (`.toolbar.expanded`), `src/ui/controls.ts` (`setExpanded`), `src/main.ts` (fitting the canvas) | F |
 | ✅ | The help panel is one long column | 29 rows in a single 440 px wide table, 2,167 px tall on a laptop, with mouse actions, keys, menus and buttons mixed in one list (Leaving sits between the Scene menu and J). Group it under headings (Drawing, Materials, The world: speed, wind, sun, edges, collapse; Scenes; Seeing and hearing; Accessibility), and on a laptop widen it to about 720 px with two columns, so it fits in about one screen. Phones keep one column, with the touch gestures first | `index.html` (`#help`), `src/style.css` | F |
 | ✅ | Keyboard toggles say nothing | Shift+F (filled shapes), Shift+P (the pin), Shift+C (high contrast), T (heat view) and Space (pause) change state without a word. On a laptop the buttons show it, but the pin and fill buttons are small icons, and a screen reader hears nothing, though the message line is `role="status"` and would read a message out. Answer each with a short asked message ("Filled shapes", "Outlined shapes", "Pin on: powders stay where you draw them", "High contrast on", "Heat view on", "Paused"), as Edges and Collapse already do | `src/ui/controls.ts` (the key handler and the toggles) | T |
-| | Locked slots within reach | Discovery lists the locked slots in palette order, so the first hints a new player reads include Fertiliser ("What's left of a fire, mixed with a fiery salt", which needs Saltpetre, still locked) and Glass ("Sand, but much, much hotter", which needs lava, a reward). Mark the slots whose ingredients you already have (a dot on the slot, and "within reach" in the hint), and list them first among the locked. Needs a `needs` list on each recipe in `RECIPES`, with a test that each list matches what the recipe's discovery test uses | `src/sim/discovery.ts` (`RECIPES`, a `needs` field), `src/sim/discovery.test.ts`, `src/ui/palette.ts` | S |
+| ✅ | Locked slots within reach | Discovery lists the locked slots in palette order, so the first hints a new player reads include Fertiliser ("What's left of a fire, mixed with a fiery salt", which needs Saltpetre, still locked) and Glass ("Sand, but much, much hotter", which needs lava, a reward). Mark the slots whose ingredients you already have (a dot on the slot, and "within reach" in the hint), and list them first among the locked. Needs a `needs` list on each recipe in `RECIPES`, with a test that each list matches what the recipe's discovery test uses | `src/sim/discovery.ts` (`RECIPES`, a `needs` field), `src/sim/discovery.test.ts`, `src/ui/palette.ts` | S |
 | ✅ | The corner readout on phones | "60 fps · 130×153" sits over the bottom right of the canvas on phones, on a dark plate over the ground in most scenes, telling a player nothing they need. On phones, show it only when it has news (the season, the air temperature, a volcanic winter), without the frame rate and grid size | `src/style.css` (`#fps`), `src/main.ts` (the readout's text) | T |
 | ✅ | Speed labels | The Speed menu says 0.25× and 0.5×, the help ¼× and ½×, and the README 0.25×. Use ¼× and ½× in the menu (shorter on a phone, too) and the README | `src/ui/state.ts` (`SPEEDS` labels), `src/ui/controls.ts`, `README.md` | T |
 
@@ -898,6 +898,38 @@ frame)"), which the message line's `role="status"` reads out; clicks don't, as t
 state. On phones the corner readout shows only its news (the season and temperature, a volcanic
 winter), and hides when there's none. The Speed menu says ¼× and ½×, as the help and README now do.
 Locked slots within reach is still open: it needs a `needs` list on every recipe.
+
+### Polish round 7 (24 Dec)
+
+The brainstorms of 21 and 23 Dec didn't run (the session was idle, and they arrived with this work
+session), so this short round was written at the start of the 24 Dec work session, after a look at
+the build as an iPhone 13, an iPhone SE and at 1280×800: the phone's extra controls, the palette's
+touch targets, the discovery messages. Before it, only three polish ideas were left unbuilt: round 1's
+naming by touch and resizing with the window, and round 6's locked slots within reach. Most valuable
+first, across all rounds:
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| ✅ | Unlabelled icons in the phone sheet | Edges and Collapse are bare icons (a framed floor, an arch) whose meaning a phone can't explain until they're pressed, as touch shows no tooltips. The sheet has room: label them in words on phones | `index.html`, `src/style.css` | T |
+| ✅ | Say what a discovery opens up | Once locked slots can be within reach, a discovery could say how many it brought within reach ("Discovered Smoke! (7 / 194, and 2 more within reach)"), which points the player at the lit slots | `src/ui/controls.ts` (`checkDiscoveries`) | T |
+| ✅ | The welcome doesn't mention lit slots | The first-time welcome says to tap a "?" for its hint; with some lit, it should say a lit one is something you can already make | `src/main.ts` | T |
+| | Small touch targets in the phone palette | As an iPhone 13 the material tabs, the find box and the drawing tools are 26 px tall (the tools 30×26), well under a comfortable 40 px, and the tools sit side by side with no gap to spare. Try 32–34 px, and measure what it costs the canvas (each 6 px row taken is a row of scene lost) | `src/style.css` (phone rules for `.tab`, `#draw-tools button`, `#palette-find`) | T |
+| | Resizing with the window (round 1) | Still open, and bigger than it looked: the grid's size is fixed when the page loads, and the world's arrays, the renderer's image buffer, the view, the pointer input's buffers and every undo snapshot are sized from it. A phone turned on its side gets a letterboxed scene until the page is reloaded. Resize only when the scene is empty or Clear is pressed, by giving World, Renderer, View and PointerInput a `resize`, and dropping undo history | `src/main.ts`, `src/sim/world.ts`, `src/render/renderer.ts`, `src/ui/view.ts`, `src/ui/input.ts`, `src/ui/history.ts` | S |
+
+**Built 24 Dec**: round 1's naming by touch, as a sixth drawing tool, "What's this?" (the magnifying
+glass, Shift+I): it draws nothing, and touching or pointing at something names it at once, the way a
+resting mouse does, with the label above the finger, following it as it drags and staying where it
+lifts; picking a material goes back to the brush. A finger held still (the other idea) was left
+alone, as a still finger already means pouring. Round 6's locked slots within reach: `NEEDS` in
+`discovery.ts` lists what each of the 185 recipes is made from (the easiest way, where there are
+several), generated from what each recipe's own test puts on the grid and checked against it by a test
+(where a test uses lava or burning charcoal only as a handy heat source, `HEAT_SHORTCUTS` says so);
+another test follows the lists from the starters to every recipe. Slots whose ingredients are all
+unlocked have their "?" lit, come first among the locked in the palette and the journal, and say
+"within reach" in their hint: a fresh player has about a dozen, Mud and Smoke among them, where the
+first hints used to include Fertiliser and Glass. And round 7's three small ones: Edges and Collapse
+are labelled on phones, a discovery says how many more it brought within reach, and the welcome
+mentions lit slots. Still open: the phone palette's touch targets and resizing with the window.
 
 
 ## Explosions, bigger and better (design note, 28 Nov)

@@ -18,7 +18,7 @@ export { addFigure, figureAt, FEELS_COLD, mostSpiritGathered, FIGURE_HEIGHT, GRO
 export { captureScene, captureSettings, encodeScene, decodeScene, applyScene, applySettings, type Scene, type SceneSettings } from './scene';
 export { applySnapshot, captureSnapshot, type Snapshot } from './snapshot';
 export { Rng } from './rng';
-export { ANOMALY_REWARD, Discovery, RECIPES, REWARD, STARTERS, type Recipe } from './discovery';
+export { ANOMALY_REWARD, Discovery, NEEDS, RECIPES, REWARD, STARTERS, type Recipe } from './discovery';
 export { rasterShape, type Shape } from './shapes';
 export { EXAMPLES, type Example } from './examples';
 export { GOALS, Goals, type Goal } from './goals';

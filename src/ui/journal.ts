@@ -3,7 +3,7 @@
  * if it's still locked (in Sandbox mode everything is known).
  */
 import { hideDialog, showDialog } from './dialog';
-import { GOALS, PALETTE, type Discovery, type Goals, type World } from '../sim';
+import { GOALS, PALETTE, type Discovery, type Goals, type MaterialId, type World } from '../sim';
 import { swatchColour } from '../render/renderer';
 
 /**
@@ -103,10 +103,15 @@ export class Journal {
   private refreshMaterials(): void {
     this.progress.textContent = this.allKnown() ? 'Every material, in Sandbox mode' : `${this.summary()} materials discovered`;
     this.list.replaceChildren();
-    for (const def of PALETTE) {
+    // Within reach (everything it's made from is unlocked) first among the undiscovered, lit.
+    const near = (id: MaterialId): boolean => !this.allKnown() && this.discovery.withinReach(id);
+    const rest = PALETTE.filter((d) => !near(d.id));
+    const at = rest.findIndex((d) => !this.allKnown() && !this.discovery.isUnlocked(d.id));
+    const order = at < 0 ? rest : [...rest.slice(0, at), ...PALETTE.filter((d) => near(d.id)), ...rest.slice(at)];
+    for (const def of order) {
       const known = this.allKnown() || this.discovery.isUnlocked(def.id);
       const li = document.createElement('li');
-      li.className = known ? 'known' : 'unknown';
+      li.className = known ? 'known' : near(def.id) ? 'unknown near' : 'unknown';
       const swatch = document.createElement('span');
       swatch.className = 'swatch';
       if (known) swatch.style.background = swatchColour(def.id);
@@ -114,7 +119,7 @@ export class Journal {
       const name = document.createElement('strong');
       name.textContent = known ? def.name : '???';
       const text = document.createElement('span');
-      text.textContent = this.discovery.describe(def.id);
+      text.textContent = near(def.id) ? `Within reach. ${this.discovery.describe(def.id)}` : this.discovery.describe(def.id);
       li.append(swatch, name, text);
       this.list.append(li);
     }

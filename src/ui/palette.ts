@@ -1,7 +1,8 @@
 /**
  * The material palette. Built from the material table, so new materials appear automatically.
  * Tabs filter it by category (the eraser is always shown). In Discovery mode, materials not yet
- * discovered show as locked "?" slots that give a hint, after the materials found and the eraser. The
+ * discovered show as locked "?" slots that give a hint, after the materials found and the eraser
+ * (those within reach first: everything they're made from is unlocked, and their "?" is lit). The
  * A-Z button sorts it by name (locked slots stay in their usual order, so the sorting gives nothing
  * away).
  *
@@ -236,10 +237,13 @@ export class Palette {
     return id === M.Empty || this.state.mode === 'sandbox' || this.discovery.isUnlocked(id);
   }
 
+  /** Called after a material is picked (the controls put "What's this?" down, to draw with it). */
+  onPicked: (() => void) | null = null;
+
   /** Select a material. If it's locked, show its hint instead and return false. */
   select(id: MaterialId): boolean {
     if (!this.isAvailable(id)) {
-      this.toast(`Not discovered yet. Hint: ${this.discovery.describe(id)}`);
+      this.toast(this.lockedText(id));
       return false;
     }
     this.state.tool = id;
@@ -248,7 +252,14 @@ export class Palette {
     for (const [tid, b] of this.buttons) b.setAttribute('aria-pressed', String(tid === id));
     this.syncTabStop();
     this.buttons.get(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    this.onPicked?.();
     return true;
+  }
+
+  /** A locked slot's hint, saying so when what it's made from is all unlocked already. */
+  private lockedText(id: MaterialId): string {
+    const near = this.discovery.withinReach(id) ? ' (within reach: you have what it takes)' : '';
+    return `Not discovered yet${near}. Hint: ${this.discovery.describe(id)}`;
   }
 
   /** Redraw locked/unlocked states (after a discovery or a mode change). */
@@ -260,13 +271,14 @@ export class Palette {
       const key = id === M.Empty ? ERASER_KEY : (def?.key ?? '');
       const swatch = b.querySelector('.swatch') as HTMLElement;
       b.classList.toggle('locked', !available);
+      b.classList.toggle('near', !available && this.discovery.withinReach(id));
       (b.querySelector('.name') as HTMLElement).textContent = available ? name : '???';
       swatch.style.background = available ? (id === M.Empty ? ERASER_SWATCH : swatchColour(id)) : '';
       swatch.textContent = available ? '' : '?';
       (b.querySelector('kbd') as HTMLElement).textContent = available ? key.toUpperCase() : '';
       b.title = available
         ? `${id === M.Empty ? 'Clears cells.' : (def?.description ?? '')}${key ? ` (${key.toUpperCase()})` : ''}`
-        : `Not discovered yet. Hint: ${this.discovery.describe(id)}`;
+        : this.lockedText(id);
     }
     this.arrange();
     this.applyVisibility();
@@ -276,8 +288,9 @@ export class Palette {
 
   /**
    * Put the buttons in order: the usual order (grouped by kind), or A-Z by name. Either way, what
-   * you have comes first, then the eraser, then any locked slots in their usual order (so the few
-   * materials found early on aren't scattered among a hundred and more "?" slots).
+   * you have comes first, then the eraser, then any locked slots in their usual order, those within
+   * reach first (so the few materials found early on aren't scattered among a hundred and more "?"
+   * slots, and the first hints a new player reads are ones they can act on).
    */
   private arrange(): void {
     this.sortBtn.setAttribute('aria-pressed', String(this.sortAZ));
@@ -285,7 +298,8 @@ export class Palette {
     const open = ids.filter((id) => this.isAvailable(id));
     if (this.sortAZ) open.sort((a, b) => MATERIALS[a].name.localeCompare(MATERIALS[b].name));
     const locked = ids.filter((id) => !this.isAvailable(id));
-    for (const id of [...open, M.Empty, ...locked]) {
+    const near = locked.filter((id) => this.discovery.withinReach(id));
+    for (const id of [...open, M.Empty, ...near, ...locked.filter((id) => !near.includes(id))]) {
       const b = this.buttons.get(id);
       if (b) this.tools.append(b);
     }
