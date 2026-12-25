@@ -931,6 +931,27 @@ first hints used to include Fertiliser and Glass. And round 7's three small ones
 are labelled on phones, a discovery says how many more it brought within reach, and the welcome
 mentions lit slots. Still open: the phone palette's touch targets and resizing with the window.
 
+### Polish round 8 (25 Dec)
+
+Played at 1280×800 and as an iPhone 13, an iPhone SE and a Pixel 7: every example for 9 s on a laptop
+(and Volcano island for 3 minutes and Pond life for 5 in the sim), the Scene menu, pinch zoom, the
+share link (1,073 characters for the forest) and saving, heat view with "What's this?", high
+contrast with the lit slots, and the README and CLAUDE.md. No console errors and no external requests.
+Round 7's work holds up: lit slots show in high contrast, "What's this?" gives "Fire · 700°" in heat
+view, and the Edges and Collapse labels fit the sheet. Round 7 still has the phone palette's touch
+targets and resizing with the window. Most valuable first, across all rounds: the Scene menu on
+phones, Volcano island's sea, then round 7's touch targets, the far-off locked slots, the NEEDS step
+in CLAUDE.md, Pond life's caption, the shortcuts in the phone menu, and resizing with the window last.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | The Scene menu hides examples on phones | Round 7's labels pushed the Scene button onto a fourth row of the phone sheet, so its menu now opens lower: as an iPhone 13 the menu is 452 px tall for 485 px of items and Five kinds of tree sits just below its edge; as an iPhone SE only 317 px shows, so six of the seven examples (all but Primordial wilderness) are out of sight. It scrolls, but nothing says there's more (it's cut at an item's edge on the iPhone 13). Fade its bottom edge while there's more below (like the tab row), and on phones open it as a sheet over the canvas (as the extra controls are), or put the Scene button back on the third row | `src/style.css` (`.menu`, phone rules), `src/ui/controls.ts` (the nudge that keeps it on screen) | T |
+| | Volcano island boils its sea dry | The caption promises lava running down into the water, but at 9 s on a laptop the lava has only filled the throat, and the sea goes first: 6,820 cells of salt water become 4,779 at 30 s, 2,107 at 90 s, 23 at 150 s, leaving 2,000 cells of salt and a volcanic winter (12°) round a dry island, while the lava grows from 1,205 cells to 5,347 by 3 minutes. Find what heats the sea so fast (the magma chamber under the sea floor, or steam venting), and slow it so the sea lasts several minutes and the lava reaches it first; add an example test that the sea is still mostly there at 60 s | `src/sim/examples.ts` (Volcano island), `src/sim/examples.test.ts` | F |
+| | The far-off locked slots crowd the palette | A fresh player has 12 lit slots among 182 locked ones: on a laptop the palette is three rows of mostly dim "???", and on a phone a long swipe. The dim ones say nothing a player can act on yet. Show the lit ones, then fold the rest into one chip ("+170 to discover"), which opens the journal; the tabs still count them | `src/ui/palette.ts` (`arrange`, a chip button), `src/style.css` | F |
+| | Adding a material doesn't mention NEEDS | Since the 24 Dec work session, a new recipe needs a `NEEDS` entry in `discovery.ts` (the "lists what each recipe needs" test fails without one, and "each recipe needs what its test uses" checks it). CLAUDE.md's "Adding a material" step 6 and the README's Next steps ("a table entry, usually a Reaction, and a line in RECIPES") don't say so | `CLAUDE.md`, `README.md` | T |
+| | Pond life's caption overpromises | "In time a seagull or a crow comes for them": in 5 minutes of sim at 414×192 two gulls came and no crow; the worms rise from 5 to about 130 and level off, and the 7 fish are single pixels in a 200-cell pond, hard to spot. Only one of the seven seeds grows (the willow by the water). Either say what really happens ("in time a seagull comes for the fish"), or make the crow's arrival likelier while the worms are many, and plant the seeds where they grow | `src/sim/examples.ts` (Pond life), maybe the crow's arrival in `behaviours.ts` | T |
+| | Keyboard shortcuts in the phone's menu | The Scene menu says "Undo (Ctrl+Z)" and "Redo (Ctrl+Y)" on phones too, where there's no keyboard. Drop the shortcuts on touch-only screens (`@media (hover: none)`), as the material buttons' key letters could be | `index.html`, `src/style.css` | T |
+
 
 ## Explosions, bigger and better (design note, 28 Nov)
 
