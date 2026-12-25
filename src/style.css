@@ -162,7 +162,7 @@ input:focus-visible {
   display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   .icon-button:has(.icon-label) {
     width: auto;
     gap: 6px;
@@ -237,15 +237,6 @@ input:focus-visible {
   background: var(--panel-2);
 }
 
-/* A short window (a phone on its side): two columns, for half the height. */
-@media (max-height: 540px) {
-  .menu:not([hidden]) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    min-width: 360px;
-  }
-}
-
 /* More below than fits: the last of it fades out (see syncMenuFade). */
 .menu.more-below::after {
   content: '';
@@ -289,6 +280,18 @@ input:focus-visible {
   width: max-content;
   max-width: min(560px, 90%);
   text-align: center;
+  text-wrap: balance;
+}
+
+/* An example's caption goes at the top, over the sky: what it describes happens on the ground. */
+.toast.caption {
+  top: 12px;
+  bottom: auto;
+}
+
+/* Below the zoom buttons, when they're showing. */
+.zoom:not([hidden]) ~ .toast.caption {
+  top: 48px;
 }
 
 .menu-heading {
@@ -374,7 +377,7 @@ input:focus-visible {
 
 /* Phones: only the news (the season, a volcanic winter), and nothing at all when there's none, as
    the readout sits over the scene. */
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   #fps .fps-rate {
     display: none;
   }
@@ -521,8 +524,10 @@ input:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  /* At most three rows on wide screens (scroll for the rest), so the canvas keeps its room. */
-  max-height: calc(3 * 32px + 2 * 6px);
+  align-content: start;
+  /* Always three rows on wide screens (scroll for the rest), however few a tab or the find box
+     shows: the canvas keeps its room, and the scene doesn't jump as they change. */
+  height: calc(3 * 32px + 2 * 6px);
   overflow-y: auto;
 }
 
@@ -605,7 +610,7 @@ input:focus-visible {
 }
 
 /* In Sandbox mode the journal button (counting goals) is for phones only: see syncJournalButton. */
-@media (min-width: 641px) {
+@media (min-width: 641px) and (min-height: 501px) {
   #journal-button.goals {
     display: none;
   }
@@ -818,8 +823,10 @@ button.quiet {
   }
 }
 
-/* ---- phones: compact toolbar, palette scrolls sideways in one row */
-@media (max-width: 640px) {
+/* ---- phones, either way up (narrow windows, or short ones): compact toolbar, palette scrolls
+   sideways. Every phone rule in this file uses this same pair of conditions; a phone on its side then
+   moves the palette to the right (see the end). */
+@media (max-width: 640px), (max-height: 500px) {
   #heat-legend .heat-labels span:nth-child(2),
   #heat-legend .heat-labels span:nth-child(8) {
     visibility: hidden;
@@ -921,15 +928,11 @@ button.quiet {
   .palette-tools {
     display: grid;
     grid-auto-flow: column;
-    grid-template-rows: repeat(2, auto);
+    grid-template-rows: repeat(2, minmax(40px, auto));
     grid-auto-columns: max-content;
     overflow-x: auto;
-    max-height: none;
+    height: auto;
     scrollbar-width: none;
-  }
-  /* A handful of matches found: just one row. */
-  .palette-tools.finding {
-    grid-template-rows: auto;
   }
   .tool {
     flex: none;
@@ -1007,7 +1010,7 @@ body.high-contrast input {
   display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   .undo-button {
     display: inline-flex;
   }
@@ -1061,7 +1064,7 @@ body.high-contrast input {
 }
 
 /* Tablets (and narrow windows): the tabs get the whole row, the find box and tools the next. */
-@media (min-width: 641px) and (max-width: 1100px) {
+@media (min-width: 641px) and (max-width: 1100px) and (min-height: 501px) {
   .palette-head {
     flex-wrap: wrap;
     row-gap: 4px;
@@ -1078,7 +1081,7 @@ body.high-contrast input {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   .palette-find {
     flex: 0 1 96px;
     width: 96px;
@@ -1114,5 +1117,60 @@ body.high-contrast input {
   .draw-tools button {
     min-width: 0;
     width: 28px;
+  }
+}
+
+/* ---- a phone on its side: the palette goes down the right, leaving the scene the full height below
+   the toolbar rather than a strip between them */
+@media (max-height: 500px) and (min-width: 540px) {
+  #app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(232px, 36%, 264px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .toolbar {
+    grid-column: 1 / -1;
+    /* Clear of a notch at either end. */
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .toolbar.expanded .secondary {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  #palette {
+    min-height: 0;
+    padding-right: max(8px, env(safe-area-inset-right));
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .palette-tabs {
+    flex: 1 1 100%;
+  }
+  .palette-find {
+    flex: 1;
+  }
+  .sort-toggle {
+    order: 0;
+  }
+  /* The tools share the row's width. */
+  .draw-tools {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .draw-tools button {
+    flex: 1;
+    min-width: 0;
+  }
+  /* The materials scroll up and down, filling the rest of the height. */
+  .palette-tools {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+  }
+  /* Four across: there's width to spare, but not height. */
+  .menu:not([hidden]) {
+    grid-template-columns: repeat(4, auto);
   }
 }

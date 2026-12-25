@@ -969,13 +969,26 @@ phone players to press Shift+I. Most valuable first:
 
 | | Idea | What's wrong now, and what it should do | Where | Effort |
 |---|---|---|---|---|
-| | A phone on its side is unplayable | As an iPhone 13 on its side (750×342) the toolbar takes 91 px and the palette 185, leaving the scene 250×66 px: captions are taller than it. Short windows need the phone layout whatever their width: the one-row toolbar with its sheet, and one row of materials with the tabs and tools beside them, or the palette down one side. Pairs with round 1's resizing with the window, as turning the phone keeps the old grid | `src/style.css` (phone rules by height too), `src/ui/controls.ts` | F |
-| | Five kinds of tree grows four | **Bug.** At none of seven grid sizes tried (106×111 to 418×190, 6 seeds each) do the five come up. On a laptop there's no willow: a second broadleaf grows by the pond. On phones and tablets there's no broadleaf: a second willow grows. On the smallest phone the pine usually fails too. A willow needs water within 5 cells, but the seeds are placed by fractions of the width. Place the willow's and the broadleaf's by cells from the water, and test all five kinds at several sizes | `src/sim/examples.ts` (`grove`), `src/sim/examples.test.ts` | T |
-| | Captions cover what they describe | An example's caption sits at the bottom of the scene for its first seconds, where the action is: it hides the wire and fuse of Fuse and charges on a laptop, and the sea and shore of Volcano island on a phone. Put captions at the top, over the sky | `src/style.css` (`.toast`), `src/ui/controls.ts` | T |
-| | The scene jumps while finding a material | The palette shrinks to one row of matches as you type, so the stage grows and the scene slides down: 38 px on a laptop, 23 on a phone, and back again on Escape. Keep the palette's height while the find box is in use | `src/ui/palette.ts`, `src/style.css` | T |
+| ✅ | A phone on its side is unplayable | As an iPhone 13 on its side (750×342) the toolbar takes 91 px and the palette 185, leaving the scene 250×66 px: captions are taller than it. Short windows need the phone layout whatever their width: the one-row toolbar with its sheet, and one row of materials with the tabs and tools beside them, or the palette down one side. Pairs with round 1's resizing with the window, as turning the phone keeps the old grid | `src/style.css` (phone rules by height too), `src/ui/controls.ts` | F |
+| ✅ | Five kinds of tree grows four | **Bug.** At none of seven grid sizes tried (106×111 to 418×190, 6 seeds each) do the five come up. On a laptop there's no willow: a second broadleaf grows by the pond. On phones and tablets there's no broadleaf: a second willow grows. On the smallest phone the pine usually fails too. A willow needs water within 5 cells, but the seeds are placed by fractions of the width. Place the willow's and the broadleaf's by cells from the water, and test all five kinds at several sizes | `src/sim/examples.ts` (`grove`), `src/sim/examples.test.ts` | T |
+| ✅ | Captions cover what they describe | An example's caption sits at the bottom of the scene for its first seconds, where the action is: it hides the wire and fuse of Fuse and charges on a laptop, and the sea and shore of Volcano island on a phone. Put captions at the top, over the sky | `src/style.css` (`.toast`), `src/ui/controls.ts` | T |
+| ✅ | The scene jumps while finding a material | The palette shrinks to one row of matches as you type, so the stage grows and the scene slides down: 38 px on a laptop, 23 on a phone, and back again on Escape. Keep the palette's height while the find box is in use | `src/ui/palette.ts`, `src/style.css` | T |
 | | The journal on the smallest phones | On an iPhone SE the names' column takes half the width, leaving the descriptions two or three words a line. Put the description under the name on narrow phones | `src/style.css` (`.journal-list li`) | T |
 | | The help on a phone is about keys | The first screen on a phone is mostly Shift+ shortcuts. On touch screens, show each tool's icon or name in place of its keys, and leave out the rows that only a keyboard can use | `index.html`, `src/style.css` | F |
 | | Steam looks like stars | Loose steam cells draw as bright single pixels, so the sky over Volcano island looks like a starry night with a few blue specks of rain. Draw a lone steam cell fainter, as it thins out, and keep the bright white for a dense plume | `src/render/renderer.ts` | F |
+
+**Built 25 Dec (the top four of seven)**: a window under 500 px tall gets the phone layout whatever its
+width, and a phone on its side has the palette down the right (tabs, find box, tools, then materials
+that scroll up and down), so an iPhone 13's scene is 486×297 px where it was 250×66, and an iPhone
+SE's 336×273; the Scene menu opens four across. All five kinds of tree grow at every size, from
+106×121 to 414×192 (four seeds each, in a test that fails on the old scene). Ground is damp only
+within 6 cells of water and a willow takes anything within 5, so a broadleaf needs its pool exactly
+6 cells off: it's placed by cells now, with stone banks so the water can't creep. Examples' captions
+sit at the top of the scene (other messages stay at the bottom, near the buttons they answer). The
+materials keep the same height (three rows, or two on a phone) whatever the find box or a tab shows,
+so the scene stays put; small tabs such as Divine used to make it jump too. A phone turned while a
+scene is running keeps its old grid, so an upright scene has bars at the sides until it's reloaded:
+that's round 1's resizing with the window, still open.
 
 
 ## Explosions, bigger and better (design note, 28 Nov)

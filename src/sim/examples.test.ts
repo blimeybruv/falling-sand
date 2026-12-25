@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXAMPLES, M, MATERIALS, World, type Example } from './index';
+import { LOAM_TREE, PALM_TIP, PINE_TIP, WILLOW_TIP } from './behaviours';
 import { tree } from './examples';
 
 function load(id: string, width = 373, height = 214): World {
@@ -120,6 +121,32 @@ describe('example scenes', () => {
     expect(strikes).toBeGreaterThan(3);
     expect(w.count(M.SaltWater)).toBeGreaterThan(sea * 0.9);
     expect(w.count(M.Salt)).toBeLessThan(30);
+  });
+
+  it('five kinds of tree: all five grow, whatever the size', { timeout: 60000 }, () => {
+    // Once the seeds were placed by fractions of the width, and no size grew all five: a willow or a
+    // broadleaf came up twice, as which one grows depends on how many cells away the water is.
+    for (const [width, height] of [[106, 121], [130, 153], [162, 99], [256, 249], [414, 192]]) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const w = new World(width, height, seed);
+        (EXAMPLES.find((e) => e.id === 'grove') as Example).build(w);
+        const kinds = new Set<string>();
+        // A growing tip's life says what it's growing into.
+        for (let f = 0; f < 3000 && kinds.size < 5; f++) {
+          w.step();
+          for (let i = 0; i < w.size; i++) {
+            const life = w.life[i];
+            if (w.mat[i] !== M.Seed || life <= 0) continue;
+            if (life >= WILLOW_TIP) kinds.add('willow');
+            else if (life >= PALM_TIP) kinds.add('palm');
+            else if (life >= PINE_TIP) kinds.add('pine');
+            else if (life >= LOAM_TREE && life < 2 * LOAM_TREE) kinds.add('flowering');
+            else if (life < LOAM_TREE) kinds.add('broadleaf');
+          }
+        }
+        expect([...kinds].sort(), `${width}×${height}, seed ${seed}`).toEqual(['broadleaf', 'flowering', 'palm', 'pine', 'willow']);
+      }
+    }
   });
 
   it('pond life: the fish and worms are there to draw birds', () => {

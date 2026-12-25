@@ -5,7 +5,7 @@
  */
 import { M, type MaterialId } from './ids';
 import type { World } from './world';
-import { oakCrown, PINE_SEED, treeGirth } from './behaviours';
+import { DAMP_RANGE, oakCrown, PINE_SEED, treeGirth } from './behaviours';
 
 /**
  * The volcano island: one vent under its crater per this many columns of grid (at least three). One
@@ -336,28 +336,40 @@ export const EXAMPLES: readonly Example[] = [
     hint: 'Seeds grow the tree that suits where they land: a palm on the sandy shore, a willow by the pond, a pine from the cone, a broadleaf on damp earth, a flowering tree on loam. Give them a minute.',
     build(w) {
       const ground = Math.round(0.86 * w.height);
+      const water = Math.round(0.87 * w.height);
+      const rock = Math.round(0.96 * w.height);
       box(w, 0, 0.86, 1, 1, M.Earth);
-      box(w, 0.6, 0.86, 1, 1, M.Loam);
+      box(w, 0.7, 0.86, 1, 1, M.Loam);
       box(w, 0, 0.96, 1, 1, M.Stone);
       // The sea, walled off from a sandy shore.
       box(w, 0, 0.87, 0.14, 0.96, M.SaltWater);
       box(w, 0.14, 0.86, 0.15, 0.96, M.Stone);
       box(w, 0.15, 0.86, 0.26, 0.96, M.Sand);
-      // A pond with stone banks, and damp earth beyond it.
-      box(w, 0.36, 0.87, 0.44, 0.96, M.Water);
-      box(w, 0.355, 0.86, 0.36, 0.96, M.Stone);
-      box(w, 0.44, 0.86, 0.445, 0.96, M.Stone);
-      box(w, 0.5, 0.87, 0.53, 0.9, M.Water);
-      const seed = (fx: number, life: number): void => {
-        const x = Math.round(fx * w.width);
+      // A pond between stone banks a cell thick: columns x0 to x1.
+      const pond = (x0: number, x1: number): void => {
+        for (let x = x0 - 1; x <= x1 + 1; x++) {
+          const bank = x < x0 || x > x1;
+          for (let y = bank ? ground : water; y < rock; y++) cell(w, x, y, bank ? M.Stone : M.Water);
+        }
+      };
+      const seed = (x: number, life = 0): void => {
         cell(w, x, ground - 1, M.Seed);
         if (w.inBounds(x, ground - 1)) w.life[w.idx(x, ground - 1)] = life;
       };
-      seed(0.155, 0);
-      seed(0.452, 0);
-      seed(0.3, PINE_SEED);
-      seed(0.56, 0);
-      seed(0.82, 0);
+      const at = (fx: number): number => Math.round(fx * w.width);
+      // What a seed becomes depends on how many cells away the water is, whatever the grid's width: a
+      // willow right beside the pond, and a broadleaf where the ground is only just damp, as far from
+      // a pool as damp reaches (any nearer and it would be another willow).
+      const bank = at(0.44);
+      pond(at(0.36), bank);
+      const broadleaf = at(0.6);
+      const pool = broadleaf - DAMP_RANGE;
+      pond(pool - Math.max(1, at(0.03)), pool);
+      seed(at(0.155));
+      seed(at(0.3), PINE_SEED);
+      seed(bank + 3);
+      seed(broadleaf);
+      seed(at(0.85));
     },
   },
 ];

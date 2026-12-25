@@ -166,7 +166,6 @@ export class Palette {
         b.hidden = !(this.tab === 'all' || id === M.Empty || MATERIALS[id].category === this.tab);
       }
     }
-    this.tools.classList.toggle('finding', this.filter !== '');
     this.syncTabStop();
   }
 

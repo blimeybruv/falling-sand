@@ -69,7 +69,7 @@ export function updateSteam(w: World, x: number, y: number, i: number): boolean 
 }
 
 /** How far (in cells) water can be for ground to count as damp, for seeds and grass. */
-const DAMP_RANGE = 6;
+export const DAMP_RANGE = 6;
 
 /** With the sun out, a plant in shade grows at this fraction of its old pace (in sun, up to twice). */
 const SHADE_GROWTH = 0.35;
@@ -138,15 +138,15 @@ export function sproutGrass(w: World, x: number, y: number, i: number): boolean 
  * a crown of leaves.
  */
 /** Added to a growing tip's `life` (its height left) to mark a tree rooted in loam, which flowers. */
-const LOAM_TREE = 1000;
+export const LOAM_TREE = 1000;
 /** Added instead to mark the growing tip of a cactus. */
 const CACTUS_TIP = 2000;
 /** ...or of a bamboo stalk. */
 const BAMBOO_TIP = 3000;
 /** ...a pine (from a pine cone's seed), a palm (on a sandy shore), a willow (beside fresh water), or a rare giant. */
-const PINE_TIP = 4000;
-const PALM_TIP = 5000;
-const WILLOW_TIP = 6000;
+export const PINE_TIP = 4000;
+export const PALM_TIP = 5000;
+export const WILLOW_TIP = 6000;
 export const GIANT_TIP = 7000;
 /** A cactus this tall or more is a big one (a saguaro), two cells thick with long arms. */
 const BIG_CACTUS = 16;

@@ -101,9 +101,16 @@ export function welcome(message: string, ms: number): void {
   toastWelcome = toastText === message;
 }
 
+/** An example's caption: at the top of the scene, clear of what it describes. */
+function caption(message: string, ms: number): void {
+  toast(message, ms, true);
+  byId<HTMLElement>('toast').classList.add('caption');
+}
+
 function showToast(message: string, ms: number, asked: boolean): void {
   const el = byId<HTMLElement>('toast');
   toastWelcome = false;
+  el.classList.remove('caption');
   el.textContent = message;
   el.hidden = false;
   toastText = message;
@@ -628,7 +635,7 @@ export function setupControls(
       world.clear();
       example.build(world);
       state.example = true;
-      toast(example.hint, 8000, true);
+      caption(example.hint, 8000);
     });
     examplesHeading.after(b);
   }
