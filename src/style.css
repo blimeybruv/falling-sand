@@ -237,6 +237,35 @@ input:focus-visible {
   background: var(--panel-2);
 }
 
+/* A short window (a phone on its side): two columns, for half the height. */
+@media (max-height: 540px) {
+  .menu:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-width: 360px;
+  }
+}
+
+/* More below than fits: the last of it fades out (see syncMenuFade). */
+.menu.more-below::after {
+  content: '';
+  position: sticky;
+  bottom: -4px;
+  flex: none;
+  grid-column: 1 / -1;
+  height: 36px;
+  margin-top: -36px;
+  background: linear-gradient(transparent, var(--panel));
+  pointer-events: none;
+}
+
+/* No keyboard, most likely: leave the shortcuts out. */
+@media (hover: none) {
+  .key-hint {
+    display: none;
+  }
+}
+
 .toast {
   position: absolute;
   left: 50%;
@@ -263,6 +292,7 @@ input:focus-visible {
 }
 
 .menu-heading {
+  grid-column: 1 / -1;
   margin: 6px 8px 2px;
   padding-top: 6px;
   border-top: 1px solid var(--border);
@@ -822,7 +852,7 @@ button.quiet {
     width: 90px;
   }
   /* Secondary controls fold away: a downward chevron in the first row opens them, and an upward
-     one along the bottom of the open bar folds it back to the first row. */
+     one at the end of the open sheet folds it back to the first row. */
   .more {
     display: inline-flex;
     margin-left: auto;
@@ -835,10 +865,23 @@ button.quiet {
   }
   .toolbar.expanded .less {
     display: flex;
+    flex: 1;
     order: 11;
-    width: 100%;
-    height: 28px;
-    min-height: 0;
+  }
+  /* The Scene menu is as wide as the sheet, in two columns, so all of it fits without scrolling. */
+  .menu-wrap {
+    position: static;
+  }
+  .menu:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    margin-top: 4px;
+  }
+  .menu button {
+    padding-inline: 8px;
   }
   .secondary {
     display: none;
@@ -1042,6 +1085,13 @@ body.high-contrast input {
   }
 }
 
+/* Phones with the height for it: taller menu items, easier to tap. */
+@media (max-width: 640px) and (min-height: 640px) {
+  .menu button {
+    min-height: 40px;
+  }
+}
+
 /* The smallest phones (an iPhone SE is 320 px): the slider shows the brush size without its number,
    and the toolbar's gaps close up, to keep the top bar to one row. */
 @media (max-width: 360px) {
@@ -1053,5 +1103,16 @@ body.high-contrast input {
   }
   .toolbar .brush input {
     width: 50px;
+  }
+  .menu button {
+    font-size: 13px;
+  }
+  /* The drawing tools a touch narrower, so A-Z keeps its place beside them. */
+  .sort-toggle {
+    padding: 2px 6px;
+  }
+  .draw-tools button {
+    min-width: 0;
+    width: 28px;
   }
 }
