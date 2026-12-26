@@ -257,6 +257,20 @@ input:focus-visible {
   }
 }
 
+/* The help's words for a touch screen, in place of the keys. */
+.touch-hint {
+  display: none;
+}
+@media (hover: none) {
+  .touch-hint {
+    display: inline;
+  }
+}
+.touch-hint svg {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
 .toast {
   position: absolute;
   left: 50%;
@@ -588,6 +602,13 @@ input:focus-visible {
   background: var(--accent);
 }
 
+/* The rest of the locked slots, in one: it opens the journal. */
+.tool.more-locked {
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+}
+
 .tool.new {
   animation: discovered 1.6s ease-out;
 }
@@ -639,6 +660,20 @@ input:focus-visible {
 
 .journal-list .swatch {
   margin-top: 1px;
+}
+
+/* On a phone the description goes under the name, with the whole width to itself. */
+@media (max-width: 480px) {
+  .journal-list li {
+    grid-template-columns: 16px minmax(0, 1fr);
+    row-gap: 1px;
+  }
+  .journal-list li > :last-child {
+    grid-column: 2;
+  }
+  .journal-list {
+    gap: 9px;
+  }
 }
 
 .journal-list li.unknown {

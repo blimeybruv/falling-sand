@@ -55,6 +55,11 @@ export class Journal {
     }
   }
 
+  /** Scroll to the first material still to discover, past the goals and what's been found. */
+  showUndiscovered(): void {
+    this.list.querySelector('.unknown')?.scrollIntoView({ block: 'center' });
+  }
+
   /** "7 / 20" */
   summary(): string {
     return `${this.discovery.unlocked.size} / ${this.discovery.total}`;

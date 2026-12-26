@@ -80,7 +80,7 @@ src/main.ts  creates World + Renderer + UI and runs the requestAnimationFrame lo
 3. Add the id to `PALETTE` at the bottom of `materials.ts` so it can be drawn. For ideas, see
    `docs/elements.md`, and tick it off there once it's built.
 4. For "A touches B, something turns into something", add a `Reaction` to the entry's `reactions`
-   (optionally only while burning, only from one side, or only above a temperature). That's data, no code. For three-way
+   (optionally only while burning, only from one side, only above a temperature, or only where it lies deep). That's data, no code. For three-way
    mixes (earth + sand + clay → loam), see `mixThree` in `behaviours.ts`.
 5. If the generic rules aren't enough (growth, condensing and so on), write one small
    function in `src/sim/behaviours.ts` with the `UpdateFn` signature and set it as `update`. Return
@@ -88,7 +88,8 @@ src/main.ts  creates World + Renderer + UI and runs the requestAnimationFrame lo
    `defAt`, `set`, `setCell`, `transform`, `isSolid`, `ignite`, `igniteNeighbours`, `explode`,
    `launch`, `temp`, `rng`) and only `import type` from `world.ts`, which keeps imports free of cycles.
 6. Make it discoverable: add it to `RECIPES` in `src/sim/discovery.ts` with a hint and a recipe
-   (or to `STARTERS`), and a case in `discovery.test.ts` showing the recipe really makes it. The
+   (or to `STARTERS`), what that recipe is made from (beyond the starters) to `NEEDS` in the same file,
+   which decides when its slot shows as within reach, and a case in `discovery.test.ts` showing the recipe really makes it. The
    "every palette material can be discovered" test fails until you do.
 7. Add a Vitest test for its key behaviour, and a row to the README's materials table.
 

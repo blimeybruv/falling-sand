@@ -43,6 +43,8 @@ const IS_LIQUID = Uint8Array.from(MATERIALS, (d) => (d.kind === 'liquid' ? 1 : 0
 
 /** Gases fade out over their last FADE_FRAMES frames of life. */
 const FADE_FRAMES = 40;
+/** How strongly steam shows with 0 to 4 cells of steam beside it. */
+const STEAM_ALPHA: readonly number[] = [0.22, 0.45, 0.7, 0.9, 1];
 /** Clouds darken with depth: the top CLOUD_LIT cells stay bright, full grey CLOUD_DEEP cells further down. */
 const CLOUD_LIT = 3;
 const CLOUD_DEEP = 24;
@@ -399,6 +401,7 @@ export class Renderer {
     const vel = world.vel;
     const water: number = M.Water;
     const storm: number = M.StormCloud;
+    const steam: number = M.Steam;
     let rain = 0;
     const { shaft, shaftLut, stormRow, stormLevel, pouch } = this;
     shaft.fill(0);
@@ -469,9 +472,10 @@ export class Renderer {
         pixels[i] = lut[fireBase + ((seed >>> 4) & (SHADES - 1))];
       } else if (isGlow[m]) {
         pixels[i] = lut[m * SHADES + ((shade[i] + glowShift) & (SHADES - 1))];
-      } else if (fadeFrames[m] && (life[i] < fadeFrames[m] || flickers[m])) {
+      } else if (fadeFrames[m] && (life[i] < fadeFrames[m] || flickers[m] || m === steam)) {
         let a = Math.min(1, life[i] / fadeFrames[m]);
         if (flickers[m]) a *= 0.55 + ((seed >>> 8) & 255) / 567;
+        if (m === steam) a *= this.steamAlpha(mat, i, cx, cy, width, world.height);
         const j = m * SHADES + shade[i];
         pixels[i] = pack(
           (bgR + (lutR[j] - bgR) * a) | 0,
@@ -571,6 +575,20 @@ export class Renderer {
     }
     const target = world.sun > 0.2 ? Math.min(1, rain / RAINBOW_RAIN) * Math.min(1, world.sun * 1.5) : 0;
     this.rainbow += (target - this.rainbow) * (target > this.rainbow ? 0.03 : 0.01);
+  }
+
+  /**
+   * How strongly a steam cell shows, by how much steam is round it: faint on its own, and full white
+   * only in a dense plume. (Drawn alike, stray cells high up looked like stars.)
+   */
+  private steamAlpha(mat: ArrayLike<number>, i: number, x: number, y: number, width: number, height: number): number {
+    const steam: number = M.Steam;
+    let n = 0;
+    if (x > 0 && mat[i - 1] === steam) n++;
+    if (x < width - 1 && mat[i + 1] === steam) n++;
+    if (y > 0 && mat[i - width] === steam) n++;
+    if (y < height - 1 && mat[i + width] === steam) n++;
+    return STEAM_ALPHA[n];
   }
 
   /**

@@ -71,7 +71,7 @@ const controls = setupControls(state, world, discovery, sound, history, view, pa
 const sharedLink = location.hash.includes('scene=');
 // A first-time player gets a word on where to start (unless they came by a shared scene's link).
 if (firstVisit() && !sharedLink) {
-  welcome('Welcome! Draw with the mouse or a finger. Each "?" is a material still to discover: tap it for a hint (a lit "?" is one you can already make). The counter at the top (or J) opens the journal, with goals to try.', 12000);
+  welcome('Welcome! Draw with the mouse or a finger. Each "?" is a material you can already make: tap it for a hint. The counter at the top (or J) opens the journal, with goals to try.', 12000);
 }
 // Pick up where you left off: the scene as it was when the page was last hidden or closed (unless
 // the page was opened with a scene's link, which wins).

@@ -229,6 +229,14 @@ export function setupControls(
   };
   fixBtn.addEventListener('click', () => setFixed(!world.drawFixed));
   toolRow.append(gap, fillBtn, fixBtn);
+  // On a touch screen the help shows the tools' own icons, in place of their keys.
+  for (const el of document.querySelectorAll<HTMLElement>('#help [data-tools]')) {
+    for (const name of (el.dataset.tools ?? '').split(' ')) {
+      const from = name === 'fill' ? fillBtn : name === 'fix' ? fixBtn : toolButtons.get(name as DrawTool);
+      const icon = from?.querySelector('svg')?.cloneNode(true);
+      if (icon) el.append(icon);
+    }
+  }
   const setDrawTool = (tool: DrawTool): void => {
     state.drawTool = tool;
     for (const [id, b] of toolButtons) b.setAttribute('aria-pressed', String(id === tool));
@@ -300,6 +308,10 @@ export function setupControls(
     return `${what}. It uses ${n} you haven't discovered, so it's open in Sandbox mode (your discoveries are kept: the Mode menu switches back)`;
   };
   journalBtn.addEventListener('click', () => journal.setOpen(!journal.open));
+  palette.onRest = () => {
+    journal.setOpen(true);
+    journal.showUndiscovered();
+  };
   byId<HTMLButtonElement>('journal-close').addEventListener('click', () => journal.setOpen(false));
   byId<HTMLButtonElement>('journal-x').addEventListener('click', () => journal.setOpen(false));
   const journalEl = byId<HTMLElement>('journal');

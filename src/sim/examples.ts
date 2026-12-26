@@ -15,9 +15,15 @@ import { DAMP_RANGE, oakCrown, PINE_SEED, treeGirth } from './behaviours';
 const VOLCANO_VENT_SPACING = 60;
 /**
  * Where the volcano island's sea starts, as a fraction of the height from the top: deep enough that
- * the lava pouring in (and the steam it raises) leaves about half of it after 90 s on a laptop.
+ * the lava pouring in (and the steam it raises) leaves about half of it after a minute on a laptop.
  */
 const VOLCANO_SEA = 0.76;
+/**
+ * Each of its vents holds one cell of lava for this many cells of grid (they hold 700 left to
+ * themselves): every cell of lava that reaches the sea boils a cell or two of it away, and a phone's
+ * small sea was gone in 40 s.
+ */
+const VOLCANO_GRID_PER_LAVA = 250;
 
 export interface Example {
   id: string;
@@ -267,7 +273,13 @@ export const EXAMPLES: readonly Example[] = [
       const vents = Math.max(3, Math.round(w.width / VOLCANO_VENT_SPACING));
       const x0 = 0.48 * w.width;
       const span = 0.04 * w.width;
-      for (let k = 0; k < vents; k++) cell(w, Math.round(x0 + ((k + 0.5) * span) / vents), Math.round(0.41 * w.height), M.VolcanicVent);
+      const y = Math.round(0.41 * w.height);
+      for (let k = 0; k < vents; k++) {
+        const x = Math.round(x0 + ((k + 0.5) * span) / vents);
+        cell(w, x, y, M.VolcanicVent);
+        // (A vent's life is one more than what it has left.)
+        w.life[w.idx(x, y)] = 1 + Math.round(w.size / VOLCANO_GRID_PER_LAVA);
+      }
       for (let x = 0.05; x < 0.3; x += 0.04) cell(w, Math.round(x * w.width), Math.round(0.94 * w.height), M.Seaweed);
     },
   },
@@ -288,7 +300,7 @@ export const EXAMPLES: readonly Example[] = [
   {
     id: 'pond',
     name: 'Pond life',
-    hint: 'Fish feed on the algae, worms work the loam, and in time a seagull or a crow comes for them. Try the Sun menu, or some rain.',
+    hint: 'Fish feed on the algae, worms work the loam, and in time seagulls come for the fish. Try the Sun menu, or some rain.',
     build(w) {
       box(w, 0, 0.8, 1, 1, M.Loam);
       box(w, 0.25, 0.78, 0.75, 0.97, M.Water);
@@ -302,8 +314,10 @@ export const EXAMPLES: readonly Example[] = [
       for (let fx = 0.04; fx < 1; fx += 0.08) {
         if (fx > 0.24 && fx < 0.76) continue;
         cell(w, Math.round(fx * w.width), Math.round(0.86 * w.height), M.Earthworm);
-        cell(w, Math.round((fx + 0.03) * w.width), surface - 1, M.Seed);
       }
+      // Beside the water, where they'll grow (further off the ground is too dry).
+      cell(w, Math.round(0.25 * w.width) - 3, surface - 1, M.Seed);
+      cell(w, Math.round(0.75 * w.width) + 2, surface - 1, M.Seed);
     },
   },
   {

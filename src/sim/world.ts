@@ -1797,6 +1797,7 @@ export class World {
       if (re.side && re.side !== (k === 2 ? 'above' : k === 3 ? 'below' : 'beside')) continue;
       if (re.minTemp !== undefined && this.temp[i] < re.minTemp) continue;
       if (!this.rng.chance(re.chance)) continue;
+      if (re.depth !== undefined && !this.isDeep(x, y, re.depth)) continue;
       if (re.otherInto !== undefined) this.transform(n, re.otherInto);
       if (re.into !== undefined) {
         this.transform(i, re.into);
@@ -1805,6 +1806,13 @@ export class World {
       return false;
     }
     return false;
+  }
+
+  /** Whether the material at (x, y) carries on straight down for `depth` cells, itself included. */
+  private isDeep(x: number, y: number, depth: number): boolean {
+    const m = this.get(x, y);
+    for (let k = 1; k < depth; k++) if (this.get(x, y + k) !== m) return false;
+    return true;
   }
 
   /** One frame of a burning cell. Returns true if the cell burned out (or exploded). */

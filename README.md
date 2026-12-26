@@ -37,9 +37,10 @@ locally.
 ## Discovery mode
 
 New players start in Discovery mode with six materials: sand, earth, water, fire, stone and seeds.
-Every other material is a locked "?" button with a hint, listed after the ones you have. The ones within reach come first, with
-their "?" lit: everything they're made from is unlocked already, so you could make them now (the hint says so too, and a
-discovery says how many more it brought within reach). You unlock a material by making it happen in
+After the ones you have come the materials within reach, as lit "?" buttons with a hint each: everything
+they're made from is unlocked already, so you could make them now (a discovery says how many more it
+brought within reach). One last button counts the rest ("+170 to discover") and opens the journal, which
+has a hint for every one. You unlock a material by making it happen in
 the simulation: pour fire onto water and you discover steam; plant a seed near water and the tree
 that grows gives you wood. Drawing a material with the brush, or loading a scene, never unlocks
 anything. The journal (`J`) lists what you've found and how, and lava is the reward for discovering
@@ -409,7 +410,7 @@ estimates.
 - [x] **Brainstorm: electricity and magnetism** (a player's request): a round of ideas from what the circuits, batteries, solar cells, dynamos, magnets, electromagnets, lightning and conducting liquids could do together, written up in [`docs/elements.md`](docs/elements.md) like the other rounds, then built.
 - [x] **Bigger explosions** (a player's suggestion): a block of explosive going off together as one blast that grows with its size, a yield per material, falloff and toughness, shielding behind thick walls, a mushroom cloud, a flash and a deeper boom. See "Explosions, bigger and better" in [`docs/elements.md`](docs/elements.md).
 - [ ] **More pressure**: liquids already find their level through a U-bend; real pressure would add fountains from a high tank and dams bursting, and gas pressure a sealed pot bursting. See "Physics depth" in [`docs/elements.md`](docs/elements.md).
-- [ ] **More materials**: pick one from [`docs/elements.md`](docs/elements.md). Each is a table entry, usually a `Reaction`, and a line in `RECIPES`; the tests check every one can be discovered.
+- [ ] **More materials**: pick one from [`docs/elements.md`](docs/elements.md). Each is a table entry, usually a `Reaction`, and a line each in `RECIPES` and `NEEDS` (what it's made from); the tests check every one can be discovered.
 - [ ] **Run the simulation in a Web Worker**: move `World.step()` off the main thread and pass the arrays across, so bigger grids stay smooth.
 
 ## About the name

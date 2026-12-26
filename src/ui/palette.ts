@@ -34,6 +34,10 @@ export class Palette {
   private filter = '';
   /** The find box. */
   readonly find: HTMLInputElement;
+  /** "+170 to discover": stands for the tab's locked slots that aren't within reach yet. */
+  private readonly rest: HTMLButtonElement;
+  /** Called when that's pressed (the controls open the journal, which has a hint for each). */
+  onRest: (() => void) | null = null;
 
   constructor(
     el: HTMLElement,
@@ -99,7 +103,12 @@ export class Palette {
     });
     head.append(tabRow, this.find, this.sortBtn, drawTools);
     el.append(head, this.tools);
-    this.tools.addEventListener('keydown', (e) => this.rove(e, [...this.buttons.values()], true));
+    this.rest = document.createElement('button');
+    this.rest.type = 'button';
+    this.rest.className = 'tool more-locked';
+    this.rest.title = 'Not within reach yet: the journal has a hint for each';
+    this.rest.addEventListener('click', () => this.onRest?.());
+    this.tools.addEventListener('keydown', (e) => this.rove(e, [...this.buttons.values(), this.rest], true));
     tabRow.addEventListener('keydown', (e) => this.rove(e, [...this.tabs.values()], false));
     for (const [id, label] of [['all', 'All'], ...CATEGORIES] as const) {
       const t = document.createElement('button');
@@ -155,17 +164,25 @@ export class Palette {
 
   /**
    * Which buttons show: those on the current tab (and the eraser), or, while the find box is in use,
-   * the materials you have whose names contain what's typed, from every tab.
+   * the materials you have whose names contain what's typed, from every tab. Locked slots show only
+   * once they're within reach; one button counts the others, or a new player's few materials would
+   * be lost among a hundred and more "???".
    */
   private applyVisibility(): void {
+    let far = 0;
     for (const [id, b] of this.buttons) {
       if (this.filter) {
         const name = id === M.Empty ? 'eraser' : MATERIALS[id].name.toLowerCase();
         b.hidden = !(this.isAvailable(id) && name.includes(this.filter));
       } else {
-        b.hidden = !(this.tab === 'all' || id === M.Empty || MATERIALS[id].category === this.tab);
+        const here = this.tab === 'all' || id === M.Empty || MATERIALS[id].category === this.tab;
+        const isFar = here && !this.isAvailable(id) && !this.discovery.withinReach(id);
+        if (isFar) far++;
+        b.hidden = !here || isFar;
       }
     }
+    this.rest.hidden = far === 0;
+    this.rest.textContent = `+${far} to discover`;
     this.syncTabStop();
   }
 
@@ -178,7 +195,7 @@ export class Palette {
   private syncTabStop(): void {
     const selected = this.buttons.get(this.state.tool);
     const stop = selected && !selected.hidden ? selected : [...this.tools.children].find((b) => !(b as HTMLElement).hidden);
-    for (const b of this.buttons.values()) b.tabIndex = b === stop ? 0 : -1;
+    for (const b of [...this.buttons.values(), this.rest]) b.tabIndex = b === stop ? 0 : -1;
   }
 
   /**
@@ -302,6 +319,7 @@ export class Palette {
       const b = this.buttons.get(id);
       if (b) this.tools.append(b);
     }
+    this.tools.append(this.rest);
   }
 
   /** Briefly highlight a newly discovered material. */

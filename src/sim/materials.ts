@@ -160,6 +160,8 @@ export interface Reaction {
   side?: 'above' | 'below' | 'beside';
   /** Only when this cell is at least this hot. */
   minTemp?: number;
+  /** Only when this material lies at least this many cells deep here (this cell, and straight down from it). */
+  depth?: number;
 }
 
 /** Per-material hook. Return true if the cell was fully handled (moved, transformed or removed). */
@@ -663,8 +665,10 @@ const defs: Record<MaterialId, Def> = {
     heat: { temp: 1100, rate: 0.15 },
     glow: true,
     update: updateLava,
-    // Lava sealed under stone breaks through as a volcanic vent.
-    reactions: [{ with: M.Stone, side: 'above', chance: 0.001, otherInto: M.VolcanicVent }],
+    // A deep body of lava sealed under stone breaks through as a volcanic vent. (A trickle under its
+    // own crust doesn't: when it did, any bit of stone that lava set to in the sea could become a vent
+    // with hundreds more cells of lava, which set more stone, and over 200 opened in two minutes.)
+    reactions: [{ with: M.Stone, side: 'above', depth: 5, chance: 0.001, otherInto: M.VolcanicVent }],
     description: 'Slow, glowing liquid; sets things alight, boils water and cools to stone where they meet.',
   },
   [M.Ice]: {

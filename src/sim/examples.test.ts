@@ -80,9 +80,10 @@ describe('example scenes', () => {
       const vents: number[] = [];
       for (let i = 0; i < w.size; i++) if (w.mat[i] === M.VolcanicVent) vents.push(i);
       expect(vents.length).toBeGreaterThanOrEqual(width >= 300 ? 6 : 3);
+      const held = w.life[vents[0]];
       run(w, 1200);
-      // Their 700-cell reservoirs are being spent in bursts of 15 to 30, and some of it is ash.
-      const spent = vents.reduce((n, i) => n + (w.mat[i] === M.VolcanicVent ? 701 - w.life[i] : 700), 0);
+      // Their reservoirs are being spent in bursts of 15 to 30, and some of it is ash.
+      const spent = vents.reduce((n, i) => n + (w.mat[i] === M.VolcanicVent ? held - w.life[i] : held), 0);
       expect(spent).toBeGreaterThan(vents.length * 40);
       expect(w.created[M.Ash]).toBeGreaterThan(5);
       // Lava (or the basalt it crusts into) down the flanks and in the sea, well away from the throat.
@@ -96,6 +97,39 @@ describe('example scenes', () => {
       }
       expect(flows, `${width}×${height}`).toBeGreaterThan(15);
       expect(w.created[M.Steam]).toBeGreaterThan(100);
+    }
+  });
+
+  it('volcano island: much of the sea is still there after a minute, and few new vents open', { timeout: 60000 }, () => {
+    // Once every bit of stone the lava set to could become another vent (over 200 of them in two
+    // minutes), which boiled a phone's sea dry in 40 s.
+    // How much is left varies from one eruption to the next, so a phone's is the average of three.
+    for (const [width, height, seeds] of [[130, 153, 3], [414, 192, 1]]) {
+      let left = 0;
+      for (let seed = 1; seed <= seeds; seed++) {
+        const w = new World(width, height, seed);
+        (EXAMPLES.find((e) => e.id === 'volcano') as Example).build(w);
+        const sea = w.count(M.SaltWater);
+        run(w, 3600);
+        left += w.count(M.SaltWater) / sea / seeds;
+        expect(w.created[M.VolcanicVent]).toBeLessThan(8);
+      }
+      expect(left, `${width}×${height}`).toBeGreaterThan(0.4);
+    }
+  });
+
+  it('pond life: both trees grow', { timeout: 30000 }, () => {
+    for (const [width, height] of [[130, 153], [414, 192]]) {
+      const w = load('pond', width, height);
+      run(w, 2400);
+      let left = 0;
+      let right = 0;
+      for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Wood) {
+        if (i % width < width / 2) left++;
+        else right++;
+      }
+      expect(left, `${width}×${height}`).toBeGreaterThan(10);
+      expect(right, `${width}×${height}`).toBeGreaterThan(10);
     }
   });
 

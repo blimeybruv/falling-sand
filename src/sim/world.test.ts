@@ -17,6 +17,22 @@ function columnCount(world: World, x: number, m: MaterialId): number {
   return n;
 }
 
+describe('lava under stone', () => {
+  const sealed = (depth: number): World => {
+    const w = new World(40, 20, 77);
+    for (let x = 0; x < 40; x++) {
+      w.set(x, 19 - depth, M.Stone);
+      for (let y = 20 - depth; y < 20; y++) w.set(x, y, M.Lava);
+    }
+    for (let f = 0; f < 2400; f++) w.step();
+    return w;
+  };
+  it('breaks through as a vent where it lies deep, but not where a trickle runs under its own crust', () => {
+    expect(sealed(6).created[M.VolcanicVent]).toBeGreaterThan(0);
+    expect(sealed(3).created[M.VolcanicVent]).toBe(0);
+  });
+});
+
 describe('material table', () => {
   it('is indexed by id and no two palette entries share a shortcut', () => {
     MATERIALS.forEach((def, id) => expect(def.id).toBe(id));
