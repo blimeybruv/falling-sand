@@ -1011,6 +1011,25 @@ scene is running keeps its old grid, so an upright scene has bars at the sides u
 that's round 1's resizing with the window, still open.
 
 
+### Polish round 10 (27 Dec)
+
+Played: Discovery from a fresh start on a laptop and an iPhone 13, four examples for 22 s each, Seasons,
+heat view, high contrast, zoom, share links (1,500 to 4,400 characters, fine) and a laptop slowed to a
+quarter of its speed. Then the sim alone, to measure what looked wrong. No console errors. Most
+valuable first; round 7's *Resizing with the window* (S) belongs after the first two, and its *Small
+touch targets* (T) near the end.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | The wilderness burns down | "Untouched land" is scorched before you can look round it: lightning sets the wood alight, and in 10 of 10 runs (5 seeds each at 414×192 and 130×153) not a leaf was left at 60 s, in 8 of them not at 20 s. Its big cloud is deep enough to be a storm (on a laptop 8 to 10 strikes in 20 s, about 24 in a minute). Make it shallow enough to drift and shower without striking, or keep the storm out over the sea, away from the trees. The test that lightning crosses the sea and dies out uses this scene's own storm, so it will need one of its own; add a test that most of the wood is standing after a minute | `src/sim/examples.ts` (`wilderness`, the two clouds), `src/sim/examples.test.ts` | F |
+| | A slow machine chokes on catching up | With the processor slowed four times, the wilderness on a laptop screen runs at 7 frames a second at 1× speed, but 27 at ½× and 47 at ¼×. When a frame is late the loop runs up to four steps to catch up, which makes the next one later still. Stop stepping once a frame has spent about 12 ms, and let the game run a little slow instead: drawing would stay responsive. (An iPhone's smaller grid holds 60 even slowed four times) | `src/main.ts` (`frame`, `MAX_STEPS_PER_FRAME`) | T |
+| | The palette moves by itself | Each discovery scrolls its button into view and slots it in among the others, so the palette shifts while you play. On an iPhone 13 a fire by some water made 13 discoveries in about 15 s; the row scrolled 228 px and Fire, still selected, went out of sight. Flash the button only if it's showing already, and never scroll away from the selected material (the message already names what's new) | `src/ui/palette.ts` (`flash`, `arrange`) | T |
+| | The storm drowns its dunes | Thunderstorm's caption promises fulgurite where lightning lands on sand, but the rain covers the dunes: 16–27% of the columns are dry at 10 s and 3–4% at 30 s, and almost no fulgurite forms after the first 10 s, though it goes on striking (23 to 33 times in a minute). Give the water somewhere to go (a drain at each side, or a deeper valley between higher dunes), or a smaller cloud, and test that some fulgurite forms after 30 s | `src/sim/examples.ts` (`storm`) | T |
+| | Heat view goes blank in Seasons | Heat view keeps the scene visible in grey within a few degrees of 20°, but with Seasons on the air follows the season: at 13° in spring everything is one flat blue, and the pond, ground and trees can't be told apart. Centre the grey band on `world.ambient` (or use both), and keep the hover label's colours the same | `src/render/renderer.ts` (`renderHeat`) | T |
+| | A heap of seeds does nothing | A new player told to plant seeds near water drops a brushful. A seed sprouts only with soil right under it and air above, so the seeds on top of a heap never do, and those at its foot often lie under water. By a pond a brush of 8 usually grows a tree in 1 or 2 s, but one run in four never did in a minute, and brushes of 1 and 4 dropped just off the bank, into the water, never did in four runs each. Let a seed at the surface of a heap count the ground beneath it, or let seeds float ashore | `src/sim/behaviours.ts` (`updateSeed`), with a test that a heap still grows one tree, not ten | F |
+| | Oaks that drop pine cones | The Forest example is all broadleaves, and its caption says "the burning crowns drop pine cones", which they do. Plant pines (or half and half) in the Forest, now that they have a shape of their own; whether ordinary leaves should leave cones at all can wait, as the Discovery recipe may lean on it | `src/sim/examples.ts` (`forest`), perhaps `Leaf`'s residue in `materials.ts` | F |
+| | The README still boils the sea dry | It says goals rest while an example is on the grid because "the volcano boils its sea dry", which it no longer does; a comment in `controls.ts` says so too. It does still make over a thousand cells of salt, which would meet *Salt of the earth* for you, so say that instead | `README.md`, `src/ui/controls.ts` | T |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
