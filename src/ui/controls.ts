@@ -351,7 +351,7 @@ export function setupControls(
   let wasResting = state.example;
   const checkGoals = (): void => {
     journal.resting = state.example;
-    // An example scene would meet goals for you (the volcano boils its sea dry), so they rest. When
+    // An example scene would meet goals for you (the volcano makes a thousand cells of salt), so they rest. When
     // they start again, what the example made doesn't count either: counts of things made start afresh.
     if (wasResting && !state.example) {
       world.created.fill(0);

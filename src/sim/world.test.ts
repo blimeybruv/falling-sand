@@ -838,6 +838,33 @@ describe('garden', () => {
     expect(grow(M.Earth)).toBe(0);
   });
 
+  it('a heap of seeds by a pond grows a tree or two, not one from every seed', { timeout: 30000 }, () => {
+    for (const r of [4, 8]) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const w = new World(200, 120, seed);
+        for (let y = 100; y < 120; y++) for (let x = 0; x < 200; x++) w.set(x, y, x > 120 && y < 108 ? M.Water : M.Earth);
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) w.set(112 + dx, 85 + dy, M.Seed);
+        for (let f = 0; f < 1800; f++) w.step();
+        // Trunks, counted along the ground (a big one is three cells across).
+        let trunks = 0;
+        for (let x = 0, last = -9; x < 200; x++) if (w.get(x, 99) === M.Wood) {
+          if (x - last > 3) trunks++;
+          last = x;
+        }
+        expect(trunks, `a brush of ${r}, seed ${seed}`).toBeGreaterThanOrEqual(1);
+        expect(trunks, `a brush of ${r}, seed ${seed}`).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
+  it('a heap of seeds on dry earth waits, like a single one', () => {
+    const w = new World(60, 60, 3);
+    for (let x = 0; x < 60; x++) w.set(x, 59, M.Earth);
+    for (let y = 50; y < 55; y++) for (let x = 27; x < 33; x++) w.set(x, y, M.Seed);
+    for (let f = 0; f < 2000; f++) w.step();
+    expect(w.count(M.Wood)).toBe(0);
+  });
+
   it('compost rots down into loam', () => {
     const w = new World(20, 20, 22);
     for (let y = 16; y < 20; y++) for (let x = 0; x < 20; x++) w.set(x, y, M.Compost);

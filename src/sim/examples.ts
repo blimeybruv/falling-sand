@@ -74,6 +74,26 @@ export function tree(w: World, x: number, ground: number, height: number, girth 
   oakCrown(w, x, top, height, girth, false);
 }
 
+/** A pine `height` cells tall from the ground at (x, ground), in the shape pines grow to (see growPine). */
+export function pine(w: World, x: number, ground: number, height: number): void {
+  const needle = (nx: number, ny: number): void => {
+    if (w.get(nx, ny) === M.Empty) cell(w, nx, ny, M.Needles);
+  };
+  for (let left = height; left > 0; left--) {
+    const y = ground - 1 - (height - left);
+    cell(w, x, y, M.Wood);
+    if (left >= height * 0.75 || left % 2 !== 0) continue;
+    const half = 1 + Math.round(left * 0.35);
+    for (let dx = 1; dx <= half; dx++) {
+      for (let d = -1; d <= 1; d += 2) {
+        needle(x + d * dx, dx > half * 0.6 ? y + 1 : y);
+        if (dx <= half * 0.7) needle(x + d * dx, y - 1);
+      }
+    }
+  }
+  for (let k = 1; k <= 3; k++) needle(x, ground - height - k);
+}
+
 /** Fill an ellipse centred at (cx, cy) with radii (rx, ry), in grid cells, where `only` (if given) is. */
 function blob(w: World, cx: number, cy: number, rx: number, ry: number, m: MaterialId, only?: MaterialId): void {
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
@@ -92,7 +112,7 @@ function blob(w: World, cx: number, cy: number, rx: number, ry: number, m: Mater
  * from the world's random numbers; share it with a link to keep one). From left to right: a sea with
  * a sandy shore and seaweed, rolling loam hills with grass and trees around a peat bog, and a
  * smouldering volcano. Beneath: layered rock with ore veins, a coal seam, a buried oil pocket and a
- * cave with stalactites, on basalt bedrock. Storm clouds gather over it all.
+ * cave with stalactites, on basalt bedrock. A storm breaks out at sea.
  */
 function wilderness(w: World): void {
   const { width: W, height: H, rng } = w;
@@ -222,7 +242,8 @@ function wilderness(w: World): void {
     tree(w, x, surface(x), Math.round(H * (0.1 + rng.next() * 0.08)));
   }
   // Under the volcano: a magma chamber, a narrow winding throat up to the crater, a lava pool in the
-  // crater, and the vent just under the pool (a vent releases only into open air close above it).
+  // crater, and a fumarole steaming on each side of the rim. (No volcanic vent: this one smoulders.
+  // When it had one, its lava ran down onto the grass and the fire took every tree within a minute.)
   {
     const cx = Math.round(volcanoAt * W);
     const floor = surface(cx);
@@ -237,13 +258,16 @@ function wilderness(w: World): void {
     }
     const rim = surface(Math.round((volcanoAt + reach * craterWidth) * W));
     for (let x = Math.round((volcanoAt - reach * craterWidth) * W); x <= (volcanoAt + reach * craterWidth) * W; x++) {
-      for (let y = rim + 1; y < surface(x); y++) cell(w, x, y, M.Lava);
+      for (let y = rim + 2; y < surface(x); y++) cell(w, x, y, M.Lava);
     }
-    cell(w, cx, floor + 1, M.VolcanicVent);
+    for (const side of [-1, 1]) {
+      const x = Math.round((volcanoAt + side * reach * (craterWidth + 0.06)) * W);
+      cell(w, x, surface(x), M.Fumarole);
+    }
   }
-  // Storm clouds gathering.
-  box(w, 0.04, 0.06, 0.5, 0.06 + Math.max(0.12, 26 / H), M.Cloud);
-  box(w, 0.55, 0.1, 0.7, 0.18, M.Cloud);
+  // A storm out at sea, clear of the trees, and a fair-weather cloud over the hills (too shallow to strike).
+  box(w, 0.02, 0.06, 0.26, 0.06 + Math.max(0.12, 26 / H), M.Cloud);
+  box(w, 0.45, 0.1, 0.62, 0.1 + 8 / H, M.Cloud);
 }
 
 export const EXAMPLES: readonly Example[] = [
@@ -323,25 +347,28 @@ export const EXAMPLES: readonly Example[] = [
   {
     id: 'storm',
     name: 'Thunderstorm',
-    hint: 'A storm cloud pours over the dunes. Lightning bends to the copper rod on the tower, and fuses sand into fulgurite where it lands.',
+    hint: 'A storm cloud pours over the dunes. Lightning fuses sand into fulgurite where it lands, and bends to the copper rod on the tower when it comes near.',
     build(w) {
-      mound(w, 0.25, 0.3, 0.8, 1, M.Sand);
-      mound(w, 0.8, 0.25, 0.84, 1, M.Sand);
-      box(w, 0.6, 0.62, 0.64, 1, M.Stone);
-      box(w, 0.615, 0.5, 0.625, 0.62, M.Copper);
-      box(w, 0.08, 0.16, 0.92, 0.38, M.Cloud);
+      // A dune high enough, and a cloud small enough, that the rain runs off and gathers beyond it,
+      // leaving the crest dry for the lightning.
+      mound(w, 0.25, 0.3, 0.62, 1, M.Sand);
+      mound(w, 0.8, 0.25, 0.76, 1, M.Sand);
+      box(w, 0.43, 0.62, 0.47, 1, M.Stone);
+      box(w, 0.445, 0.5, 0.455, 0.62, M.Copper);
+      box(w, 0.1, 0.16, 0.5, 0.16 + Math.max(0.14, 26 / w.height), M.Cloud);
     },
   },
   {
     id: 'forest',
     name: 'Forest',
-    hint: 'Set it alight (Fire, or Lightning) and watch: the burning crowns drop pine cones, which open once the fire has passed and grow a new forest from the ash.',
+    hint: 'Set it alight (Fire, or Lightning) and watch: the burning pines drop their cones, which open once the fire has passed and grow a new forest from the ash.',
     build(w) {
       box(w, 0, 0.88, 1, 1, M.Earth);
       box(w, 0, 0.86, 1, 0.88, M.Grass);
       const ground = Math.round(0.86 * w.height);
-      const step = Math.max(14, Math.round(w.width / 8));
-      for (let x = Math.round(step / 2); x < w.width - 4; x += step) tree(w, x, ground, Math.round(w.height * (0.3 + ((x * 7) % 5) * 0.04)));
+      // Close enough that the crowns touch, so a fire runs from one to the next.
+      const step = Math.max(12, Math.round(w.height * 0.15));
+      for (let x = Math.round(step / 2); x < w.width - 4; x += step) pine(w, x, ground, Math.round(w.height * (0.3 + ((x * 7) % 5) * 0.04)));
     },
   },
   {

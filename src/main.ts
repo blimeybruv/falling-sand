@@ -21,6 +21,12 @@ const MIN_CELL_PX = 3;
 const TICK_HZ = 60;
 /** Never run more than this many sim steps in one animation frame (avoids a spiral on slow devices). */
 const MAX_STEPS_PER_FRAME = 4;
+/**
+ * Nor start another once a frame has spent this long (ms) on them. A slow machine that tried to catch
+ * up made the next frame later still, and fell to 7 fps; this way the game runs a little slow instead,
+ * and drawing stays responsive.
+ */
+const STEP_BUDGET_MS = 12;
 
 const stage = document.getElementById('stage') as HTMLElement;
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -121,12 +127,16 @@ function frame(now: number): void {
   if (!state.paused) {
     acc += (dt / 1000) * TICK_HZ * state.speed;
     let steps = 0;
-    while (acc >= 1 && steps < MAX_STEPS_PER_FRAME) {
+    const start = performance.now();
+    let late = false;
+    while (acc >= 1 && !late) {
       world.step();
       acc -= 1;
       steps++;
+      late = steps === MAX_STEPS_PER_FRAME || performance.now() - start > STEP_BUDGET_MS;
     }
-    if (steps === MAX_STEPS_PER_FRAME) acc = 0;
+    // Let go of the steps there was no time for, rather than owe them to the next frame.
+    if (late) acc %= 1;
   } else {
     acc = 0;
     for (; state.pendingSteps > 0; state.pendingSteps--) world.step();

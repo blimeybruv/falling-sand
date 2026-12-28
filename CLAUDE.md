@@ -151,7 +151,8 @@ does not melt sand into glass").
   recursion.
 - Vents are bounded too: each holds a finite reservoir (counted down in `life`) and releases only into
   open air, and all of them together at most `MAX_VENT_CELLS_PER_FRAME` cells a frame.
-- The main loop runs at most `MAX_STEPS_PER_FRAME` sim steps per animation frame.
+- The main loop runs at most `MAX_STEPS_PER_FRAME` sim steps per animation frame, and starts no more once
+  they've taken `STEP_BUDGET_MS`: a slow machine runs the game slower instead of dropping frames to catch up.
 - `step()` skips cells of inert materials (static with no behaviour, reactions, phase changes,
   lifetime or flammability, e.g. stone) unless they're burning: see `INERT` in `world.ts`. Giving a
   material any of those makes it active again automatically.

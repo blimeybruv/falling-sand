@@ -48,17 +48,44 @@ describe('example scenes', () => {
     expect(w.noise.strikes).toBeGreaterThan(0);
   });
 
-  it('forest: set alight, it drops pine cones', { timeout: 30000 }, () => {
+  it('thunderstorm: the dunes keep their crests out of the rain, and strikes still make fulgurite after 30 s', { timeout: 60000 }, () => {
+    // Once the rain had covered all but a few columns of the sand by then.
+    for (const [width, height] of [[130, 153], [414, 192]]) {
+      let late = 0;
+      for (let seed = 1; seed <= 3; seed++) {
+        const w = new World(width, height, seed);
+        (EXAMPLES.find((e) => e.id === 'storm') as Example).build(w);
+        run(w, 1800);
+        const before = w.created[M.Fulgurite];
+        let dry = 0;
+        for (let x = 0; x < width; x++) {
+          let y = 0;
+          // Down past the sky, the cloud, the bolts and the falling rain.
+          while (y < height - 1 && (w.mat[y * width + x] !== M.Water || w.mat[(y + 1) * width + x] === M.Empty) && MATERIALS[w.mat[y * width + x]].kind !== 'powder' && MATERIALS[w.mat[y * width + x]].kind !== 'static') y++;
+          if (w.mat[y * width + x] !== M.Water) dry++;
+        }
+        expect(dry / width, `${width}×${height}, seed ${seed}`).toBeGreaterThan(0.2);
+        run(w, 1800);
+        late += w.created[M.Fulgurite] - before;
+      }
+      expect(late, `${width}×${height}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('forest: set alight at one end, it all burns and drops pine cones', { timeout: 30000 }, () => {
     const w = load('forest');
-    for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Leaf && w.rng.chance(0.05)) w.ignite(i);
+    for (let i = 0; i < w.size; i++) if (w.mat[i] === M.Needles && i % w.width < 20) w.ignite(i);
+    const before = w.count(M.Needles);
     run(w, 900);
     expect(w.created[M.PineCone]).toBeGreaterThan(0);
+    // Lit at one end, the fire has run through the whole wood.
+    expect(w.count(M.Needles)).toBeLessThan(before * 0.2);
   });
 
   it('primordial wilderness: every part is there at every size, and it differs each time', () => {
     for (const [width, height] of [[130, 190], [373, 214], [420, 110]]) {
       const w = load('wilderness', width, height);
-      for (const m of [M.SaltWater, M.Sand, M.Seaweed, M.Grass, M.Loam, M.Peat, M.Wood, M.Lava, M.VolcanicVent, M.Coal, M.Oil, M.Stalactite, M.Cloud, M.Basalt]) {
+      for (const m of [M.SaltWater, M.Sand, M.Seaweed, M.Grass, M.Loam, M.Peat, M.Wood, M.Lava, M.Fumarole, M.Coal, M.Oil, M.Stalactite, M.Cloud, M.Basalt]) {
         expect(w.count(m), `${MATERIALS[m].name} at ${width}×${height}`).toBeGreaterThan(0);
       }
       expect(w.count(M.IronOre) + w.count(M.CopperOre)).toBeGreaterThan(0);
@@ -130,6 +157,21 @@ describe('example scenes', () => {
       }
       expect(left, `${width}×${height}`).toBeGreaterThan(10);
       expect(right, `${width}×${height}`).toBeGreaterThan(10);
+    }
+  });
+
+  it('primordial wilderness: its trees are still standing after a minute', { timeout: 60000 }, () => {
+    // Once the volcano's lava ran down onto the grass, and in ten runs out of ten not a leaf was left.
+    for (const [width, height] of [[130, 153], [414, 192]]) {
+      let left = 0;
+      for (let seed = 1; seed <= 3; seed++) {
+        const w = new World(width, height, seed);
+        (EXAMPLES.find((e) => e.id === 'wilderness') as Example).build(w);
+        const leaves = w.count(M.Leaf);
+        run(w, 3600);
+        left += w.count(M.Leaf) / leaves / 3;
+      }
+      expect(left, `${width}×${height}`).toBeGreaterThan(0.6);
     }
   });
 

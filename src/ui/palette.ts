@@ -129,6 +129,8 @@ export class Palette {
     this.showTab('all');
     requestAnimationFrame(() => this.syncTabFade());
     this.refresh();
+    // The material kept from last time may be out of sight.
+    this.select(state.tool);
   }
 
   /** Show one category (or all). The eraser is always visible. Choosing a tab clears the find box. */
@@ -265,11 +267,16 @@ export class Palette {
     this.state.tool = id;
     // Picked by keyboard from another tab: show its tab (unless it's showing among matches found).
     if (this.buttons.get(id)?.hidden && !this.filter) this.showTab(MATERIALS[id].category);
-    for (const [tid, b] of this.buttons) b.setAttribute('aria-pressed', String(tid === id));
-    this.syncTabStop();
+    this.mark(id);
     this.buttons.get(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.onPicked?.();
     return true;
+  }
+
+  /** Show a material's button as the one selected. */
+  private mark(id: MaterialId): void {
+    for (const [tid, b] of this.buttons) b.setAttribute('aria-pressed', String(tid === id));
+    this.syncTabStop();
   }
 
   /** A locked slot's hint, saying so when what it's made from is all unlocked already. */
@@ -296,10 +303,35 @@ export class Palette {
         ? `${id === M.Empty ? 'Clears cells.' : (def?.description ?? '')}${key ? ` (${key.toUpperCase()})` : ''}`
         : this.lockedText(id);
     }
-    this.arrange();
-    this.applyVisibility();
+    this.keepPlace(() => {
+      this.arrange();
+      this.applyVisibility();
+    });
     if (!this.isAvailable(this.state.tool)) this.select(M.Sand);
-    else this.select(this.state.tool);
+    else this.mark(this.state.tool);
+  }
+
+  /**
+   * Rearrange the buttons without the palette seeming to move: the selected material stays where it
+   * is on screen (or, if it's out of sight, the first button showing does), so a discovery never
+   * slides what you're using away.
+   */
+  private keepPlace(rearrange: () => void): void {
+    const { tools } = this;
+    const view = tools.getBoundingClientRect();
+    const showing = (b: HTMLElement | undefined): b is HTMLElement => {
+      if (!b || b.hidden) return false;
+      const r = b.getBoundingClientRect();
+      return r.width > 0 && r.left >= view.left - 1 && r.right <= view.right + 1 && r.top >= view.top - 1 && r.bottom <= view.bottom + 1;
+    };
+    const selected = this.buttons.get(this.state.tool);
+    const anchor = showing(selected) ? selected : this.shown().find(showing);
+    const before = anchor?.getBoundingClientRect();
+    rearrange();
+    if (!anchor || !before || anchor.hidden) return;
+    const after = anchor.getBoundingClientRect();
+    tools.scrollLeft += after.left - before.left;
+    tools.scrollTop += after.top - before.top;
   }
 
   /**
@@ -322,14 +354,13 @@ export class Palette {
     this.tools.append(this.rest);
   }
 
-  /** Briefly highlight a newly discovered material. */
+  /** Briefly highlight a newly discovered material, where it is (the message names it, in or out of sight). */
   flash(id: MaterialId): void {
     const b = this.buttons.get(id);
     if (!b) return;
     b.classList.remove('new');
     void b.offsetWidth; // restart the animation
     b.classList.add('new');
-    b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   private add(id: MaterialId): void {

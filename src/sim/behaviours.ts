@@ -180,15 +180,40 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
   if (!thrives(w, x, y, w.get(x, y + 1) === M.Ash || touches(w, x, y, M.Smoke) ? 0.06 : 0.02)) return false;
   const up = w.get(x, y - 1);
   if (up !== M.Empty && up !== M.Smoke) return false;
-  const below = w.get(x, y + 1);
+  let below = w.get(x, y + 1);
+  // The row of the lowest seed under this one: its own, unless it's on top of a heap.
+  let base = y;
+  if (below === M.Seed && height === 0) {
+    // On top of a heap, it's the ground under the heap that counts, and one tree comes up through it.
+    while (base - y < SEED_HEAP && below === M.Seed && w.life[w.idx(x, base + 1)] === 0) below = w.get(x, ++base + 1);
+    if (!isTreeGround(below) || nearWood(w, x, base, HEAP_SPACING) || nearWood(w, x, y, HEAP_SPACING)) return false;
+    const handled = takeRoot(w, x, y, i, below, base);
+    if (w.life[i] > 0) {
+      for (let k = y + 1; k <= base; k++) w.set(x, k, M.Wood);
+      growRoots(w, x, base + 1, 6);
+    }
+    return handled;
+  }
   // A seed from a pine cone grows a pine: pines take to poor, dry ground too, but not crowded in
   // right beside another trunk.
   if (height === PINE_SEED) {
     if (isTreeGround(below) && !nearWood(w, x, y, 3)) sprout(w, i, PINE_TIP, w.rng.int(22, 38));
     return true;
   }
+  return takeRoot(w, x, y, i, below, base);
+}
+
+/** How deep a heap of seeds can be and still have a tree come up through it, and how far apart (in cells) they do. */
+const SEED_HEAP = 20;
+const HEAP_SPACING = 8;
+
+/**
+ * The seed at (x, y) grows whatever suits the ground (`below`) under it: a palm, bamboo, a flowering
+ * tree, a willow, a broadleaf or a cactus, by the water near row `base`, or nothing where it's dry.
+ */
+function takeRoot(w: World, x: number, y: number, i: number, below: number, base: number): boolean {
   // On a sandy shore by the sea, a palm (not crowded in right beside another trunk).
-  if (below === M.Sand && w.near(x, y, 10, M.SaltWater)) {
+  if (below === M.Sand && w.near(x, base, 10, M.SaltWater)) {
     if (nearWood(w, x, y, 2)) return true;
     // Most palms are slender and modest; now and then a tall one, two cells thick.
     sprout(w, i, PALM_TIP, w.rng.chance(0.35) ? w.rng.int(26, 34) : w.rng.int(16, 24));
@@ -196,24 +221,24 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
   }
   if (below === M.Loam) {
     // Right beside water, loam grows bamboo; otherwise a flowering tree (rarely, a giant).
-    if (w.near(x, y, 2, M.Water)) w.life[i] = BAMBOO_TIP + w.rng.int(20, 40);
+    if (w.near(x, base, 2, M.Water)) w.life[i] = BAMBOO_TIP + w.rng.int(20, 40);
     else if (w.rng.chance(GIANT_CHANCE)) sprout(w, i, GIANT_TIP, w.rng.int(70, 100));
     else sprout(w, i, LOAM_TREE, w.rng.int(28, 46));
     return true;
   }
   // Right beside fresh water, a willow leaning over it.
-  if ((below === M.Sand || below === M.Earth || below === M.Grass) && w.near(x, y, 5, M.Water)) {
+  if ((below === M.Sand || below === M.Earth || below === M.Grass) && w.near(x, base, 5, M.Water)) {
     sprout(w, i, WILLOW_TIP, w.rng.int(18, 28));
     return true;
   }
   // On fertiliser or ash (rich in potash, the ash-bed after a fire), or damp ground, it grows into a tree.
-  if (below === M.Fertiliser || below === M.Ash || ((below === M.Sand || below === M.Earth || below === M.Grass) && w.near(x, y, DAMP_RANGE, M.Water))) {
+  if (below === M.Fertiliser || below === M.Ash || ((below === M.Sand || below === M.Earth || below === M.Grass) && w.near(x, base, DAMP_RANGE, M.Water))) {
     if (below === M.Fertiliser && w.rng.chance(GIANT_CHANCE)) sprout(w, i, GIANT_TIP, w.rng.int(70, 100));
     else sprout(w, i, 0, w.rng.int(18, 34));
     return true;
   }
   // In the desert (sand with no water anywhere near), now and then a seed grows into a cactus.
-  if (below === M.Sand && w.rng.chance(0.05) && !w.near(x, y, DRY_RANGE, M.Water)) {
+  if (below === M.Sand && w.rng.chance(0.05) && !w.near(x, base, DRY_RANGE, M.Water)) {
     // Now and then a big one.
     const height = w.rng.chance(0.3) ? w.rng.int(BIG_CACTUS, 26) : w.rng.int(6, 14);
     w.life[i] = CACTUS_TIP + height;
@@ -1793,11 +1818,13 @@ function strike(w: World, x: number, y: number): void {
       else if (def.id === M.Grass && w.ambient >= DRY_GRASS) w.ignite(n);
       else if (isFertileSoil(def.id)) feedSoil(w, bx, by);
       else {
-        // Rain puddled on the ground: the nitrates still wash into the soil a little way below.
+        // Rain puddled on the ground: the nitrates still wash into the soil a little way below, and
+        // sand under a mere film of it still fuses.
         if (def.id === M.Water) {
           for (let dy = 1; dy <= 6; dy++) {
             const t = w.get(bx, by + dy);
             if (isFertileSoil(t)) feedSoil(w, bx, by + dy);
+            else if (t === M.Sand && dy <= FUSE_THROUGH) fuseSand(w, bx, by + dy);
             if (t !== M.Water) break;
           }
         }
@@ -1807,6 +1834,9 @@ function strike(w: World, x: number, y: number): void {
     return;
   }
 }
+
+/** How deep (in cells) rainwater can lie on sand and a strike still fuse the sand under it. */
+const FUSE_THROUGH = 3;
 
 /**
  * A bolt striking soil fixes nitrogen from the air, as real lightning does: it leaves a little

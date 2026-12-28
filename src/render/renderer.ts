@@ -628,9 +628,11 @@ export class Renderer {
   private renderHeat(world: World): void {
     const { mat, shade, temp, size } = world;
     const { pixels, dimLut, heatLut } = this;
+    // Whatever is near the air's own temperature (which follows the seasons) shows as itself.
+    const air = world.ambient;
     for (let i = 0; i < size; i++) {
       const t = temp[i];
-      const d = t - AMBIENT_TEMP;
+      const d = t - air;
       if (d > -ROOM_BAND && d < ROOM_BAND) {
         pixels[i] = dimLut[mat[i] * SHADES + shade[i]];
       } else {
