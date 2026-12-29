@@ -1048,6 +1048,27 @@ touch targets* (T) near the end.
 - **Forest**: all pines, close enough that fire runs from one end to the other. Ordinary leaves still
   leave cones, as before.
 
+### Polish round 11 (29 Dec)
+
+Played: the drawing tools, saving, bad files and links, every Sun setting, the palette's tabs and the
+first visit, on a laptop and an iPhone 13. No console errors. Then the sim alone: each of the 194
+materials dropped as a blob into a plain scene for a minute (none swamped it, and none cost more than
+1.3 ms a step), and three examples left running through whole years of Seasons (18 minutes each), which
+is where most of this comes from: scenes look right for a minute or two and drift badly over ten or
+more. Sizes are a phone's grid (130×153) unless it says otherwise. Most valuable first; round 7's
+*Resizing with the window* (S) and *Small touch targets* (T) are still open after these.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | Autumn buries the scene | **Bug, in effect.** Every fallen leaf rots into one compost and every compost into one loam, so the trees make soil out of nothing. In Five kinds of tree under Seasons, loam goes from 558 cells to 3,088 in a year, 6,536 in two and 9,777 in 2¾ (about 50 minutes); the ground climbs from row 136 to row 39 of 153, and the pond is all but gone (11 cells of water left of 224). Real litter mostly breathes away: let about one leaf in ten leave compost and the rest vanish, with a test that the ground hardly rises in a year | `src/sim/materials.ts` (`FallenLeaf`'s `decay`; perhaps `Compost`'s) | T |
+| | Fumaroles that breed | The wilderness fills with water: with the Sun off, water, ice, cloud and steam together go from about 1,000 cells to 6,100–6,700 in 5 minutes (three seeds), a third of the grid, and on a laptop from 3,400 to 8,200. It did much the same on a phone before round 10 (4,500–5,900), but on a laptop it held steady near 6,000, so swapping the vent for two fumaroles made it worse there. Each holds 1,200 cells of steam, and their own steam, still hot, turns the volcano's basalt into new fumaroles with a full 1,200 each (up to 16 standing at once). A fumarole's own steam shouldn't found another (ask for lava close by, or none within some cells), and the example's two could hold less. Test the water in it after 5 minutes | `src/sim/materials.ts` (`Steam`'s reaction with basalt, `Fumarole`), `src/sim/examples.ts` (`wilderness`) | F |
+| | Ponds that dry up into nothing | Weather is meant to conserve water, but cirrus fades away for good after 40 to 80 s and never rains, and on a small pond nearly all the vapour becomes cirrus. Pond life with Day/night on goes from 1,871 cells of water to 414 in 18 minutes, having made 1,448 cells of cirrus and 6 of cloud; under Seasons it halves (941 left). With the Sun off it keeps 1,848. Let cirrus sink back as vapour or drizzle when its time is up, or gather into cloud, and test that a pond keeps most of its water for a few days | `src/sim/materials.ts` (`Cirrus`'s `lifetime`), `src/sim/behaviours.ts` (`updateCirrus`, and what vapour condenses into) | F |
+| | Winter that never thaws | Thin ice melts in spring, but water frozen by touching ice becomes full ice, which holds itself at −20° for ever. In the wilderness under Seasons 4,089 cells of ice (thin ice included) stand in the first winter, and 3,943 are still there in midsummer at 28°. The sea goes too: chilled by the ice, 912 cells of salt water become 78, and 904 of salt crystal, which nothing dissolves. Under Seasons, let ice open to air well above freezing melt slowly from its surface (ice drawn with the Sun off should stay as it is), and let salt crystal dissolve in unchilled water | `src/sim/behaviours.ts` (`freezeWater`), `src/sim/materials.ts` (`Ice`, `SaltCrystal`) | F |
+| | Birds drop dead together | Hunger is counted in step for every bird, so crows or gulls drawn together all starve on the same frame, 58.7 s later: 149 of 149 became compost at once. Start each at a random hunger, or let it grow by chance as the eel's does, so they go one by one | `src/sim/behaviours.ts` (`birdHunger`, `BIRD_STARVE`) | T |
+| | Escape drops a half-drawn shape | Start a line, box or circle in the wrong place and there's no way out with a mouse: Escape does nothing, and letting go draws it, to be undone after. (On a phone a second finger already cancels it.) Escape while dragging should clear the preview and its undo snapshot; add it to the help | `src/ui/input.ts` (as the second-finger branch of `onDown` does), `src/ui/controls.ts` (keys) | T |
+| | Creatures that leave nothing | Birds become compost, but others blink out: fish and electric eels out of water are gone within 5.3 s, fireflies within 50 s and termites with no wood within 42 s, leaving empty cells. Our own rule is that creatures die into something. Fish and eels could leave compost (or be food for a crow first); insects are small enough for a rare speck | `src/sim/behaviours.ts` (each one's `update`) | T |
+| | Text that ignores the browser's size | Every font size is in pixels, so someone who has set larger text in their browser gets the same small labels (doubling the page's base size changed nothing). Page zoom does work. Use `rem` for text in the help, journal, messages and palette, and check that the toolbar wraps rather than overflows | the stylesheet | F |
+
 ## Explosions, bigger and better (design note, 28 Nov)
 
 Suggested by the player: bigger explosions, scaled by how much explosive goes off, or a better way
