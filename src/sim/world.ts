@@ -1796,7 +1796,9 @@ export class World {
       if (re.with !== other || (re.whileBurning && this.burn[i] === 0)) continue;
       if (re.side && re.side !== (k === 2 ? 'above' : k === 3 ? 'below' : 'beside')) continue;
       if (re.minTemp !== undefined && this.temp[i] < re.minTemp) continue;
+      if (re.maxTemp !== undefined && this.temp[i] > re.maxTemp) continue;
       if (!this.rng.chance(re.chance)) continue;
+      if (re.spacing !== undefined && re.otherInto !== undefined && this.near(nx, ny, re.spacing, re.otherInto)) continue;
       if (re.depth !== undefined && !this.isDeep(x, y, re.depth)) continue;
       if (re.otherInto !== undefined) this.transform(n, re.otherInto);
       if (re.into !== undefined) {

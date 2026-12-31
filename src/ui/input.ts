@@ -110,6 +110,20 @@ export class PointerInput {
     return this.previewCount > 0 ? { cells: this.cells, count: this.previewCount } : null;
   }
 
+  /** Drop a line, box or circle being dragged out, drawing nothing. Returns false if there was none. */
+  cancelShape(): boolean {
+    let dropped = false;
+    for (const [id, s] of this.strokes) {
+      if (!s.shape) continue;
+      this.strokes.delete(id);
+      // It drew nothing, so its undo step goes too.
+      if (s.snapshot && this.strokes.size === 0) this.onAbandon(false);
+      dropped = true;
+    }
+    if (dropped) this.previewCount = 0;
+    return dropped;
+  }
+
   private rasterise(s: Stroke): number {
     const { world, state } = this;
     return rasterShape(s.shape!, s.startX, s.startY, s.x, s.y, state.brush, state.fill, world.width, world.height, this.mark, this.cells);

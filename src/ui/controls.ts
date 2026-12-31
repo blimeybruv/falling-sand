@@ -13,6 +13,7 @@ import { DAY_LENGTH, MAX_BRUSH, MIN_BRUSH, SPEEDS, SUNS, WINDS, YEAR_LENGTH, typ
 import type { Sound } from './sound';
 import type { History } from './history';
 import type { View } from './view';
+import type { PointerInput } from './input';
 import type { DrawTool } from './state';
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -149,6 +150,7 @@ export function setupControls(
   history: History,
   view: View,
   palette: Palette,
+  input: PointerInput,
 ): Controls {
   const toolbar = byId<HTMLElement>('toolbar');
   const playBtn = byId<HTMLButtonElement>('play');
@@ -757,7 +759,9 @@ export function setupControls(
     const key = e.key.toLowerCase();
     const tool = keyToTool.get(key);
     const kc = state.keyCursor;
-    if (kc && key.startsWith('arrow')) {
+    if (key === 'escape' && input.cancelShape()) {
+      say('Shape dropped');
+    } else if (kc && key.startsWith('arrow')) {
       // The keyboard brush: arrows move it (Shift: five cells at a time).
       const d = e.shiftKey ? 5 : 1;
       kc.x = Math.max(0, Math.min(world.width - 1, kc.x + (key === 'arrowleft' ? -d : key === 'arrowright' ? d : 0)));

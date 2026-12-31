@@ -160,6 +160,10 @@ export interface Reaction {
   side?: 'above' | 'below' | 'beside';
   /** Only when this cell is at least this hot. */
   minTemp?: number;
+  /** Only when this cell is no hotter than this. */
+  maxTemp?: number;
+  /** Only when there's no `otherInto` within this many cells of the other cell already. */
+  spacing?: number;
   /** Only when this material lies at least this many cells deep here (this cell, and straight down from it). */
   depth?: number;
 }
@@ -625,7 +629,8 @@ const defs: Record<MaterialId, Def> = {
     reactions: [
       // Hot steam rising through volcanic rock (water seeping onto basalt near lava) opens a fumarole.
       // (Volcanic rock, not just heat: steam off a pot boiled over a wood fire is nearly as hot.)
-      { with: M.Basalt, minTemp: 100, chance: 0.08, otherInto: M.Fumarole },
+      // Never close to another, or each one's steam would open more and they'd flood the scene.
+      { with: M.Basalt, minTemp: 100, chance: 0.08, otherInto: M.Fumarole, spacing: 24 },
       { with: M.Snow, chance: 0.05, into: M.Fog },
       { with: M.Ice, chance: 0.05, into: M.Fog },
       // On something as cold as dry ice it freezes straight to frost.
@@ -783,11 +788,12 @@ const defs: Record<MaterialId, Def> = {
     wind: 0.9,
     drifts: 0.05,
     lofts: 0.3,
-    // Over a season or so, leaf litter rots down into compost.
+    // Over a season or so, leaf litter rots down. Most of it goes into the air, as it really does: when
+    // every leaf left compost (and then loam), autumn buried a wood in soil within three years.
     lifetime: [6000, 12000],
-    decay: { into: M.Compost, chance: 1 },
+    decay: { into: M.Compost, chance: 0.05 },
     update: leafLitter,
-    description: 'Fallen autumn leaves: light, so the wind blows them about; they burn readily, and rot into compost.',
+    description: 'Fallen autumn leaves: light, so the wind blows them about; they burn readily, and rot down to a little compost.',
   },
   [M.Bud]: {
     ...base,
@@ -1051,10 +1057,10 @@ const defs: Record<MaterialId, Def> = {
       // Seeping under a stone ceiling it leaves stalactites, which keep growing down.
       { with: M.Stone, side: 'above', chance: 0.003, into: M.Stalactite },
       { with: M.Stalactite, side: 'above', chance: 0.003, into: M.Stalactite },
-      // Chilled by ice it grows salt crystals, which keep growing.
+      // Chilled by ice it grows salt crystals, which keep growing while it stays cold.
       { with: M.Ice, chance: 0.003, into: M.SaltCrystal },
       { with: M.DryIce, chance: 0.01, into: M.SaltCrystal },
-      { with: M.SaltCrystal, chance: 0.002, into: M.SaltCrystal },
+      { with: M.SaltCrystal, maxTemp: 8, chance: 0.002, into: M.SaltCrystal },
     ],
     update: formBattery,
     above: { temp: 102, into: M.Steam, sometimes: { into: M.Salt, chance: 0.5 } },
@@ -1361,21 +1367,21 @@ const defs: Record<MaterialId, Def> = {
     residue: { into: M.Ash, chance: 0.2 },
     update: spreadMushroom,
     // Each mushroom lasts a minute or so, then rots into compost (by then it has spread on through
-    // damp wood, if it's in any).
+    // damp wood, if it's in any). Mostly water, it leaves little: a compost each buried a wood in soil.
     lifetime: [1800, 3600],
-    decay: { into: M.Compost, chance: 1 },
+    decay: { into: M.Compost, chance: 0.1 },
     // Rotting wood draws termites.
     reactions: [
       { with: M.Wood, chance: 0.001, otherInto: M.Termite },
-      // It rots grass and leaves down into compost.
+      // It rots grass down into compost, and leaves into litter (which rots down in its turn).
       { with: M.Grass, chance: 0.002, otherInto: M.Compost },
-      { with: M.Leaf, chance: 0.004, otherInto: M.Compost },
+      { with: M.Leaf, chance: 0.004, otherInto: M.FallenLeaf },
       // Beside umbral ooze, it grows wrong: creeping bloom.
       { with: M.UmbralOoze, chance: 0.03, into: M.CreepingBloom },
     ],
     // Foxfire: a faint glow on a dark night.
     nightGlow: [150, 220, 140],
-    description: 'Grows in wood shut away in the damp dark, slowly eating through it, and sprouts on loam in damp shade after rain. Rots into compost.',
+    description: 'Grows in wood shut away in the damp dark, slowly eating through it, and sprouts on loam in damp shade after rain. Rots down to a little compost.',
   },
   [M.Flower]: {
     ...base,
@@ -2119,12 +2125,14 @@ const defs: Record<MaterialId, Def> = {
     // Faint: thin, high ice cloud the sky shows through.
     colour: [128, 140, 168],
     colourJitter: 0.06,
+    // Its water isn't lost: the last of each wisp falls as a drop, or a snowflake in the cold.
     lifetime: [2400, 4800],
     fadeFrames: 600,
+    decay: { into: M.Water, chance: 1 },
     rise: 0,
     wind: 0.9,
     update: updateCirrus,
-    description: 'Thin, high wisps of ice crystals in the upper atmosphere, smeared out by the wind. Never rains; fades away.',
+    description: 'Thin, high wisps of ice crystals in the upper atmosphere, smeared out by the wind. It fades away, the last of it falling as stray drops or snowflakes.',
   },
   [M.Sap]: {
     ...base,
@@ -2670,7 +2678,12 @@ const defs: Record<MaterialId, Def> = {
     colour: [236, 204, 214],
     colourEnd: [252, 238, 242],
     colourJitter: 0.08,
-    description: 'Clear pink shards that grow from salt water where something icy chills it.',
+    // Once the water's no longer cold they dissolve again.
+    reactions: [
+      { with: M.Water, minTemp: 10, chance: 0.002, into: M.SaltWater, otherInto: M.SaltWater },
+      { with: M.SaltWater, minTemp: 10, chance: 0.002, into: M.SaltWater },
+    ],
+    description: 'Clear pink shards that grow from salt water where something icy chills it, and dissolve in warmer water.',
   },
   [M.Basalt]: {
     ...base,
@@ -3182,6 +3195,7 @@ const defs: Record<MaterialId, Def> = {
     colourEnd: [130, 210, 50],
     colourJitter: 0.1,
     lifetime: [1500, 3000],
+    decay: { into: M.Compost, chance: 0.15 },
     fadeFrames: 40,
     flicker: true,
     flammability: 1,

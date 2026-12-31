@@ -80,7 +80,8 @@ src/main.ts  creates World + Renderer + UI and runs the requestAnimationFrame lo
 3. Add the id to `PALETTE` at the bottom of `materials.ts` so it can be drawn. For ideas, see
    `docs/elements.md`, and tick it off there once it's built.
 4. For "A touches B, something turns into something", add a `Reaction` to the entry's `reactions`
-   (optionally only while burning, only from one side, only above a temperature, or only where it lies deep). That's data, no code. For three-way
+   (optionally only while burning, only from one side, only above or below a temperature, only where it lies deep, or only
+   some way from another of what it makes). That's data, no code. For three-way
    mixes (earth + sand + clay → loam), see `mixThree` in `behaviours.ts`.
 5. If the generic rules aren't enough (growth, condensing and so on), write one small
    function in `src/sim/behaviours.ts` with the `UpdateFn` signature and set it as `update`. Return

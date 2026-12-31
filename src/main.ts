@@ -73,7 +73,7 @@ const hover = new HoverLabel(
   (m) => !inPalette.has(m) || palette.isAvailable(m),
   () => state.drawTool === 'look',
 );
-const controls = setupControls(state, world, discovery, sound, history, view, palette);
+const controls = setupControls(state, world, discovery, sound, history, view, palette, input);
 const sharedLink = location.hash.includes('scene=');
 // A first-time player gets a word on where to start (unless they came by a shared scene's link).
 if (firstVisit() && !sharedLink) {

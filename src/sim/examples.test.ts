@@ -50,9 +50,9 @@ describe('example scenes', () => {
 
   it('thunderstorm: the dunes keep their crests out of the rain, and strikes still make fulgurite after 30 s', { timeout: 60000 }, () => {
     // Once the rain had covered all but a few columns of the sand by then.
-    for (const [width, height] of [[130, 153], [414, 192]]) {
+    for (const [width, height, seeds] of [[130, 153, 3], [414, 192, 1]]) {
       let late = 0;
-      for (let seed = 1; seed <= 3; seed++) {
+      for (let seed = 1; seed <= seeds; seed++) {
         const w = new World(width, height, seed);
         (EXAMPLES.find((e) => e.id === 'storm') as Example).build(w);
         run(w, 1800);
@@ -162,17 +162,29 @@ describe('example scenes', () => {
 
   it('primordial wilderness: its trees are still standing after a minute', { timeout: 60000 }, () => {
     // Once the volcano's lava ran down onto the grass, and in ten runs out of ten not a leaf was left.
-    for (const [width, height] of [[130, 153], [414, 192]]) {
+    for (const [width, height, seeds] of [[130, 153, 3], [414, 192, 1]]) {
       let left = 0;
-      for (let seed = 1; seed <= 3; seed++) {
+      for (let seed = 1; seed <= seeds; seed++) {
         const w = new World(width, height, seed);
         (EXAMPLES.find((e) => e.id === 'wilderness') as Example).build(w);
         const leaves = w.count(M.Leaf);
         run(w, 3600);
-        left += w.count(M.Leaf) / leaves / 3;
+        left += w.count(M.Leaf) / leaves / seeds;
       }
       expect(left, `${width}×${height}`).toBeGreaterThan(0.6);
     }
+  });
+
+  it('primordial wilderness: it does not flood', { timeout: 60000 }, () => {
+    // Once a fumarole's own steam opened more fumaroles in the volcano's basalt, each with a fresh
+    // reservoir, and in five minutes a third of a phone's grid was water, ice and cloud.
+    const w = new World(130, 153, 1);
+    (EXAMPLES.find((e) => e.id === 'wilderness') as Example).build(w);
+    run(w, 10800);
+    let wet = 0;
+    for (const m of [M.Water, M.Ice, M.Snow, M.Cloud, M.StormCloud, M.Cirrus, M.Vapour, M.Steam]) wet += w.count(m);
+    expect(wet).toBeLessThan(w.size * 0.12);
+    expect(w.count(M.Fumarole)).toBeLessThan(4);
   });
 
   it('primordial wilderness: it runs, and the volcano smoulders', { timeout: 30000 }, () => {

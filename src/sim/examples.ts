@@ -107,6 +107,9 @@ function blob(w: World, cx: number, cy: number, rx: number, ry: number, m: Mater
   }
 }
 
+/** Grid cells per cell of steam each of the wilderness's fumaroles holds. */
+const FUMAROLE_GRID_PER_STEAM = 80;
+
 /**
  * The primordial wilderness: untouched prehistoric land, different each time it loads (it's drawn
  * from the world's random numbers; share it with a link to keep one). From left to right: a sea with
@@ -263,6 +266,8 @@ function wilderness(w: World): void {
     for (const side of [-1, 1]) {
       const x = Math.round((volcanoAt + side * reach * (craterWidth + 0.06)) * W);
       cell(w, x, surface(x), M.Fumarole);
+      // Enough steam for a few minutes, scaled to the grid, so what it rains back doesn't flood the land.
+      w.life[w.idx(x, surface(x))] = 1 + Math.round(w.size / FUMAROLE_GRID_PER_STEAM);
     }
   }
   // A storm out at sea, clear of the trees, and a fair-weather cloud over the hills (too shallow to strike).

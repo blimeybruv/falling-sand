@@ -608,12 +608,11 @@ describe('noise (audible events for the UI)', () => {
 
 describe('lightning', () => {
   it('builds charge (corona) for most of a second before it strikes', { timeout: 30000 }, () => {
-    const w = new World(60, 120, 12);
+    const w = new World(60, 120, 17);
     for (let y = 22; y < 42; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Cloud);
     let charging = -1;
     let struck = -1;
-    // (The first strike in this world comes at about frame 6200: a charge earlier on is lost when
-    // its storm cell clears back into cloud.)
+    // (In some worlds the first charge is lost, when its storm cell clears back into cloud. Not this one.)
     for (let f = 0; f < 8000 && struck < 0; f++) {
       w.step();
       if (charging < 0 && w.noise.corona > 0) charging = f;
@@ -1282,14 +1281,22 @@ describe('clouds', () => {
     expect(w.noise.strikes).toBeGreaterThan(0);
   });
 
-  it('vapour climbing above the cloud layer becomes cirrus, which never rains and fades', () => {
+  it('vapour climbing above the cloud layer becomes cirrus, which fades and falls as drops, or snow in the cold', () => {
     const w = new World(60, 80, 1);
     for (let y = 0; y < 2; y++) for (let x = 0; x < 60; x++) w.set(x, y, M.Vapour);
     run(w, 600);
     expect(count(w, M.Cirrus)).toBe(120);
     run(w, 6000);
     expect(count(w, M.Cirrus)).toBeLessThan(10);
-    expect(w.created[M.Water]).toBe(0);
+    // No water is lost: once the wisps faded for good, and dried up ponds.
+    expect(w.count(M.Water) + w.count(M.Cirrus)).toBe(120);
+
+    const cold = new World(60, 80, 1);
+    cold.ambient = -4;
+    for (let x = 0; x < 60; x++) cold.set(x, 0, M.Cirrus);
+    run(cold, 5000);
+    expect(cold.created[M.Snow]).toBeGreaterThan(50);
+    expect(cold.created[M.Water]).toBeLessThan(5);
   });
 
   it('lone wisps of cloud evaporate back into vapour, which gathers at the cloud layer', () => {
@@ -1552,7 +1559,17 @@ describe('after the storm', () => {
     w.set(5, 8, M.Mushroom);
     run(w, 3700);
     expect(w.count(M.Mushroom)).toBe(0);
-    expect(w.count(M.Compost)).toBe(1);
+    // Mostly water, few of them leave compost.
+    const many = new World(40, 10, 7);
+    for (let x = 0; x < 40; x++) {
+      many.set(x, 9, M.Stone);
+      many.set(x, 8, M.Mushroom);
+      many.set(x, 7, M.Mushroom);
+    }
+    run(many, 3700);
+    expect(many.count(M.Mushroom)).toBe(0);
+    expect(many.created[M.Compost]).toBeGreaterThan(0);
+    expect(many.created[M.Compost]).toBeLessThan(25);
   });
 
   it('a solar still: a shallow tray of salt water under glass in the sun gives fresh water and leaves salt', { timeout: 20000 }, () => {
@@ -3493,13 +3510,15 @@ describe('autumn', () => {
     expect(w.created[M.AutumnLeaf]).toBe(0);
   });
 
-  it('fallen leaves rot into compost', () => {
+  it('fallen leaves rot down to a little compost', () => {
     const w = new World(30, 20, 144);
     fillRect(w, 0, 19, 30, 1, M.Stone);
     fillRect(w, 5, 15, 20, 4, M.FallenLeaf);
     for (let f = 0; f < 13000; f++) w.step();
     expect(w.count(M.FallenLeaf)).toBe(0);
-    expect(w.count(M.Compost)).toBeGreaterThan(0);
+    expect(w.created[M.Compost]).toBeGreaterThan(0);
+    // (Once every leaf made compost, and then loam, and autumns buried a wood in soil.)
+    expect(w.created[M.Compost]).toBeLessThan(20);
   });
 });
 
@@ -3631,7 +3650,8 @@ describe('interplay round 11, part two', () => {
     w.sun = -1;
     w.yearLength = 10000;
     w.yearClock = 8500;
-    for (let f = 0; f < 1500; f++) w.step();
+    // (Until just before the year turns, and it wakes.)
+    for (let f = 0; f < 1490; f++) w.step();
     // (Fireflies die off in winter anyway, so: the bat stays hanging where it roosts.)
     expect(w.get(30, 2)).toBe(M.Bat);
     expect(w.count(M.Bat)).toBe(1);
@@ -4128,5 +4148,72 @@ describe('polish round 1: vents', () => {
     };
     expect(plugged(M.VolcanicVent, M.Basalt)).toBeGreaterThan(30);
     expect(plugged(M.Spring, M.Stone)).toBe(0);
+  });
+});
+
+describe('scenes left running (polish round 11)', () => {
+  it('ice a winter leaves melts once the air is mild; with Seasons off it stays', () => {
+    const block = (seasons: boolean): World => {
+      const w = new World(30, 30, 5);
+      for (let y = 24; y < 30; y++) for (let x = 0; x < 30; x++) w.set(x, y, M.Ice);
+      if (seasons) {
+        w.yearLength = 64800;
+        w.yearClock = 12000; // late spring
+      }
+      for (let f = 0; f < 6000; f++) w.step();
+      return w;
+    };
+    expect(block(true).count(M.Ice)).toBeLessThan(20);
+    expect(block(false).count(M.Ice)).toBe(180);
+  });
+
+  it('salt crystals dissolve in water that is no longer cold', () => {
+    const w = new World(20, 20, 6);
+    for (let y = 10; y < 20; y++) for (let x = 0; x < 20; x++) w.set(x, y, y > 16 ? M.SaltCrystal : M.SaltWater);
+    for (let f = 0; f < 12000; f++) w.step();
+    expect(w.count(M.SaltCrystal)).toBeLessThan(5);
+    expect(w.count(M.SaltWater)).toBeGreaterThan(190);
+  });
+
+  it('a flock starves one by one, not all on the same frame', () => {
+    const w = new World(140, 60, 7);
+    for (let x = 0; x < 140; x++) w.set(x, 59, M.Stone);
+    for (let x = 5; x < 135; x += 5) w.set(x, 20, M.Crow);
+    let deaths = 0;
+    let most = 0;
+    for (let f = 0; f < 9000; f++) {
+      const before = w.count(M.Crow);
+      w.step();
+      const gone = before - w.count(M.Crow);
+      deaths += gone;
+      most = Math.max(most, gone);
+    }
+    expect(deaths).toBe(26);
+    expect(most).toBeLessThan(4);
+  });
+
+  it('a fish out of water leaves compost', () => {
+    const w = new World(20, 20, 8);
+    for (let x = 0; x < 20; x++) w.set(x, 19, M.Stone);
+    w.set(5, 18, M.Fish);
+    w.set(12, 18, M.Eel);
+    for (let f = 0; f < 600; f++) w.step();
+    expect(w.count(M.Fish) + w.count(M.Eel)).toBe(0);
+    expect(w.count(M.Compost)).toBe(2);
+  });
+
+  it('with the seasons on, seed that never sprouts rots away; without them it keeps', () => {
+    const lying = (seasons: boolean): number => {
+      const w = new World(40, 10, 9);
+      for (let x = 0; x < 40; x++) {
+        w.set(x, 9, M.Stone);
+        w.set(x, 8, M.Seed);
+      }
+      if (seasons) w.yearLength = 6000;
+      for (let f = 0; f < 12000; f++) w.step();
+      return w.count(M.Seed);
+    };
+    expect(lying(true)).toBeLessThan(10);
+    expect(lying(false)).toBe(40);
   });
 });

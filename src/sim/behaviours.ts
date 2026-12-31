@@ -175,6 +175,11 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
     w.noise.pops++;
     return true;
   }
+  // With the seasons on, seed that never sprouts rots away in a year or so (or every autumn's would pile up).
+  if (w.yearLength > 0 && w.rng.chance(SEED_ROT / w.yearLength)) {
+    w.setCell(i, M.Empty);
+    return true;
+  }
   // On ash it sprouts three times as readily, and in smoke too (real seeds answer to chemicals in
   // smoke, karrikins, which tell them a fire has cleared the ground).
   if (!thrives(w, x, y, w.get(x, y + 1) === M.Ash || touches(w, x, y, M.Smoke) ? 0.06 : 0.02)) return false;
@@ -202,6 +207,9 @@ export function updateSeed(w: World, x: number, y: number, i: number): boolean {
   }
   return takeRoot(w, x, y, i, below, base);
 }
+
+/** How many times over a dormant seed can expect to rot in a year. */
+const SEED_ROT = 1.5;
 
 /** How deep a heap of seeds can be and still have a tree come up through it, and how far apart (in cells) they do. */
 const SEED_HEAP = 20;
@@ -1064,6 +1072,10 @@ export function growIcicle(w: World, x: number, y: number, i: number): boolean {
   return true;
 }
 
+/** The air's temperature, with Seasons on, from which ice thaws, and its chance per frame of melting at its surface (at 20°). */
+const ICE_THAW = 8;
+const ICE_THAW_RATE = 0.003;
+
 export function freezeWater(w: World, x: number, y: number, i: number): boolean {
   // An ice crystal frozen out of the sky falls (through air and gases) until it lands. Without
   // this it hung at the top of the sky for ever, growing icicles from the water condensing beside it.
@@ -1083,6 +1095,12 @@ export function freezeWater(w: World, x: number, y: number, i: number): boolean 
       return true;
     }
     w.life[i] = 0;
+  }
+  // Ice keeps itself cold, so without this a pond frozen in a winter (Seasons) stayed ice for ever:
+  // in mild weather it melts from its surface, and what it touches doesn't freeze.
+  if (w.yearLength > 0 && w.ambient >= ICE_THAW) {
+    if (w.rng.chance(ICE_THAW_RATE * (w.ambient / 20)) && (touches(w, x, y, M.Empty) || touches(w, x, y, M.Water) || touches(w, x, y, M.SaltWater))) w.setCell(i, M.Water);
+    return true;
   }
   if (w.temp[i] >= 0) return true;
   freezeDrip(w, x, y);
@@ -1502,6 +1520,11 @@ export function updateVapour(w: World, x: number, y: number, i: number): boolean
  * (it drifts cell by cell, like a gas), fading away after a minute or so.
  */
 export function updateCirrus(w: World, x: number, y: number, i: number): boolean {
+  // The last of a wisp falls as a drop (its `decay`), or in the cold as a snowflake.
+  if (w.life[i] <= 1 && w.ambient < SNOW_BELOW) {
+    w.setCell(i, M.Snow);
+    return true;
+  }
   const ceiling = cloudCeiling(w, x);
   if (y > ceiling - 3 && w.get(x, y - 1) === M.Empty && w.rng.chance(0.3)) {
     w.swap(i, w.idx(x, y - 1));
@@ -2241,11 +2264,15 @@ export function sproutMushroom(w: World, x: number, y: number, _i: number): bool
   return false;
 }
 
+/** How often a dead insect leaves a speck of compost. */
+const INSECT_COMPOST = 0.15;
+
 /** Termite: eats into neighbouring wood, leaving sawdust; breeds when fed; dies out in the open. */
 export function updateTermite(w: World, x: number, y: number, i: number): boolean {
   const wood = neighbourOf(w, x, y, M.Wood, M.Wood);
   if (wood < 0) {
-    if (w.rng.chance(0.003)) w.setCell(i, M.Empty);
+    // Now and then enough are left to make a speck of compost.
+    if (w.rng.chance(0.003)) w.setCell(i, w.rng.chance(INSECT_COMPOST) ? M.Compost : M.Empty);
     return true;
   }
   if (!w.rng.chance(0.03)) return true;
@@ -2264,7 +2291,7 @@ export function updateTermite(w: World, x: number, y: number, i: number): boolea
 export function updateFish(w: World, x: number, y: number, i: number): boolean {
   if (neighbourOf(w, x, y, M.Water, M.SaltWater) < 0) {
     if (w.get(x, y + 1) === M.Empty) w.swap(i, w.idx(x, y + 1));
-    else if (w.rng.chance(0.02)) w.setCell(i, M.Empty);
+    else if (w.rng.chance(0.02)) w.setCell(i, M.Compost);
     return true;
   }
   // Stunned by a blast (counted down in `vel`): it floats up, belly first, until it comes round.
@@ -2308,7 +2335,7 @@ const EEL_STARVES = 150;
 export function updateEel(w: World, x: number, y: number, i: number): boolean {
   if (neighbourOf(w, x, y, M.Water, M.SaltWater) < 0) {
     if (w.get(x, y + 1) === M.Empty) w.swap(i, w.idx(x, y + 1));
-    else if (w.rng.chance(0.02)) w.setCell(i, M.Empty);
+    else if (w.rng.chance(0.02)) w.setCell(i, M.Compost);
     return true;
   }
   if (w.rng.chance(0.01) && ++w.life[i] > EEL_STARVES) {
@@ -2869,8 +2896,12 @@ export function thickenIce(w: World, x: number, y: number, i: number): boolean {
 const BIRD_DRAW = 0.0004;
 /** A bird is only drawn if there isn't already one of its kind within this many cells. */
 const BIRD_SPACING = 24;
-/** Hunger is counted in `vel`, one a frame every 16 frames: a bird that hasn't eaten for this long (about a minute) dies. */
-const BIRD_STARVE = 220;
+/**
+ * Hunger is counted in `vel`, by chance, so a flock doesn't all starve on the same frame: a bird that
+ * hasn't eaten for this many counts (about a minute, give or take 15 s) dies.
+ */
+const BIRD_STARVE = 55;
+const BIRD_HUNGER = 1 / 64;
 /** How far a bird can spot its prey. */
 const BIRD_SIGHT = 8;
 
@@ -2891,7 +2922,7 @@ function drawBird(w: World, x: number, y: number, kind: MaterialId): void {
 
 /** A bird grows hungrier; starved, it drops dead. Returns true if it died. */
 function birdHunger(w: World, i: number): boolean {
-  if (w.frame % 16 !== 0 || ++w.vel[i] < BIRD_STARVE) return false;
+  if (!w.rng.chance(BIRD_HUNGER) || ++w.vel[i] < BIRD_STARVE) return false;
   w.transform(i, M.Compost);
   return true;
 }
