@@ -1085,7 +1085,28 @@ more. Sizes are a phone's grid (130×153) unless it says otherwise. Most valuabl
 - **Birds** starve about a minute after a meal, give or take 15 seconds. **Fish and eels** out of water
   leave compost, and fireflies and termites do now and then.
 - **Escape** drops a half-drawn shape and its undo step. **Text** is in `rem`; checked at 125%, 150% and
-  200% on a laptop and to 150% on a phone. The icons keep their size.
+  200% on a laptop and a phone. The icons keep their size.
+- **Rough edges**: with the Sun off the wilderness still gains water for a quarter of an hour or so, then
+  holds near 3,000 cells (the other seed 2,900). Soil under *Five kinds of tree* still rises, slowly.
+
+### Polish round 12 (31 Dec)
+
+Played: both modes, the journal and its reset, drawing while paused, zoom, the magnifying glass,
+figures, two tabs at once, reloading, and larger text, on a laptop, an iPad Mini, a small laptop window
+(1024×640), a 2560-pixel screen and an iPhone 13. No console errors. Then the sim alone: every example
+for 10 minutes, and for 2 with gusts, open edges and Collapse in turn (nothing ran away), three more
+through a year and a half of Seasons (all steady: the volcano's sea shrinks in winter and comes back), and
+figures for 10 minutes (steady at 16). Most valuable first; round 7's *Resizing with the window* (S) and
+*Small touch targets* (T) are still open, and the first belongs near the top of this list.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | Two tabs lose discoveries | **Bug.** Each tab reads your progress once, when it opens, and writes the whole list back at each discovery. With two tabs open, one found two materials, then the other found two different ones: the first tab's two were gone after a reload. Goals are saved the same way. Merge with what's stored before writing (and take in another tab's finds from the `storage` event), but let *Reset progress* still clear everything, in both tabs | `src/ui/progress.ts` (`saveDiscovery`, the goals' save), `src/main.ts` | F |
+| | Undo after opening the edges | **Bug, in effect.** Opening the edges on Pond life drains it in seconds (17,400 lit pixels to 1,129 in 15 s), and `Ctrl+Z` then doesn't bring the pond back: it goes to before the pond was loaded, an empty grid. One press of an unlabelled icon can lose a scene for good. Take an undo snapshot when the edges open (and when Collapse goes on, which can bring a building down), and undo to it | `src/ui/controls.ts` (`edgesBtn`, the Collapse button), the undo history | T |
+| | A paused scene comes back running | "Back where you left off" isn't quite: a scene left paused is running again after a reload, so a contraption set up and paused, fuse and all, goes off by itself. Speed also goes back to 1× and the heat view off. Keep paused with the autosave and come back paused, with the message saying so; speed is worth keeping too | `src/ui/scenes.ts` (the autosave), `src/ui/controls.ts` | T |
+| | "Volcanic winter" for one degree | The corner readout says "volcanic winter (−1°)" 6 s into Volcano island in a small laptop window, where nothing looks or feels different. The deepest chill in any size tried was 5° and it made next to no ice. Call it that from about 3°, and below that say nothing, or "ash in the air" | `src/main.ts` (the readout), README | T |
+| | A volcano that goes quiet | Volcano island is all over in a minute: its vents are spent, and between 1 and 10 minutes hardly anything changes (lava 320 cells then 317, salt 263 then 267, sea 930 then 900). A spent vent under a lava pool could build up again over a few minutes and erupt once more, smaller, within the vents' own limits (a finite reservoir, `MAX_VENT_CELLS_PER_FRAME`). Measure that the sea survives several, as the example's test asks of the first | `src/sim/behaviours.ts` (`vent`), `src/sim/examples.ts` (`volcano`) | F |
+| | A quicker check | `npm run check` takes about 3 minutes, and two example tests ran past their 60 s limit when the machine was busy (trimmed on 31 Dec, but only those two). List the slowest tests and shorten those that run longer than they need to, so a slow machine doesn't fail them | `src/sim/*.test.ts` | F |
 
 ## Explosions, bigger and better (design note, 28 Nov)
 
