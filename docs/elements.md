@@ -1073,7 +1073,7 @@ more. Sizes are a phone's grid (130×153) unless it says otherwise. Most valuabl
 - **Autumn**: fallen leaves were only part of it. Most litter sprouted mushrooms, and each of those left
   a whole compost too, as did every leaf a mushroom touched. Now one fallen leaf in twenty and one
   mushroom in ten leave compost, and with Seasons on, seed that never sprouts rots within a year or
-  so (it was piling up). In three years soil grows by about 500 cells, where it grew by about 9,000.
+  so (it was piling up). In three years loam grows by about 850 cells, where it grew by about 9,000.
 - **Fumaroles**: a new one opens only 24 cells or more from any other (a `spacing` condition any
   reaction can use), and the wilderness's two hold less. After 5 minutes a phone has 1,700–2,070 cells
   of water, ice and cloud (it was 6,100–6,700) and a laptop 5,000 (8,200).
@@ -1107,6 +1107,25 @@ figures for 10 minutes (steady at 16). Most valuable first; round 7's *Resizing 
 | | "Volcanic winter" for one degree | The corner readout says "volcanic winter (−1°)" 6 s into Volcano island in a small laptop window, where nothing looks or feels different. The deepest chill in any size tried was 5° and it made next to no ice. Call it that from about 3°, and below that say nothing, or "ash in the air" | `src/main.ts` (the readout), README | T |
 | | A volcano that goes quiet | Volcano island is all over in a minute: its vents are spent, and between 1 and 10 minutes hardly anything changes (lava 320 cells then 317, salt 263 then 267, sea 930 then 900). A spent vent under a lava pool could build up again over a few minutes and erupt once more, smaller, within the vents' own limits (a finite reservoir, `MAX_VENT_CELLS_PER_FRAME`). Measure that the sea survives several, as the example's test asks of the first | `src/sim/behaviours.ts` (`vent`), `src/sim/examples.ts` (`volcano`) | F |
 | | A quicker check | `npm run check` takes about 3 minutes, and two example tests ran past their 60 s limit when the machine was busy (trimmed on 31 Dec, but only those two). List the slowest tests and shorten those that run longer than they need to, so a slow machine doesn't fail them | `src/sim/*.test.ts` | F |
+
+### Polish round 13 (1 Jan)
+
+Played where earlier rounds hadn't: scenes shared between a phone and a laptop, the find box with everyday
+words, look-alike colours side by side, a phone turned on its side, whole-screen flashes, and every
+example for 10 minutes in a breeze and in a strong wind. No console errors. All of round 12 is still unbuilt, so this
+adds five. Across both, with round 7's two, most valuable first: *Two tabs lose discoveries*, *Undo after
+opening the edges*, **Shared scenes on another screen**, **Finding by what it is**, *A paused scene comes
+back running*, **Ice hanging over the volcano**, *Resizing with the window* (S), **Flashes for those who
+can't take them**, *"Volcanic winter" for one degree*, **Look-alikes**, *Small touch targets*, *A volcano
+that goes quiet*, *A quicker check*.
+
+| | Idea | What's wrong now, and what it should do | Where | Effort |
+|---|---|---|---|---|
+| | Shared scenes on another screen | A scene keeps its size in cells, centred on whatever grid opens it. Pond life sent from a phone (130×153) to a laptop (414×192) opens as an island in an empty world: within 3 s its banks slump, the pond pours out of both sides and its trees hang in the air. Sent the other way, the phone shows the middle of the pond and nothing else, both trees cut off, and only says "Loaded shared scene". Where a scene is narrower than the grid, carry its outermost columns on to the edges (ground stays ground, sea stays sea), or put walls beside it; where it is wider, say the sides were cut off. Saved files are the same | `src/sim/scene.ts` (`applyScene`), the loading messages in `src/ui/controls.ts` | F |
+| | Finding by what it is | The find box matches names only, and with no match the palette is simply blank. "Bird", "soil", "dirt", "explosive", "rain" and "TNT" find nothing, "metal" finds only the Bimetal strip and "tree" only the Worldtree. Look in descriptions as well (names first), with a few everyday words for things whose descriptions don't say them (dirt, TNT), and say "Nothing called that" when it is empty. In Discovery mode keep to what's unlocked, so it gives nothing away | `src/ui/palette.ts` (the `name.includes(this.filter)` line) | F |
+| | Ice hanging over the volcano | **Bug.** Volcano island in a light wind grows ice in a corner of the sky: on a phone, two of three seeds had 55 and 98 cells of ice with 107 and 64 icicles after 10 minutes, at 20°. Steam blown against the wall freezes now and then into crystals meant to fall and melt where they land, but they freeze the drips around them on the way, and with Seasons off ice never melts. A falling crystal shouldn't freeze what it passes, or the sky shouldn't freeze steam in mild air at all. Test the same scene with the wind on | `src/sim/behaviours.ts` (`updateSteam`, `freezeWater`) | T |
+| | Flashes for those who can't take them | Big blasts turn the whole screen up to 75% white, and *Fuse and charges* does it three times in a second, the most that accessibility guidance allows; a player's own row of charges can do more. Nothing heeds the system's reduced-motion setting. With that set, leave the flash out (the blast itself still shows), and for everyone hold a second flash back until a third of a second after the last | `src/render/renderer.ts` (`drawFlash`), `src/main.ts` | T |
+| | Look-alikes | Alcohol and Dry ice are exactly the same colour, and side by side these can't be told apart either: Loam and Peat, Chalk and Paper, Steel and Tin, Snow and Foam, Tar and Soot. Some are true to life, and the hover label helps, but pairs that turn up together (Loam and Peat, Snow and Foam) or behave differently (Alcohol and Dry ice) could each lean a little one way: peat redder, alcohol clearer and bluer, tin warmer. A test could hold every pair at least a little apart | `src/sim/materials.ts` (`colour`) | T |
 
 ## Explosions, bigger and better (design note, 28 Nov)
 
