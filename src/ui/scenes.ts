@@ -38,10 +38,16 @@ function sceneToKeep(world: World): Scene {
   return scene;
 }
 
+/** A scene that has opened. `cut`: it came from a bigger grid, and some of it didn't fit. */
+export interface Opened {
+  cut: boolean;
+}
+
 /** Put a loaded scene in the world, settings and all (an older scene, saved without them, gets the defaults). */
-function place(world: World, scene: Scene): void {
-  applyScene(world, scene);
+function place(world: World, scene: Scene): Opened {
+  const cut = applyScene(world, scene);
   applySettings(world, scene.settings);
+  return { cut };
 }
 
 export async function sceneToText(world: World): Promise<string> {
@@ -81,12 +87,11 @@ export async function saveToBrowser(world: World): Promise<boolean> {
   return replaced;
 }
 
-/** Load from localStorage. Returns false if nothing is saved. */
-export async function loadFromBrowser(world: World): Promise<boolean> {
+/** Load from localStorage. Returns null if nothing is saved. */
+export async function loadFromBrowser(world: World): Promise<Opened | null> {
   const text = localStorage.getItem(STORAGE_KEY);
-  if (!text) return false;
-  place(world, await textToScene(text));
-  return true;
+  if (!text) return null;
+  return place(world, await textToScene(text));
 }
 
 /** Download the scene as a small text file. */
@@ -100,8 +105,8 @@ export async function downloadScene(world: World): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function loadFromFile(world: World, file: File): Promise<void> {
-  place(world, await textToScene(await file.text()));
+export async function loadFromFile(world: World, file: File): Promise<Opened> {
+  return place(world, await textToScene(await file.text()));
 }
 
 /**
@@ -114,11 +119,10 @@ export async function shareLink(world: World): Promise<string> {
   return location.href;
 }
 
-/** If the page was opened with a #scene= link, load it. Returns true if a scene was loaded. */
-export async function loadFromHash(world: World): Promise<boolean> {
-  if (!location.hash.startsWith(HASH_PREFIX)) return false;
-  place(world, await textToScene(location.hash.slice(HASH_PREFIX.length)));
-  return true;
+/** If the page was opened with a #scene= link, load it. Returns null if it wasn't. */
+export async function loadFromHash(world: World): Promise<Opened | null> {
+  if (!location.hash.startsWith(HASH_PREFIX)) return null;
+  return place(world, await textToScene(location.hash.slice(HASH_PREFIX.length)));
 }
 
 /**
@@ -142,14 +146,13 @@ export function autosave(world: World, example = false): void {
 
 /**
  * Put back the scene autosaved last time, if there is one. Returns null if there was none, or
- * whether it was an example scene.
+ * whether it was an example scene (and whether it was cut to fit: see Opened).
  */
-export function restoreAutosave(world: World): { example: boolean } | null {
+export function restoreAutosave(world: World): (Opened & { example: boolean }) | null {
   try {
     const text = localStorage.getItem(AUTOSAVE_KEY);
     if (!text || (text[0] !== 'r' && text[0] !== 'x')) return null;
-    place(world, decodeScene(fromBase64Url(text.slice(1))));
-    return { example: text[0] === 'x' };
+    return { ...place(world, decodeScene(fromBase64Url(text.slice(1)))), example: text[0] === 'x' };
   } catch {
     return null;
   }

@@ -123,6 +123,11 @@ export class Goals {
 
   /** `saved`: goal ids from a previous visit (see toJSON). Unknown ids are dropped. */
   constructor(saved: readonly string[] = []) {
+    this.merge(saved);
+  }
+
+  /** Add goals met elsewhere (an earlier visit, another tab). Unknown ids are dropped. */
+  merge(saved: readonly string[]): void {
     for (const id of saved) if (GOALS.some((g) => g.id === id)) this.met.add(id);
   }
 

@@ -65,7 +65,7 @@ your discoveries; and the hover label calls such materials "Something undiscover
 | `[` and `]` | Smaller / bigger brush (or the Brush slider) |
 | Drawing tools (beside the material tabs) | Brush (`Shift+B`), line (`Shift+L`), box (`Shift+R`), circle (`Shift+O`), replace (`Shift+X`) and "What's this?" (`Shift+I`, the magnifying glass), which draws nothing: touch or point at something and a label names it (or says how a figure is doing), following your finger as it drags and staying where it lifts, so a phone can find out what's what. Picking a material goes back to the brush. Drag a line, box or circle out, with a preview, and let go to draw it; the brush size sets how thick it is, and the square button (`Shift+F`) fills boxes and circles, and the pin (`Shift+P`) draws powders fixed: sand, earth or gunpowder drawn with it on stay exactly where you put them (they still burn and react; a blast knocks them loose), for building shapes out of them. Creatures and seeds can't be pinned. Pins are kept in saves, share links and undo. A circle is centred where you start. Replace swaps the material you start on for the selected one (water for oil, say, leaving the tank alone). Right-drag erases with any tool |
 | `Esc` while dragging a line, box or circle | Drop it without drawing anything (on a phone, touch with a second finger) |
-| `Ctrl+Z` / `Ctrl+Y` | Undo / redo your last changes (strokes, shapes, Clear, loading a scene), up to 20 back; also in the Scene menu, and on a phone the arrow at the top. Undo keeps fires burning and warm things warm |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo your last changes (strokes, shapes, Clear, loading a scene, opening the edges, turning Collapse on), up to 20 back; also in the Scene menu, and on a phone the arrow at the top. Undo keeps fires burning and warm things warm |
 | `Space` | Pause / play |
 | `.` | Step one frame while paused (or the Step button) |
 | `T` | Heat view: colour everything by temperature, with a scale in the corner (or the Heat view button). Anything within a few degrees of the air's temperature (which follows the seasons) shows in grey, so you can still see the scene |
@@ -78,16 +78,18 @@ your discoveries; and the hover label calls such materials "Something undiscover
 | Scene menu | Undo and redo, save in this browser (one saved scene: saving again replaces it, and says so), load it again, download or open a scene file, or copy a share link. Also seven example scenes (in Sandbox mode: running one in Discovery mode would hand over dozens of discoveries): a primordial wilderness (a new one each time: sea, hills and a peat bog, a smouldering volcano, and ore, coal, oil and a cave in the rock below), a volcano island (a row of vents under its crater, more on a wider screen, sends lava down into the sea), a fuse and charges, pond life, a thunderstorm over a dune, a pine forest to set alight, and five kinds of tree to watch grow. An example's caption shows at the top of the scene as soon as you pick it. Goals rest while an example is on the grid, as most would meet one for you (the volcano alone makes over a thousand cells of salt); Clear, or open a scene of your own, to count them again |
 | `J` or Journal button | The journal: sixteen goals to aim for (grow a forest, boil a pond dry, have a storm strike three times, set off twenty explosions, grow a worldtree to the top...), ticked off as you meet them in either mode and remembered between visits, with how near you are to each that has a count ("37 / 100", "3 / 8 fish, 0 / 1 seagull", "62% of the way" up for the worldtree, the most spirit gathered in one place; things made are counted since the game was opened); then the materials, what you've found and hints for the rest. In Sandbox mode press `J`, or on a phone tap the goals counter at the top |
 | `Shift+K` | Keyboard brush, for drawing without a mouse: the arrow keys move it (`Shift`+arrows five cells at a time), `Enter` draws with the selected material and brush size, `Delete` or `Backspace` erases. `Shift+K` again to stop |
+| Less motion | With your system set to reduce motion, big blasts don't flash the whole screen. For everyone, one flash follows another by a third of a second at least |
 | Larger text | The controls and panels follow the text size set in your browser; the toolbar wraps on to a second row if it needs to |
 | `Shift+C` | High contrast: stronger, more saturated colours on the canvas on a black background, and brighter text and bolder outlines on the controls; also a button in the help panel. Remembered between visits |
 | Mode menu | Discovery or Sandbox (it says which you've chosen, and what that means) |
-| Clear button | Empty the whole grid (Wind, Sun, Edges and Collapse stay as they are). Otherwise your scene is kept when you leave, even if the tab is closed, and comes back next time, with the material, drawing tool and brush size you had (a share link opens its own scene instead) |
+| Clear button | Empty the whole grid (Wind, Sun, Edges and Collapse stay as they are). Otherwise your scene is kept when you leave, even if the tab is closed, and comes back next time, with the material, drawing tool and brush size you had, still paused if you'd paused it and at the same speed (a share link opens its own scene instead) |
 | `?` or `H` | Show or hide the controls panel, grouped under Drawing, Materials, The world, Looking and listening, Scenes and Accessibility (two columns on a laptop) |
 
 The palette has tabs (All, Ground, Liquids & gases, Fire & blasts, Life, Anomalies, Eldritch, Divine). Picking a material by its
 key jumps to its tab. The find box beside the tabs (`/` to reach it) narrows the palette to the
-materials whose names match what you type, from every tab; `Enter` picks the first match and
-`Escape` clears it (in Discovery mode it finds only what you have). Where the tabs don't all fit, the tab row
+materials whose names match what you type, from every tab, or that answer to an everyday word for what
+they are (bird, metal, soil, TNT); `Enter` picks the first match and `Escape` clears it (in Discovery
+mode it finds only what you have). Where the tabs don't all fit, the tab row
 scrolls sideways and fades out at an edge with more tabs past it; on a tablet the tabs get a row of
 their own. On a phone, the tabs and the find box share a row, the palette is two rows you can scroll
 sideways (an iPhone SE's top bar fits on one row too), and the
@@ -109,7 +111,9 @@ they close; on a phone their × stays at the top while the long journal scrolls.
 A share link holds the whole scene in the part of the URL after `#`, so it works wherever the game is
 hosted and nothing is uploaded anywhere. Scenes keep their materials, and the Wind, Sun (with the
 time of day and year), Edges and Collapse settings; fires, temperatures and moving debris start fresh
-when a scene loads. A scene saved before settings were kept opens with them all at their defaults.
+when a scene loads. A scene saved before settings were kept opens with them all at their defaults. On a
+wider screen than it was made on, a scene's ground and water carry on to the walls; on a smaller one,
+what doesn't fit is cut off, and a message says so.
 
 ## Materials
 

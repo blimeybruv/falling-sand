@@ -14,6 +14,8 @@ export interface RenderOptions {
   preview?: { cells: Int32Array; count: number } | null;
   /** Stronger colours and contrast (an accessibility setting). */
   highContrast?: boolean;
+  /** A big blast's whole-screen flash: World.flash, held back by a FlashLimiter. */
+  flash?: number;
 }
 
 /** High contrast: colours are pushed this far from their own grey (more saturated), then through a steeper curve. */
@@ -306,7 +308,7 @@ export class Renderer {
     if (options.heatView) this.renderHeat(world);
     else this.renderMaterials(world);
     if (world.figures.length > 0) this.drawFigures(world);
-    if (world.flash > 0) this.drawFlash(world.flash);
+    if (options.flash) this.drawFlash(options.flash);
     if (options.highContrast) this.contrast();
     if (options.preview) this.drawPreview(options.preview);
     else if (options.cursor) this.drawCursor(world, options.cursor);

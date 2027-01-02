@@ -6,7 +6,7 @@ import { EXAMPLES, M, NEEDS, PALETTE, type Discovery, type MaterialId, type Worl
 import { hideDialog, showDialog, trapTab } from './dialog';
 import { Journal, syncJournalButton } from './journal';
 import { ERASER_KEY, type Palette } from './palette';
-import { loadGoals, loadHighContrast, saveDiscovery, saveGoals, saveHighContrast, saveMode, type Mode } from './progress';
+import { loadGoals, loadHighContrast, resetProgress, saveDiscovery, saveGoals, saveHighContrast, saveMode, takeProgress, type Mode } from './progress';
 import { downloadScene, loadFromBrowser, loadFromFile, saveToBrowser, shareLink } from './scenes';
 import { heatColour } from '../render/renderer';
 import { DAY_LENGTH, MAX_BRUSH, MIN_BRUSH, SPEEDS, SUNS, WINDS, YEAR_LENGTH, type GameState } from './state';
@@ -137,9 +137,11 @@ export interface Controls {
   /** Call now and then (about once a second): announces goals newly met, in either mode. */
   checkGoals(): void;
   /** Call when a scene has been opened (a link, a file, a save): see `opened` below. Returns what to say. */
-  opened(what: string): string;
+  opened(what: string, cut: boolean): string;
   /** Show the world's settings in the toolbar (after restoring the autosave, which brings its own). */
   syncSettings(): void;
+  /** Show the state's paused and speed in their controls. */
+  syncRun(): void;
 }
 
 export function setupControls(
@@ -293,9 +295,11 @@ export function setupControls(
   /**
    * A scene just opened (a shared link, a file, a save). In Discovery mode, one holding materials not
    * yet discovered would hand them out (whatever it makes would count, as the examples' would), so it
-   * opens in Sandbox mode instead, discoveries kept, and says so. `what` is the message to start with.
+   * opens in Sandbox mode instead, discoveries kept, and says so. `what` is the message to start with;
+   * `cut`: some of it didn't fit this grid.
    */
-  const opened = (what: string): string => {
+  const opened = (what: string, cut: boolean): string => {
+    if (cut) what += '. It was made on a bigger screen, so the parts that don\'t fit are cut off';
     state.example = false;
     syncSettings();
     if (state.mode !== 'discovery') return what;
@@ -322,11 +326,15 @@ export function setupControls(
   });
   byId<HTMLButtonElement>('journal-reset').addEventListener('click', () => {
     if (!confirm('Forget all your discoveries and goals and start again?')) return;
-    discovery.reset();
-    saveDiscovery(discovery);
-    goals.reset();
-    saveGoals(goals);
+    resetProgress(discovery, goals);
     world.created.fill(0);
+    syncDiscovery();
+  });
+  // Found, or forgotten, in another tab: keep up with it.
+  window.addEventListener('storage', (e) => {
+    const change = takeProgress(discovery, goals, e.key, e.newValue);
+    if (!change) return;
+    if (change === 'reset') world.created.fill(0);
     syncDiscovery();
   });
   syncDiscovery();
@@ -384,9 +392,16 @@ export function setupControls(
     state.paused = !state.paused;
     syncPlay();
   };
+  /** Undo or redo, which can turn the edges or Collapse back too. Returns false if there's nothing to. */
+  const goBack = (way: 'undo' | 'redo'): boolean => {
+    if (!history[way]()) return false;
+    syncEdges();
+    syncCollapse();
+    return true;
+  };
   // Phones: undo on the top row (Ctrl+Z is out of reach, and the Scene menu is three taps away).
   byId<HTMLButtonElement>('undo').addEventListener('click', () => {
-    if (!history.undo()) toast('Nothing to undo', undefined, true);
+    if (!goBack('undo')) toast('Nothing to undo', undefined, true);
   });
   const step = (): void => {
     if (state.paused) state.pendingSteps++;
@@ -511,7 +526,9 @@ export function setupControls(
       : 'Edges: walls. Click to open them, so things fall off the bottom and flow out of the sides';
   };
   // Their icons only hint at what they mean, and a phone shows no tooltips: so say what changed.
+  // (Opening them can drain a scene in seconds, and Collapse bring one down, so either can be undone.)
   edgesBtn.addEventListener('click', () => {
+    if (!world.openEdges) history.push(true);
     world.openEdges = !world.openEdges;
     syncEdges();
     toast(world.openEdges ? 'Edges open: things fall off the bottom and flow out of the sides' : 'Edges are walls again', undefined, true);
@@ -526,6 +543,7 @@ export function setupControls(
       : 'Collapse: off. Click to turn it on, so unsupported stone, brick and glass give way';
   };
   collapseBtn.addEventListener('click', () => {
+    if (!world.collapse) history.push(true);
     world.collapse = !world.collapse;
     syncCollapse();
     toast(world.collapse ? 'Collapse on: unsupported stone, brick, glass and pinned powders give way' : 'Collapse off: nothing gives way', undefined, true);
@@ -617,11 +635,12 @@ export function setupControls(
   const actions: Record<string, () => Promise<string | void>> = {
     save: async () =>
       (await saveToBrowser(world)) ? 'Scene saved in this browser (replacing your earlier save)' : 'Scene saved in this browser',
-    undo: async () => (history.undo() ? undefined : 'Nothing to undo'),
-    redo: async () => (history.redo() ? undefined : 'Nothing to redo'),
+    undo: async () => (goBack('undo') ? undefined : 'Nothing to undo'),
+    redo: async () => (goBack('redo') ? undefined : 'Nothing to redo'),
     load: async () => {
       history.push();
-      return (await loadFromBrowser(world)) ? opened('Scene loaded') : 'No saved scene yet';
+      const scene = await loadFromBrowser(world);
+      return scene ? opened('Scene loaded', scene.cut) : 'No saved scene yet';
     },
     download: async () => downloadScene(world),
     open: async () => sceneFile.click(),
@@ -662,8 +681,7 @@ export function setupControls(
     sceneFile.value = '';
     if (file) void run(async () => {
       history.push();
-      await loadFromFile(world, file);
-      return opened('Scene loaded');
+      return opened('Scene loaded', (await loadFromFile(world, file)).cut);
     });
   });
 
@@ -732,8 +750,7 @@ export function setupControls(
       const k = e.key.toLowerCase();
       if (k === 'z' || k === 'y') {
         e.preventDefault();
-        if (k === 'y' || e.shiftKey) history.redo();
-        else history.undo();
+        goBack(k === 'y' || e.shiftKey ? 'redo' : 'undo');
       }
       return;
     }
@@ -823,5 +840,11 @@ export function setupControls(
     e.preventDefault();
   });
 
-  return { checkDiscoveries, checkGoals, opened, syncSettings };
+  /** Show the state's paused and speed in their controls (after a scene comes back as it was left). */
+  const syncRun = (): void => {
+    syncPlay();
+    speedSel.value = String(state.speed);
+  };
+
+  return { checkDiscoveries, checkGoals, opened, syncSettings, syncRun };
 }

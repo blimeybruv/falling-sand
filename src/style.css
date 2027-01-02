@@ -630,6 +630,26 @@ input:focus-visible {
   }
 }
 
+/* Asked for less motion: a discovery's slot lights up without growing. */
+@media (prefers-reduced-motion: reduce) {
+  .tool.new {
+    animation-timing-function: step-end;
+  }
+}
+
+/* The find box found nothing. */
+.palette-none {
+  margin: 0;
+  padding: 6px 2px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.palette-none[hidden] {
+  display: none;
+}
+
 #journal-button[hidden] {
   display: none;
 }

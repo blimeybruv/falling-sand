@@ -4217,3 +4217,16 @@ describe('scenes left running (polish round 11)', () => {
     expect(lying(false)).toBe(40);
   });
 });
+
+describe('ice crystals in a wind', () => {
+  it('steam driven against the wall leaves no ice hanging in the sky', { timeout: 30000 }, () => {
+    const w = new World(60, 100, 2);
+    w.wind = 1;
+    for (let f = 0; f < 6000; f++) {
+      if (f < 3000 && f % 4 === 0) for (let x = 20; x < 40; x++) if (w.get(x, 30) === M.Empty) w.set(x, 30, M.Steam);
+      w.step();
+    }
+    expect(w.created[M.Ice]).toBeGreaterThan(20);
+    expect(w.count(M.Ice) + w.count(M.Icicle)).toBe(0);
+  });
+});

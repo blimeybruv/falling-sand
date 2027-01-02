@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { M, World, applyScene, captureScene, decodeScene, encodeScene, applySettings, captureSettings } from './index';
+import { EXAMPLES, M, World, applyScene, captureScene, decodeScene, encodeScene, applySettings, captureSettings } from './index';
 import { applySnapshot, captureSnapshot } from './snapshot';
 
 function sample(): World {
@@ -56,12 +56,12 @@ describe('scenes', () => {
   it('centres and floors a scene in a bigger world, and crops in a smaller one', () => {
     const scene = captureScene(sample());
     const big = new World(70, 40, 3);
-    applyScene(big, scene);
+    expect(applyScene(big, scene)).toBe(false);
     expect(big.get(10, 39)).toBe(M.Stone); // floor row lands on the bottom, offset by (70 - 50) / 2
-    expect(big.get(9, 39)).toBe(M.Empty);
+    expect(big.get(9, 39)).toBe(M.Stone); // and the floor carries on to the walls
     expect(big.count(M.Lava)).toBe(1);
     const small = new World(20, 10, 4);
-    applyScene(small, scene);
+    expect(applyScene(small, scene)).toBe(true);
     expect(small.count(M.Stone)).toBe(20);
     expect(small.count(M.Lava)).toBe(0); // cropped off the top
   });
@@ -169,5 +169,45 @@ describe('scene settings (version 4)', () => {
     expect(back.pinned?.[a.idx(30, 38)]).toBe(1);
     expect(back.settings?.collapse).toBe(true);
     expect(back.figures).toBeUndefined();
+  });
+});
+
+describe('a scene opened in a wider world', () => {
+  it('carries its ground and water on to the walls, pins and all, but not what lives or stands on them', () => {
+    const w = new World(20, 20, 1);
+    for (let x = 0; x < 20; x++) {
+      w.set(x, 19, M.Stone);
+      w.set(x, 18, M.Sand);
+      w.pinned[w.idx(x, 18)] = 1;
+      for (let y = 14; y < 18; y++) w.set(x, y, M.SaltWater);
+    }
+    w.set(0, 16, M.Fish);
+    w.set(19, 13, M.Wood); // floating on the sea at the very edge
+    w.set(19, 5, M.Stone); // and a stone in the sky
+    const wide = new World(60, 30, 2);
+    expect(applyScene(wide, captureScene(w))).toBe(false);
+    for (const x of [0, 10, 45, 59]) {
+      expect(wide.get(x, 29)).toBe(M.Stone);
+      expect(wide.get(x, 28)).toBe(M.Sand);
+      expect(wide.pinned[wide.idx(x, 28)]).toBe(1);
+      for (let y = 24; y < 28; y++) expect(wide.get(x, y)).toBe(M.SaltWater);
+      expect(wide.get(x, 22)).toBe(M.Empty);
+    }
+    expect(wide.count(M.Fish)).toBe(1);
+    expect(wide.count(M.Wood)).toBe(1);
+  });
+
+  it("Pond life from a phone keeps its pond on a laptop's grid", { timeout: 30000 }, () => {
+    const phone = new World(130, 153, 1);
+    EXAMPLES.find((e) => e.id === 'pond')!.build(phone);
+    const laptop = new World(414, 192, 1);
+    applyScene(laptop, captureScene(phone));
+    const water = laptop.count(M.Water);
+    for (let f = 0; f < 600; f++) laptop.step();
+    // Still a pond in the middle, and none of it off to the sides.
+    let aside = 0;
+    for (let y = 0; y < 192; y++) for (const x of [20, 60, 100, 314, 354, 394]) if (laptop.get(x, y) === M.Water) aside++;
+    expect(aside).toBe(0);
+    expect(laptop.count(M.Water)).toBeGreaterThan(water * 0.9);
   });
 });

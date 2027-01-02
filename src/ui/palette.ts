@@ -18,6 +18,7 @@ import { CATEGORIES, M, MATERIALS, PALETTE, type Category, type Discovery, type 
 import { swatchColour } from '../render/renderer';
 import type { GameState } from './state';
 import { loadSortAZ, saveSortAZ } from './progress';
+import { findMaterials } from './words';
 
 export const ERASER_KEY = 'e';
 const ERASER_SWATCH = 'repeating-conic-gradient(#444 0 25%, #222 0 50%) 0 0 / 8px 8px';
@@ -34,6 +35,8 @@ export class Palette {
   private filter = '';
   /** The find box. */
   readonly find: HTMLInputElement;
+  /** Says so when the find box finds nothing (the palette would just be blank). */
+  private readonly none: HTMLParagraphElement;
   /** "+170 to discover": stands for the tab's locked slots that aren't within reach yet. */
   private readonly rest: HTMLButtonElement;
   /** Called when that's pressed (the controls open the journal, which has a hint for each). */
@@ -74,7 +77,7 @@ export class Palette {
     this.find.className = 'palette-find';
     this.find.placeholder = 'Find…';
     this.find.setAttribute('aria-label', 'Find a material (/)');
-    this.find.title = 'Find a material by name (/). Enter picks the first match, Escape clears it';
+    this.find.title = 'Find a material by name, or by what it is: bird, metal, soil (/). Enter picks the first match, Escape clears it';
     this.find.autocomplete = 'off';
     this.find.spellcheck = false;
     this.find.addEventListener('input', () => {
@@ -103,6 +106,10 @@ export class Palette {
     });
     head.append(tabRow, this.find, this.sortBtn, drawTools);
     el.append(head, this.tools);
+    this.none = document.createElement('p');
+    this.none.className = 'palette-none';
+    this.none.setAttribute('role', 'status');
+    this.tools.append(this.none);
     this.rest = document.createElement('button');
     this.rest.type = 'button';
     this.rest.className = 'tool more-locked';
@@ -166,16 +173,18 @@ export class Palette {
 
   /**
    * Which buttons show: those on the current tab (and the eraser), or, while the find box is in use,
-   * the materials you have whose names contain what's typed, from every tab. Locked slots show only
+   * the materials you have that answer what's typed (see findMaterials), from every tab. Locked slots show only
    * once they're within reach; one button counts the others, or a new player's few materials would
    * be lost among a hundred and more "???".
    */
   private applyVisibility(): void {
     let far = 0;
+    const found = this.filter ? findMaterials(this.filter, [...this.buttons.keys()].filter((id) => this.isAvailable(id))) : null;
+    this.none.textContent = found?.size === 0 ? `Nothing ${this.state.mode === 'discovery' ? "you've found" : 'here'} by that name` : '';
+    this.none.hidden = this.none.textContent === '';
     for (const [id, b] of this.buttons) {
-      if (this.filter) {
-        const name = id === M.Empty ? 'eraser' : MATERIALS[id].name.toLowerCase();
-        b.hidden = !(this.isAvailable(id) && name.includes(this.filter));
+      if (found) {
+        b.hidden = !found.has(id);
       } else {
         const here = this.tab === 'all' || id === M.Empty || MATERIALS[id].category === this.tab;
         const isFar = here && !this.isAvailable(id) && !this.discovery.withinReach(id);

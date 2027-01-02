@@ -18,9 +18,17 @@ export interface Tag {
   set(value: boolean): void;
 }
 
+/** The two switches that can bring a scene down in seconds. */
+interface Switches {
+  openEdges: boolean;
+  collapse: boolean;
+}
+
 interface Entry {
   snapshot: Snapshot;
   tag: boolean;
+  /** Set when the change was turning one of the switches on, so undoing it turns it off again. */
+  switches?: Switches;
 }
 
 export class History {
@@ -32,13 +40,18 @@ export class History {
     private readonly tag?: Tag,
   ) {}
 
-  private capture(): Entry {
-    return { snapshot: captureSnapshot(this.world), tag: this.tag?.get() ?? false };
+  private capture(switches = false): Entry {
+    const entry: Entry = { snapshot: captureSnapshot(this.world), tag: this.tag?.get() ?? false };
+    if (switches) entry.switches = { openEdges: this.world.openEdges, collapse: this.world.collapse };
+    return entry;
   }
 
-  /** Remember the grid as it is now, before a change. Clears what could be redone. */
-  push(): void {
-    this.undoStack.push(this.capture());
+  /**
+   * Remember the grid as it is now, before a change. Clears what could be redone. `switches`: the
+   * change is opening the edges or turning Collapse on, to be undone along with what it did.
+   */
+  push(switches = false): void {
+    this.undoStack.push(this.capture(switches));
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
     this.redoStack.length = 0;
   }
@@ -55,7 +68,7 @@ export class History {
   undo(): boolean {
     const entry = this.undoStack.pop();
     if (!entry) return false;
-    this.redoStack.push(this.capture());
+    this.redoStack.push(this.capture(entry.switches !== undefined));
     this.restore(entry);
     return true;
   }
@@ -64,7 +77,7 @@ export class History {
   redo(): boolean {
     const entry = this.redoStack.pop();
     if (!entry) return false;
-    this.undoStack.push(this.capture());
+    this.undoStack.push(this.capture(entry.switches !== undefined));
     this.restore(entry);
     return true;
   }
@@ -82,5 +95,9 @@ export class History {
   private restore(entry: Entry): void {
     applySnapshot(this.world, entry.snapshot);
     this.tag?.set(entry.tag);
+    if (entry.switches) {
+      this.world.openEdges = entry.switches.openEdges;
+      this.world.collapse = entry.switches.collapse;
+    }
   }
 }

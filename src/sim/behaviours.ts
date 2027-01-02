@@ -1075,6 +1075,8 @@ export function growIcicle(w: World, x: number, y: number, i: number): boolean {
 /** The air's temperature, with Seasons on, from which ice thaws, and its chance per frame of melting at its surface (at 20°). */
 const ICE_THAW = 8;
 const ICE_THAW_RATE = 0.003;
+/** How far down a falling ice crystal looks for air, to tell landing from catching up with something falling. */
+const CRYSTAL_LOOK = 6;
 
 export function freezeWater(w: World, x: number, y: number, i: number): boolean {
   // An ice crystal frozen out of the sky falls (through air and gases) until it lands. Without
@@ -1086,11 +1088,20 @@ export function freezeWater(w: World, x: number, y: number, i: number): boolean 
       w.swap(i, w.idx(x, y + 1));
       return true;
     }
-    // A raindrop falling just below: wait for it, rather than landing on it in mid-air.
-    if (kind === 'liquid' && (w.get(x, y + 2) === M.Empty || w.defAt(x, y + 2).kind === 'gas')) return true;
+    // Something else falling just below (a drop, a snowflake, another crystal): wait for it, rather
+    // than landing on it in mid-air, where it would stay, freezing the drips around it. It's falling
+    // if there's air under it, or under what it's crowding.
+    for (let k = 1; k <= CRYSTAL_LOOK; k++) {
+      const t = w.get(x, y + k);
+      const falls = t === M.Ice && w.life[w.idx(x, y + k)] === FALLING_ICE;
+      const d = w.defAt(x, y + k);
+      if (t === M.Empty || d.kind === 'gas') return true;
+      if (d.kind === 'static' && !falls) break;
+    }
     // Landed. On anything above freezing it melts, like a hailstone (ice keeps itself cold, so a
     // crystal kept as ice in a warm sea would slowly freeze the sea); on frozen ground it stays.
-    if (!w.inBounds(x, y + 1) || w.temp[w.idx(x, y + 1)] >= 0) {
+    // (Loose snow in mild air doesn't count as frozen ground: it's only cold from the crystals.)
+    if (!w.inBounds(x, y + 1) || w.temp[w.idx(x, y + 1)] >= 0 || (w.ambient >= ICE_THAW && kind !== 'static')) {
       w.setCell(i, M.Water);
       return true;
     }

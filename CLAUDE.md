@@ -92,7 +92,8 @@ src/main.ts  creates World + Renderer + UI and runs the requestAnimationFrame lo
    (or to `STARTERS`), what that recipe is made from (beyond the starters) to `NEEDS` in the same file,
    which decides when its slot shows as within reach, and a case in `discovery.test.ts` showing the recipe really makes it. The
    "every palette material can be discovered" test fails until you do.
-7. Add a Vitest test for its key behaviour, and a row to the README's materials table.
+7. Add a Vitest test for its key behaviour, and a row to the README's materials table. If people would look
+   for it by a word its name doesn't contain, add that to `src/ui/words.ts` (the find box).
 
 The palette button, swatch, keyboard shortcut and renderer colours all come from the table entry.
 
@@ -168,7 +169,8 @@ does not melt sand into glass").
 `src/sim/scene.ts` defines the save format used by browser saves, files and share links. People will
 have saved scenes and posted links, so keep old ones loading: if you change the format, bump
 `VERSION` and keep decoding the old version. Scenes store only material ids, plus which cells are pinned (version 2, written only when something is),
-plus the figures (version 3, written only when there are any: position, spirit, age, hunger, health), plus the Wind, Sun, Edges and Collapse settings (version 4, written only when one isn't the default; kept out of `captureScene`/`applyScene`, so undo doesn't touch them).
+plus the figures (version 3, written only when there are any: position, spirit, age, hunger, health), plus the Wind, Sun, Edges and Collapse settings (version 4, written only when one isn't the default; kept out of `captureScene`/`applyScene`, so undo doesn't touch them, except that undoing the press that opened the edges or turned Collapse on turns it off again).
+In a wider world, `applyScene` carries the ground and water at a scene's sides on to the walls (`carryOn`).
 
 ## Before committing
 

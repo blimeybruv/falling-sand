@@ -1,11 +1,12 @@
 /** Entry point: wires the simulation, renderer and UI together and runs the frame loop. */
 import { PALETTE, World, seasonName } from './sim';
 import { Renderer } from './render/renderer';
+import { FlashLimiter } from './render/flash';
 import { PointerInput } from './ui/input';
 import { setupControls, toast, welcome } from './ui/controls';
 import { autosave, loadFromHash, restoreAutosave } from './ui/scenes';
 import { createState } from './ui/state';
-import { firstVisit, loadDiscovery, loadGoals, loadMode, loadTools, saveTools } from './ui/progress';
+import { firstVisit, loadDiscovery, loadGoals, loadMode, loadRun, loadTools, saveRun, saveTools } from './ui/progress';
 import { syncJournalButton } from './ui/journal';
 import { Sound } from './ui/sound';
 import { History } from './ui/history';
@@ -27,6 +28,8 @@ const MAX_STEPS_PER_FRAME = 4;
  * and drawing stays responsive.
  */
 const STEP_BUDGET_MS = 12;
+/** The readout calls high ash a volcanic winter once it has taken this many degrees off the air; less goes unnoticed. */
+const WINTER_CHILL = 3;
 
 const stage = document.getElementById('stage') as HTMLElement;
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -85,11 +88,16 @@ const restored = sharedLink ? null : restoreAutosave(world);
 if (restored) {
   state.example = restored.example;
   controls.syncSettings();
-  toast('Back where you left off (Clear empties the scene)');
+  // A scene left paused stays paused, or a fuse set up with care would go off by itself.
+  Object.assign(state, loadRun());
+  controls.syncRun();
+  const cut = restored.cut ? ', though this window is smaller, so the parts that don\'t fit are cut off' : '';
+  toast(state.paused ? `Back where you left off${cut}, still paused: press Play to set it going` : `Back where you left off${cut} (Clear empties the scene)`);
 }
 const keep = (): void => {
   autosave(world, state.example);
   saveTools(state);
+  saveRun(state);
 };
 // Phones may close a hidden page without warning, so keep it as soon as the page is hidden.
 document.addEventListener('visibilitychange', () => {
@@ -97,7 +105,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', keep);
 loadFromHash(world).then(
-  (loaded) => loaded && toast(controls.opened('Loaded shared scene'), 8000),
+  (loaded) => loaded && toast(controls.opened('Loaded shared scene', loaded.cut), 8000),
   (err: unknown) => toast(`Couldn't load the shared scene: ${err instanceof Error ? err.message : err}`),
 );
 
@@ -111,6 +119,11 @@ function fit(): void {
 // The stage changes size with the window and when the mobile toolbar folds open.
 new ResizeObserver(fit).observe(stage);
 fit();
+
+// Big blasts flash the whole screen: never in quick succession, and not at all for anyone who has asked
+// their system for less motion.
+const flashes = new FlashLimiter();
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let last = performance.now();
 let acc = 0;
@@ -154,7 +167,8 @@ function frame(now: number): void {
   }
   sound.update(world, !state.paused);
 
-  renderer.render(world, { heatView: state.heatView, cursor: c && { x: c.x, y: c.y, radius: state.drawTool === 'look' ? 0 : state.brush }, preview: input.preview(), highContrast: state.highContrast });
+  const flash = calm.matches ? 0 : flashes.next(world.flash, now);
+  renderer.render(world, { flash, heatView: state.heatView, cursor: c && { x: c.x, y: c.y, radius: state.drawTool === 'look' ? 0 : state.brush }, preview: input.preview(), highContrast: state.highContrast });
 
   hover.update(now, state.heatView);
 
@@ -162,7 +176,7 @@ function frame(now: number): void {
   if (now - fpsTime >= 500) {
     const news: string[] = [];
     if (world.yearLength > 0) news.push(`${seasonName((world.yearClock % world.yearLength) / world.yearLength)}, ${world.ambient}°`);
-    if (world.chill > 0) news.push(`volcanic winter (−${world.chill}°)`);
+    if (world.chill >= WINTER_CHILL) news.push(`volcanic winter (−${world.chill}°)`);
     fpsRate.textContent = `${Math.round((frames * 1000) / (now - fpsTime))} fps · ${cols}×${rows}`;
     fpsNews.textContent = news.join(' · ');
     fps.classList.toggle('quiet', news.length === 0);

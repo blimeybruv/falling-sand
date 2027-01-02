@@ -239,27 +239,67 @@ export function decodeScene(bytes: Uint8Array): Scene {
   return scene;
 }
 
+/** Ground and water, which carry on past a scene's sides in a wider world (see carryOn). */
+function carries(m: MaterialId): boolean {
+  const d = MATERIALS[m];
+  if (m === M.Grass) return true;
+  if (d.emits || d.lifetime || d.explosive || m === M.Sinkhole || m === M.Magnet) return false;
+  if (d.category === 'ground') return d.kind !== 'static' || !d.conducts;
+  return d.category === 'fluid' && d.kind === 'liquid';
+}
+
 /**
- * Replace the world's contents with a scene. If the sizes differ, the scene is centred
- * horizontally and sits on the floor; anything that doesn't fit is cropped.
+ * A scene opened in a wider world: carry the ground and water at its sides on to the walls, or it
+ * would stand there as an island, its banks slumping and its sea pouring away. Only what stands on
+ * the floor there carries on, up to the first gap; a creature or a plant in it becomes what's under it.
  */
-export function applyScene(world: World, scene: Scene): void {
+function carryOn(world: World, ox: number, width: number): void {
+  for (const right of [false, true]) {
+    const from = right ? ox + width - 1 : ox;
+    const x0 = right ? from + 1 : 0;
+    const x1 = right ? world.width : ox;
+    let fill: MaterialId = M.Empty;
+    for (let y = world.height - 1; y >= 0; y--) {
+      const i = y * world.width + from;
+      const m = world.mat[i] as MaterialId;
+      if (m === M.Empty || MATERIALS[m].kind === 'gas') break;
+      if (carries(m)) fill = m;
+      if (fill === M.Empty) break;
+      for (let x = x0; x < x1; x++) {
+        const k = y * world.width + x;
+        world.setCell(k, fill);
+        if (fill === m) world.pinned[k] = world.pinned[i];
+      }
+    }
+  }
+}
+
+/**
+ * Replace the world's contents with a scene. If the sizes differ, the scene is centred horizontally
+ * and sits on the floor: in a wider world its ground and water carry on to the walls, and anything
+ * that doesn't fit is cropped. Returns whether anything was.
+ */
+export function applyScene(world: World, scene: Scene): boolean {
   world.clear();
+  let cut = false;
   const ox = Math.floor((world.width - scene.width) / 2);
   const oy = world.height - scene.height;
   for (let y = 0; y < scene.height; y++) {
     const wy = y + oy;
-    if (wy < 0 || wy >= world.height) continue;
     for (let x = 0; x < scene.width; x++) {
       const wx = x + ox;
-      if (wx < 0 || wx >= world.width) continue;
       const m = scene.mat[y * scene.width + x];
       if (m === M.Empty) continue;
+      if (wy < 0 || wx < 0 || wx >= world.width) {
+        cut = true;
+        continue;
+      }
       const i = wy * world.width + wx;
       world.setCell(i, m as MaterialId);
       if (scene.pinned && scene.pinned[y * scene.width + x] !== 0 && world.canPin(m as MaterialId)) world.pinned[i] = 1;
     }
   }
+  if (ox > 0) carryOn(world, ox, scene.width);
   for (const s of scene.figures ?? []) {
     const wx = s.x + ox;
     const wy = s.y + oy;
@@ -270,4 +310,5 @@ export function applyScene(world: World, scene: Scene): void {
     f.hunger = s.hunger;
     f.health = Math.min(100, s.health);
   }
+  return cut;
 }

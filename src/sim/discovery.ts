@@ -463,6 +463,11 @@ export class Discovery {
   /** `saved`: material ids from a previous session (see toJSON). Unknown ids are ignored. */
   constructor(saved: readonly number[] = []) {
     for (const id of STARTERS) this.unlocked.add(id);
+    this.merge(saved);
+  }
+
+  /** Add materials found elsewhere (an earlier session, another tab). Unknown ids are ignored. */
+  merge(saved: readonly number[]): void {
     for (const id of saved) if (PALETTE.some((d) => d.id === id)) this.unlocked.add(id as MaterialId);
   }
 
